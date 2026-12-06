@@ -1,5 +1,5 @@
 # Build from the repo root: docker build -f apps/context/Dockerfile .
-FROM ghcr.io/astral-sh/uv:0.13.9-python3.14-trixie-slim@sha256:da0f1f04404173d7d2fa158112e09624d5a80262efa86c89882b68389dfd44eb AS build
+FROM ghcr.io/astral-sh/uv:0.13.13-python3.14-trixie-slim@sha256:5a81133c178ad30d16e45cf046d3ae4f28ca050d2858cdee8dd2a7b4cc83024e AS build
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
@@ -11,7 +11,7 @@ RUN uv sync --frozen --no-dev --package undercover-context --no-install-workspac
 COPY apps/context apps/context
 RUN uv sync --frozen --no-dev --package undercover-context --no-editable
 
-FROM python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f
+FROM python:3.14.10-slim-trixie@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
 # Debian's security fixes since the base image was built, and no pip: the app runs from its own .venv,
 # and pip bundles its own urllib3, msgpack and setuptools, which the image scan flags.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* && python -m pip uninstall -y pip
