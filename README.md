@@ -18,9 +18,9 @@
 
 </div>
 
-I designed and built UnderCover end to end to show AI engineering, security and cloud architecture working together. It has three apps for three audiences, a LangGraph claim agent and a handlers' Copilot, running on AWS with AgentCore and Bedrock. Every risk in the threat model has a control, every AWS resource is Terraform, and each control is a setting.
+I designed and secured this claims platform end to end, to show AI engineering, security and cloud architecture working together. Every risk in the threat model has a control, a red team tests every layer, and each release is gated on the evals and the red team. It has three apps for three audiences, a LangGraph claim agent and a handlers' Copilot, running on AWS with AgentCore and Bedrock, and every AWS resource is Terraform.
 
-Idea and fictional data from [UnderCover](https://github.com/ed-donner/undercover) in Ed Donner's AI FDE course (after his [Proficient AI Engineer program](https://proficientaiengineer.com/certificate/c5032879-fe81-45d9-b460-68de7631bfda)); code written from scratch with Claude Code ([AGENTS.md](AGENTS.md)), design and controls my own.
+Built on the sample insurer and data from [Ed Donner's AI FDE course](https://github.com/ed-donner/undercover). The threat model, controls, red team, release gates and AWS build are my own work.
 
 <div align="center">
 

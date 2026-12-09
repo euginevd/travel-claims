@@ -1,6 +1,6 @@
 # UnderCover seed data
 
-The data behind UnderCover Travel Insurance, a fictional insurer, copied from the original project. Everything is invented, including people, airlines and hotels. Amounts are in US dollars.
+The data behind UnderCover Travel Insurance, a fictional insurer, copied from the sample data in Ed Donner's AI FDE course (credited in the [README](../README.md)). Everything is invented, including people, airlines and hotels. Amounts are in US dollars.
 
 ## In this repo
 
