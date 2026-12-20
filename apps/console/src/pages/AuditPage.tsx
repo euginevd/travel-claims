@@ -9,6 +9,7 @@ const KINDS: { key: AuditEntry["kind"] | "all"; label: string }[] = [
   { key: "switch", label: "Switches" },
   { key: "setting", label: "Settings" },
   { key: "decision", label: "Decisions" },
+  { key: "payment", label: "Payments" },
   { key: "version", label: "Versions" },
   { key: "evaluation", label: "Evaluation set" },
   { key: "reset", label: "Resets" },
@@ -21,6 +22,7 @@ const CHIPS: Record<AuditEntry["kind"], string> = {
   switch: "chip",
   setting: "chip",
   decision: "chip chip-info",
+  payment: "chip chip-good",
   version: "chip chip-good",
   evaluation: "chip chip-info",
   reset: "chip chip-warn",
@@ -163,9 +165,9 @@ export function AuditPage({ api }: { api: Api }) {
             Who changed what, and why
           </h1>
           <p className="lede">
-            Every switch, setting, override, reset, version and evaluation-set addition. Read-only,
-            and sealed: each entry&apos;s SHA-256 digest is chained to the one before, so a record
-            changed afterwards shows.
+            Every agent decision and payment, switch, setting, override, reset, version and
+            evaluation-set addition. Read-only, and sealed: each entry&apos;s SHA-256 digest is
+            chained to the one before, so a record changed afterwards shows.
           </p>
         </div>
       </header>

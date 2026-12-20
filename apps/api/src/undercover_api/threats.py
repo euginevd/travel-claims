@@ -236,8 +236,8 @@ MCP_TOP_10 = (
     Risk(
         "MCP08",
         "Lack of audit and telemetry",
-        "Every tool call is a step in the trace and on the Overview's feed; overrides and "
-        "switches are in the sealed audit log",
+        "Every tool call is a step in the trace and on the Overview's feed; decisions, "
+        "payments, overrides and switches are in the sealed audit log",
         "built_in",
     ),
     Risk("MCP09", "Shadow MCP servers", "One server, declared in Terraform", "built_in"),

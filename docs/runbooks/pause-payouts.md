@@ -26,7 +26,7 @@ A senior handler, from the dashboard. An AI engineer can pause from the AI conso
 - The header shows payouts as paused, with your name and reason.
 - A claim the agent approves now waits for a senior handler, and says payouts are paused.
 - A sign-off is refused while payouts are paused.
-- AI console, **Govern > Audit log**: the newest entry is the pause.
+- AI console, **Govern > Audit log > Switches**: the newest entry is the pause.
 
 ## How to undo it
 

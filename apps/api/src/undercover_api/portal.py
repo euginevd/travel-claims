@@ -26,6 +26,7 @@ from undercover_api.claims import (
 )
 from undercover_api.db import (
     claim_drafts,
+    claim_records,
     claims,
     customer_requests,
     insert_if_new,
@@ -280,8 +281,12 @@ def check_incident_date(policy: Policy, incident: str) -> None:
 
 
 def next_claim_id(db: Connection) -> str:
-    """The next claim number after the highest there is."""
-    ids = db.execute(select(claims.c.claim_id).where(claims.c.source != "evaluation")).scalars()
+    """The next claim number after the highest there is, or ever was in the audit log: a number
+    is never used again after a demo reset."""
+    ids = [
+        *db.execute(select(claims.c.claim_id).where(claims.c.source != "evaluation")).scalars(),
+        *db.execute(select(claim_records.c.claim_id).distinct()).scalars(),
+    ]
     highest = max((int(claim_id.removeprefix("CLM-")) for claim_id in ids), default=1000)
     return f"CLM-{highest + 1}"
 

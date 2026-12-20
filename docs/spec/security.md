@@ -77,7 +77,7 @@ The repo goes further than this summary. Where each piece lives:
 | STRIDE threat model, 33 risks, each with its control | [threat-model.md](../threat-model.md) | Built |
 | Posture across four frameworks: OWASP LLM Top 10, OWASP agentic, OWASP MCP Top 10 and MAESTRO, with no OWASP risk left a gap | AI console, Posture | Built |
 | Security baseline OWASP ASVS 5.0 Level 2 | [The spec](README.md), rule 28 | Built |
-| DevSecOps checklist, control by stage | [checklist.md](../checklist.md) | Built; DAST (OWASP ZAP) and a second reviewer open |
+| DevSecOps checklist, control by stage | [checklist.md](../checklist.md) | Built; DAST (OWASP ZAP) is open and the second reviewer is designed and off here (decision 94) |
 | Red team report, 27 of 27 attacks held | [redteam-report.md](../redteam-report.md) | Built |
 | Compliance: APRA CPS 234 and CPS 230, the Privacy Act's automated-decision rules | [threat-model.md](../threat-model.md) | Designed in; a privacy impact assessment before real data |
 
@@ -126,7 +126,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | MCP05 | Command injection and execution | No tool runs a command; lookups are read-only |
 | MCP06 | Prompt injection through contextual payloads | What a tool returns is data, never instructions; receipts are screened before a tool reads them |
 | MCP07 | Insufficient authentication and authorisation | Context is IAM-only on AWS; gateways check the caller |
-| MCP08 | Lack of audit and telemetry | Every tool call is a step in the trace and on the Overview's feed; overrides and switches are in the sealed audit log |
+| MCP08 | Lack of audit and telemetry | Every tool call is a step in the trace and on the Overview's feed; decisions, payments, overrides and switches are in the sealed audit log |
 | MCP09 | Shadow MCP servers | One server, declared in Terraform |
 | MCP10 | Context injection and over-sharing | Context per customer; tools return the customer's own data only |
 
@@ -150,7 +150,7 @@ The profile decides what happens to them ([AGENTS.md](../../AGENTS.md) rules 11 
 
 | # | Risk | Why | Production fix |
 |:-:|------|-----|----------------|
-| 1 | The agent shares the developer's GitHub identity | It could approve its own deploy or change the ruleset; only `AGENTS.md` rules 25 and 26 ask it not to. | A `main` ruleset needing another person's approval, and *Prevent self-review* on the apply environments (`REVIEWER=<login> bash scripts/protect-main.sh production`, which also makes prod deploys wait for that person). It needs a second person with write access, so it's written and not applied. |
+| 1 | The agent shares the developer's GitHub identity | It could approve its own deploy or change the ruleset; only `AGENTS.md` rules 25 and 26 ask it not to. | A `main` ruleset needing another person's approval, and *Prevent self-review* on the apply environments (`REVIEWER=<login> bash scripts/protect-main.sh production`, which also makes prod deploys wait for that person). It needs a second person with write access, so it's off here (decision 94). |
 | 2 | Pinned scanner and CI images go stale | Images pinned by digest in `docker run` and `container:` lines aren't updated by Dependabot. | Renovate with the same 7-day wait; until then, update by hand when changing a workflow. |
 | 3 | The deploy role is broad in places | AgentCore, Cognito and CloudFront actions are limited to the region or account, not the project. | A dedicated AWS account per project and environment. |
 | 4 | A failing Terraform plan can merge | The `aws` workflow runs only on some paths, so `plan` can't be required; `terraform validate` is. | A small always-run job that fails when a plan failed, as a required check. |

@@ -31,3 +31,8 @@ def cost() -> ModuleType:
 @pytest.fixture(scope="session")
 def settings_script() -> ModuleType:
     return load("aws-settings")
+
+
+@pytest.fixture(scope="session")
+def readme_counts() -> ModuleType:
+    return load("readme-counts")

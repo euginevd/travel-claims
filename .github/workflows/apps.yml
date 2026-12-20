@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   # Which apps the PR touches. A file outside the known paths runs every job, and so does a
-  # failure here: the jobs below run unless this job says "false".
+  # failure here: the jobs below run unless this job says "false". A web app change runs the
+  # Python job too, whose scripts/tests/test_readme_counts.py checks the README's web test count.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -38,9 +39,9 @@ jobs:
             case "$f" in .github/workflows/* | *.sh) workflows=true ;; esac
             case "$f" in
               "") ;;
-              apps/dashboard/*) dashboard=true ;;
-              apps/console/*) console=true ;;
-              apps/portal/*) portal=true ;;
+              apps/dashboard/*) dashboard=true; python=true ;;
+              apps/console/*) console=true; python=true ;;
+              apps/portal/*) portal=true; python=true ;;
               packages/web-core/*) dashboard=true; console=true; portal=true ;;
               apps/* | data/* | docs/* | infra/* | *.md | *.py | pyproject.toml | uv.lock | .python-version) python=true ;;
               LICENSE | .vscode/*) ;;

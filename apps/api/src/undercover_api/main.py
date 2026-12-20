@@ -43,6 +43,7 @@ from undercover_api.auth import (
 )
 from undercover_api.budget import budget_router
 from undercover_api.business_settings import engineer_settings_router, staff_settings_router
+from undercover_api.claim_records import record as keep_record
 from undercover_api.claims import (
     add_requests,
     add_step,
@@ -311,6 +312,15 @@ def record_decision(
     )
     if insert_if_new(db, decisions, claim_id=claim_id, **record) is None:
         raise HTTPException(409, f"Claim {claim_id} has already been decided")
+    paid = f" {dollars(request.payout)}" if request.decision == DecisionKind.APPROVE else ""
+    keep_record(
+        db,
+        claim,
+        "decision",
+        change=f"{request.decision}{paid}",
+        by=str(record["decided_by"]),
+        reason=request.section,
+    )
     note_removed(db, claim_id, removed)
     place_decided(db, claim, request, limit)
     if (

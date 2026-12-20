@@ -26,7 +26,7 @@ A senior handler, from the dashboard. An AI engineer can switch it off from the 
 
 - The header shows the agent as off, with your name and reason.
 - Today shows no claim in progress once the last one finishes.
-- AI console, **Govern > Audit log**: the newest entry is the switch, with who and why.
+- AI console, **Govern > Audit log > Switches**: the newest entry is the switch, with who and why.
 
 ## How to undo it
 
