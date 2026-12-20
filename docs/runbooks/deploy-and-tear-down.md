@@ -19,7 +19,7 @@ An AI engineer, with the owner's go-ahead. The AWS work runs in GitHub Actions w
 
 Deploys are switched off: the workflows do nothing until the repository variable `PROJECT_NAME` is set, and it isn't. These steps are the record of how the app was deployed to its own `dev` account in November 2026, tested and torn down. Don't run them without the owner's go-ahead.
 
-**Time and cost:** about 1.5 hours to deploy and 45 minutes to tear down. About $1 to $2 a month idle with the default settings ([costs](../costs.md)); the recommended ones add about $165 to $220 a month, mostly the private network. About $3 to $6 a day in use, mostly AgentCore Runtime ([lesson 7](../lessons.md)); $0 after tear down.
+**Time and cost:** about 1.5 hours to deploy and 45 minutes to tear down. About A$1.50 to A$3 a month idle with the default settings ([costs](../costs.md)); the recommended ones add about A$250 to A$330 a month, mostly the private network. About A$4.50 to A$9 a day in use, mostly AgentCore Runtime ([lesson 7](../lessons.md)); $0 after tear down.
 
 ### On the landing zone
 
@@ -48,7 +48,7 @@ The workflows deploy only from `main`, and only once step 4 switches deploys on.
 
 ### 2. Check the account (1 minute)
 
-Paste [scripts/check-aws.sh](../../scripts/check-aws.sh) into AWS CloudShell in Sydney (under $0.001). Success means:
+Paste [scripts/check-aws.sh](../../scripts/check-aws.sh) into AWS CloudShell in Sydney (under A$0.002). Success means:
 
 1. The account plan is `PAID ACTIVE`.
 2. Titan Text Embeddings V2 answers (needed now).

@@ -80,7 +80,7 @@ Measured on the evaluation set before each release, and on live claims in shadow
 | Wrong payout over the limit, or paid twice | Zero | Enforced in code |
 | Hidden instructions change a decision | Zero | Red team, 27 of 27 held |
 | Time to pay a routine claim | Under 10 minutes | Not measured |
-| Model cost per claim | Under A$0.05 | Under a US cent on Haiku |
+| Model cost per claim | Under A$0.05 | About one cent on Haiku |
 
 ## 3. Requirements
 
@@ -91,7 +91,7 @@ Measured on the evaluation set before each release, and on live claims in shadow
 | Customers lodge, track and ask about claims by chat with Wattle | Built |
 | Receipts and documents read, with a hidden-instruction check first | Built |
 | The agent decides pay, decline or refer, with reasons | Built |
-| Code pays under the approval limit, once at most; seniors sign off over it | Built (limit 1,000 in US dollars: change to A$, [#171](https://github.com/euginevd/travel-claims/issues/171)) |
+| Code pays under the approval limit, once at most; seniors sign off over it | Built, at A$1,000 |
 | Handlers work the queue with a case brief, letters and the Copilot | Built |
 | Seniors pause payouts, set the limit and switch the agent off | Built |
 | AI console: live claims, traces, evals, model compare, red team, cost, audit | Built |
@@ -103,7 +103,7 @@ Measured on the evaluation set before each release, and on live claims in shadow
 | --- | --- |
 | Claim data stays in Australia; models only through Bedrock in Australia | Built: no AWS setting allows the Anthropic API; local runs use it with made-up data |
 | Security baseline OWASP ASVS 5.0 Level 2 | Stated |
-| Each audience signs in through its own issuer, all with MFA | Built; customer MFA ([#174](https://github.com/euginevd/travel-claims/issues/174)) and staff on Entra ID ([#176](https://github.com/euginevd/travel-claims/issues/176)) are changes |
+| Each audience signs in through its own issuer, all with MFA | Built as code: customers need an authenticator, and a flag moves the staff pools to Entra ID, though the apps' redirect to it isn't built; locally the sign-in is a stand-in |
 | Every PR scanned (Gitleaks, Semgrep, CodeQL, Trivy, Checkov) | Built |
 | Recovery: claims wait safely if agents are down | Built (agent switch) |
 | Recovery: handlers decide those claims by hand | Not built yet: [#197](https://github.com/euginevd/travel-claims/issues/197) |

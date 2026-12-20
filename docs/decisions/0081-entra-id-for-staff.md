@@ -17,8 +17,8 @@ Insurers join business apps to their corporate sign-in, and Conditional Access k
 
 ## Consequences
 
-The Entra ID code is for reference and stays off here. It supersedes decision 44.
+`STAFF_SIGN_IN` picks `cognito`, the default, or `entra`. Entra ID signs staff in through their Cognito pools, so the api checks the same kind of token either way. With it on, the pools take no password of their own. The Entra ID code is for reference and stays off here: the dashboard and the console would still need a redirect to the sign-in page, which isn't built. It supersedes decision 44.
 
 ## Status
 
-Accepted. Not built yet: [#176](https://github.com/euginevd/travel-claims/issues/176)
+Accepted. Built as code, switched off

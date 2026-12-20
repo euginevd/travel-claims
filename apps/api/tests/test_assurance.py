@@ -70,13 +70,13 @@ def test_the_audit_log_and_agents_map_come_from_what_happened(
 def test_the_output_guard_removes_personal_data() -> None:
     text, found = scrub(
         "Paid to 4111 1111 1111 1111; call 0412 345 678 or jo@example.com. TFN 123 456 782. "
-        "Approved $1,234.56 for 3 nights."
+        "Approved A$1,234.56 for 3 nights."
     )
     assert found == ["card number", "email address", "phone number", "tax file number"]
     assert "4111" not in text
     assert "0412" not in text
     assert "@" not in text
-    assert "$1,234.56 for 3 nights" in text
+    assert "A$1,234.56 for 3 nights" in text
 
 
 def test_a_version_is_named_by_what_it_changed() -> None:

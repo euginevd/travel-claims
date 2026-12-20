@@ -13,6 +13,7 @@ The choices in force, by the question they answer.
 | Agents | Pattern | One claim agent with tools, a check before it and a guardian after it | [0017](0017-agentcore-scope.md), [0061](0061-guardian-in-code.md) |
 | Agents | Money | The agent decides; code pays, once at most | [0004](0004-agent-decides-code-pays.md), [0018](0018-no-gateway-policy-on-payments.md) |
 | Agents | Approval limit | A$1,000, changed by two people | [0075](0075-approval-limit-a1000-two-people.md) |
+| Agents | Currency | Australian dollars, at one fixed rate | [0092](0092-australian-dollars.md) |
 | Agents | Guardian | Rules check every approval under the limit | [0061](0061-guardian-in-code.md) |
 | Agents | Copilot | Acts only as the handler who asked, after a confirm card | [0024](0024-copilot-confirm-cards.md) |
 | Agents | Judge | Grades explanations, shown and never a gate | [0019](0019-judge-is-shown-not-a-gate.md) |
@@ -128,26 +129,27 @@ The choices in force, by the question they answer.
 | 0066 | [The red team attacks every agent a customer or handler reaches](0066-red-team-every-agent.md) | Experience | Accepted |
 | 0067 | [The Overview puts the agent team first](0067-agent-team-first.md) | Experience | Accepted |
 | 0068 | [The demo's test handler keeps the right to decide referrals](0068-test-handler-decides.md) | Experience | Accepted |
-| 0069 | [The daily budget can be lowered, never raised past $5](0069-daily-budget-cap.md) | Delivery | Accepted |
+| 0069 | [The daily budget can be lowered, never raised past A$5](0069-daily-budget-cap.md) | Delivery | Accepted |
 | 0070 | [Posture covers four frameworks, on the 2026 ids, with no OWASP risk left a gap once the suite has run](0070-four-frameworks.md) | Experience | Accepted |
 | 0071 | [Engineers can stop the agent and payouts from the console, never start them](0071-engineers-can-stop.md) | Flags | Accepted |
 | 0072 | [A recent trip for demo claims](0072-queenstown-demo-trip.md) | Experience | Accepted |
 | 0073 | [The walkthrough is recorded by a script, from the local stack, with captions and no voice](0073-scripted-walkthrough.md) | Experience | Accepted |
 | 0074 | [A referral that's internal never drafts a request to the customer](0074-internal-referrals-stay-internal.md) | Agents | Accepted |
-| 0075 | [Approval limit of A$1,000, changed by two people](0075-approval-limit-a1000-two-people.md) | Agents | Accepted, not built yet |
+| 0075 | [Approval limit of A$1,000, changed by two people](0075-approval-limit-a1000-two-people.md) | Agents | Accepted |
 | 0076 | [A person decides what matters](0076-human-decision.md) | Agents | Accepted |
 | 0077 | [Python, LangGraph, FastAPI and React](0077-code-and-frameworks.md) | Build | Accepted |
 | 0078 | [Claude through Bedrock's Australian inference profile](0078-australian-inference-profile.md) | Build | Accepted |
 | 0079 | [Dev, test and prod from the landing zone](0079-environments-from-the-landing-zone.md) | Delivery | Accepted |
 | 0080 | [Private network by default](0080-private-network-by-default.md) | Delivery | Accepted |
-| 0081 | [Staff sign in with Entra ID](0081-entra-id-for-staff.md) | Delivery | Accepted, not built yet |
+| 0081 | [Staff sign in with Entra ID](0081-entra-id-for-staff.md) | Delivery | Accepted |
 | 0082 | [Standalone flag](0082-standalone-flag.md) | Flags | Accepted |
 | 0083 | [Rollout stage](0083-rollout-stage.md) | Flags | Accepted, not built yet |
 | 0084 | [Logo](0084-logo.md) | Experience | Accepted |
 | 0085 | [Icons](0085-icons.md) | Experience | Accepted |
 | 0086 | [Threat model first](0086-threat-model-first.md) | Way of working | Accepted |
 | 0087 | [Intent first, then the repo](0087-intent-first.md) | Way of working | Accepted |
-| 0088 | [MFA for every customer](0088-customer-mfa.md) | Build | Accepted, not built yet |
+| 0088 | [MFA for every customer](0088-customer-mfa.md) | Build | Accepted |
 | 0089 | [Audit seals are written once, and every one is checked](0089-audit-seals-written-once.md) | Build | Accepted |
 | 0090 | [A deploy role that fits the Terraform](0090-narrow-deploy-role.md) | Platform | Accepted |
 | 0091 | [What the app takes from the landing zone, and what it keeps](0091-vended-and-kept.md) | Platform | Accepted |
+| 0092 | [Every amount in Australian dollars, at one fixed rate](0092-australian-dollars.md) | Agents | Accepted |

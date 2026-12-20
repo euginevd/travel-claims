@@ -4,4 +4,4 @@
 
 **Pre-Existing Condition Waiver.** With this add-on the pre-existing condition exclusion in section 7 does not apply.
 
-**Electronics Plus.** With this add-on the per-item limit for electronics is $1,200. Electronics are phones, tablets, laptops, cameras and their lenses, e-readers and smartwatches.
+**Electronics Plus.** With this add-on the per-item limit for electronics is A$1,200. Electronics are phones, tablets, laptops, cameras and their lenses, e-readers and smartwatches.

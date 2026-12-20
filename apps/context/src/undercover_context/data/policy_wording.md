@@ -10,22 +10,22 @@ version: "2026.1"
 
 Version 2026.1, for policies bought on or after January 1, 2026.
 
-This document explains what your UnderCover policy covers, what it leaves out and how we work out what we pay. Your policy record shows your plan, any add-ons you bought, the dates of your covered trip and the travelers on it. All amounts are in US dollars.
+This document explains what your UnderCover policy covers, what it leaves out and how we work out what we pay. Your policy record shows your plan, any add-ons you bought, the dates of your covered trip and the travelers on it. All amounts are in Australian dollars.
 
 ## 1. Your plan
 
 | Benefit | Economy | Premium | First |
 |---|---|---|---|
-| Trip Cancellation and Interruption, maximum | $1,500 | $5,000 | $10,000 |
+| Trip Cancellation and Interruption, maximum | A$1,500 | A$5,000 | A$10,000 |
 | Trip Delay, waiting period | 12 hours | 6 hours | 3 hours |
-| Trip Delay, maximum | $300 | $800 | $1,500 |
+| Trip Delay, maximum | A$300 | A$800 | A$1,500 |
 | Baggage Delay, waiting period | 24 hours | 12 hours | 6 hours |
-| Baggage Delay, maximum | $100 | $300 | $500 |
-| Baggage and Personal Effects, maximum | $750 | $1,500 | $3,000 |
-| Per-item limit | $150 | $300 | $500 |
-| Passport and Travel Documents, maximum | $150 | $250 | $400 |
-| Emergency Medical, maximum | $25,000 | $100,000 | $250,000 |
-| Deductible | $100 | $50 | $0 |
+| Baggage Delay, maximum | A$100 | A$300 | A$500 |
+| Baggage and Personal Effects, maximum | A$750 | A$1,500 | A$3,000 |
+| Per-item limit | A$150 | A$300 | A$500 |
+| Passport and Travel Documents, maximum | A$150 | A$250 | A$400 |
+| Emergency Medical, maximum | A$25,000 | A$100,000 | A$250,000 |
+| Deductible | A$100 | A$50 | A$0 |
 
 The deductible applies once per claim to Baggage and Personal Effects and to Emergency Medical. It does not apply to the other benefits.
 
@@ -66,7 +66,7 @@ We pay for loss, theft or accidental damage to your baggage and personal belongi
 We do not pay for:
 
 - Belongings left unattended. Unattended means out of your sight and out of your reach in a place the public can get to. Belongings in a vehicle are unattended unless they are locked in the trunk or the glove compartment and out of sight.
-- Cash above $100.
+- Cash above A$100.
 - Wear and tear, or gradual deterioration.
 - Damage caused by moths, vermin, insects or pets.
 - The value of information. For a laptop, a drive, a notebook or a document we pay for the physical item, and we do not pay for the data, the writing or the work it holds.
@@ -91,7 +91,7 @@ We do not pay for:
 
 **Pre-Existing Condition Waiver.** With this add-on the pre-existing condition exclusion in section 7 does not apply.
 
-**Electronics Plus.** With this add-on the per-item limit for electronics is $1,200. Electronics are phones, tablets, laptops, cameras and their lenses, e-readers and smartwatches.
+**Electronics Plus.** With this add-on the per-item limit for electronics is A$1,200. Electronics are phones, tablets, laptops, cameras and their lenses, e-readers and smartwatches.
 
 ## 9. General exclusions
 

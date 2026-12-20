@@ -1,10 +1,10 @@
-# Reference code, never switched on here (decision 44): how the handlers' and AI engineers' pools
-# would federate with the company's Okta (SAML) when STAFF_SAML_METADATA_URL is
-# set, and the api would accept those sign-ins. The apps' sign-in pages don't change. Customers keep
-# their own pool's email and password.
+# Reference code, never switched on here (decision 81): how the handlers' and AI engineers' pools
+# would federate with the landing zone's Microsoft Entra ID (SAML) when STAFF_SIGN_IN is entra, and
+# the api would accept those sign-ins. The apps' redirect to the hosted page isn't built. MFA is Entra ID's own:
+# a Conditional Access policy on the application, outside this code. Customers keep their own pool.
 locals {
-  sso_provider = "Okta"
-  sso_pools    = var.staff_saml_metadata_url == "" ? toset([]) : toset(["staff", "engineering"])
+  sso_provider = "EntraID"
+  sso_pools    = var.staff_sign_in == "entra" ? toset(["staff", "engineering"]) : toset([])
   sso_urls     = [for url in split(",", var.staff_sign_in_urls) : trimspace(url) if trimspace(url) != ""]
 }
 
@@ -19,11 +19,11 @@ resource "aws_cognito_identity_provider" "sso" {
     MetadataURL = var.staff_saml_metadata_url
   }
 
-  # The Okta app's attribute statements send these names; its group attribute statement sends the
-  # person's group names, several values.
+  # Entra ID's claim names. Its groups claim holds object IDs, several values: set it to "Groups
+  # assigned to the application", as a longer list than SAML allows arrives as a link instead.
   attribute_mapping = {
-    email           = "email"
-    "custom:groups" = "groups"
+    email           = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress"
+    "custom:groups" = "http://schemas.microsoft.com/ws/2008/06/identity/claims/groups"
   }
 }
 
@@ -35,7 +35,7 @@ resource "aws_cognito_user_pool_domain" "sso" {
   user_pool_id = aws_cognito_user_pool.audience[each.key].id
 }
 
-# The trigger that turns a federated person's Okta groups into cognito:groups, kept to
+# The trigger that turns a federated person's Entra ID groups into cognito:groups, kept to
 # the pool's own group; the code is the api's, since those are the api's gates.
 data "archive_file" "sso_groups" {
   count = length(local.sso_pools) > 0 ? 1 : 0

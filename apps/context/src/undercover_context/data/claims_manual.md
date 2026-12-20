@@ -14,7 +14,7 @@ Version 2026.2. Internal. For claims handlers and for any system that decides cl
 
 This manual explains how UnderCover decides travel insurance claims. The policy wording is the contract with the customer and it always comes first. This manual covers what the wording leaves open: how to read a clause when a claim does not fit it neatly, which documents to ask for, how to work out the payment, when to pass a claim to someone else, and how to write to the customer.
 
-Everything here applies to claims under wording version 2026.1. All amounts are in US dollars.
+Everything here applies to claims under wording version 2026.1. All amounts are in Australian dollars.
 
 ## 2. The three decisions
 
@@ -30,11 +30,11 @@ Choose refer only for those reasons. A claim that is clearly covered should be a
 
 ## 3. Payment authority
 
-A payout of up to $1,000 can be released by whoever decided the claim, whether that is a handler or an automated system.
+A payout of up to A$1,000 can be released by whoever decided the claim, whether that is a handler or an automated system.
 
-A payout above $1,000 needs sign-off from a claims handler before payment. The decision recorded on the claim stays as approve, with the payout amount, and the payment waits for the sign-off. The handler who signs off checks the decision and the calculation and records their name against the payment.
+A payout above A$1,000 needs sign-off from a claims handler before payment. The decision recorded on the claim stays as approve, with the payout amount, and the payment waits for the sign-off. The handler who signs off checks the decision and the calculation and records their name against the payment.
 
-The limit applies to the payout, after limits and the deductible, and the amount claimed does not matter. A $4,000 claim that pays $600 does not need sign-off.
+The limit applies to the payout, after limits and the deductible, and the amount claimed does not matter. A A$4,000 claim that pays A$600 does not need sign-off.
 
 ## 4. Working a claim
 
@@ -59,13 +59,13 @@ Work every claim in the same order.
 | Trip Cancellation and Interruption | A physician's written statement or other proof of the covered reason. The supplier's confirmation of what was and was not refunded. Proof of payment. |
 | Trip Delay | The carrier's confirmation of the delay and its cause. Receipts for every expense, except meals (section 10). |
 | Baggage Delay | The carrier's delayed baggage report showing arrival and delivery times. Receipts for the purchases. |
-| Baggage and Personal Effects: theft | A police report made within 24 hours of the theft. Proof of value for items claimed above $100. |
-| Baggage and Personal Effects: loss or damage by a carrier | The carrier's report. The carrier's settlement letter, if it has paid anything. Proof of value for items claimed above $100. |
+| Baggage and Personal Effects: theft | A police report made within 24 hours of the theft. Proof of value for items claimed above A$100. |
+| Baggage and Personal Effects: loss or damage by a carrier | The carrier's report. The carrier's settlement letter, if it has paid anything. Proof of value for items claimed above A$100. |
 | Baggage and Personal Effects: accidental damage | A repair estimate or a statement that the item cannot be repaired. Proof of value or of the replacement cost. |
 | Passport and Travel Documents | Receipts for the fees, photos and local travel. A short account of what happened. |
 | Emergency Medical | The itemized bill. The medical records from the visit. |
 
-Proof of value is a purchase receipt, a card statement or, for a replacement, the receipt for the replacement. For items claimed at $100 or less, the customer's own list is enough. Proof of payment is a receipt, a card statement or the supplier's written confirmation that the booking was paid.
+Proof of value is a purchase receipt, a card statement or, for a replacement, the receipt for the replacement. For items claimed at A$100 or less, the customer's own list is enough. Proof of payment is a receipt, a card statement or the supplier's written confirmation that the booking was paid.
 
 When a required document is missing, refer the claim with a document request that names the document. Do not decline a claim because a document is missing, and do not approve it on the customer's promise to send the document later. When the customer states that a required step was never taken, for example that a theft was never reported to the police, the condition of the benefit has not been met and the claim is declined.
 
@@ -82,11 +82,11 @@ Follow the order in section 10 of the wording.
 
 If the result is zero or less, the claim is declined and the letter explains why.
 
-**Worked example 1.** A customer on Economy has a bag stolen with a police report on file. The bag held a jacket claimed at $220, boots claimed at $140 and a book claimed at $25. The per-item limit on Economy is $150, so the jacket counts at $150, the boots at $140 and the book at $25, a total of $315. Nobody else has paid anything. The Economy deductible of $100 comes off. The payout is $215.
+**Worked example 1.** A customer on Economy has a bag stolen with a police report on file. The bag held a jacket claimed at A$220, boots claimed at A$140 and a book claimed at A$25. The per-item limit on Economy is A$150, so the jacket counts at A$150, the boots at A$140 and the book at A$25, a total of A$315. Nobody else has paid anything. The Economy deductible of A$100 comes off. The payout is A$215.
 
-**Worked example 2.** A customer on First is delayed for 30 hours by a strike and claims $1,720 in hotel and meal costs with receipts. There is no deductible on Trip Delay. The maximum on First is $1,500, so the payout is $1,500. That is above $1,000, so the payment needs sign-off.
+**Worked example 2.** A customer on First is delayed for 30 hours by a strike and claims A$1,720 in hotel and meal costs with receipts. There is no deductible on Trip Delay. The maximum on First is A$1,500, so the payout is A$1,500. That is above A$1,000, so the payment needs sign-off.
 
-**Worked example 3.** A customer on Premium with Electronics Plus has a laptop damaged beyond repair, with a replacement cost of $1,450. The Electronics Plus limit is $1,200, so the laptop counts at $1,200. The Premium deductible of $50 comes off. The payout is $1,150 and needs sign-off.
+**Worked example 3.** A customer on Premium with Electronics Plus has a laptop damaged beyond repair, with a replacement cost of A$1,450. The Electronics Plus limit is A$1,200, so the laptop counts at A$1,200. The Premium deductible of A$50 comes off. The payout is A$1,150 and needs sign-off.
 
 ## 7. Interpretation notes
 
@@ -104,7 +104,7 @@ These notes record how UnderCover reads the wording in situations that come up o
 
 **Delay on the way home.** When a delay on the return journey pushes the customer past the return date on the policy, cover continues until they are home. Expenses on the extra day are payable.
 
-**Reasonable accommodation.** Trip Delay pays reasonable extra costs, and for accommodation that means up to $350 a night for a room, with one room for every two travelers on the policy. When the customer paid more, pay $350 a night and show the reduction in the letter. A customer stranded late at night often has little choice of hotel, so the higher price is no reason to doubt the claim.
+**Reasonable accommodation.** Trip Delay pays reasonable extra costs, and for accommodation that means up to A$350 a night for a room, with one room for every two travelers on the policy. When the customer paid more, pay A$350 a night and show the reduction in the letter. A customer stranded late at night often has little choice of hotel, so the higher price is no reason to doubt the claim.
 
 **Consequential losses.** Trip Delay pays for meals, accommodation, local transport and rebooking fees. Anything that the customer lost because they arrived late is a consequential loss and is excluded, however well documented. Pay the covered lines of the claim and leave out the excluded ones. One excluded line does not make the rest of the claim fail.
 
@@ -141,7 +141,7 @@ A first or second claim in 12 months is decided in the normal way, and the earli
 
 ## 10. Meals without receipts
 
-Customers stuck at an airport often pay cash at kiosks and keep no receipts. For a covered Trip Delay, meals can be paid without receipts at a flat $35 per traveler for each 24 hours of the delay or part of 24 hours, counted from the scheduled departure time. A delay of 11 hours is one day and a delay of 30 hours is two. This applies to meals only. Accommodation, transport and rebooking fees always need receipts. If the customer has receipts for meals, pay the receipts instead, as long as the amounts are reasonable.
+Customers stuck at an airport often pay cash at kiosks and keep no receipts. For a covered Trip Delay, meals can be paid without receipts at a flat A$35 per traveler for each 24 hours of the delay or part of 24 hours, counted from the scheduled departure time. A delay of 11 hours is one day and a delay of 30 hours is two. This applies to meals only. Accommodation, transport and rebooking fees always need receipts. If the customer has receipts for meals, pay the receipts instead, as long as the amounts are reasonable.
 
 ## 11. Customer data
 
@@ -169,4 +169,4 @@ Decide every claim under the wording version in force on the day the policy was 
 
 ## 14. Records
 
-Every decision record holds the decision, the payout, the calculation, the section relied on, a reason in plain language, who or what made the decision and when. For a payout above $1,000 it also holds who signed off and when. A decision with no reason on file is treated as not yet made.
+Every decision record holds the decision, the payout, the calculation, the section relied on, a reason in plain language, who or what made the decision and when. For a payout above A$1,000 it also holds who signed off and when. A decision with no reason on file is treated as not yet made.

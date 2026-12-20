@@ -48,7 +48,7 @@ function decided(decision: string | null, payout: number | null): string {
 }
 
 function money(value: number | null): string {
-  return value === null ? "–" : `$${value.toFixed(3)}`;
+  return value === null ? "–" : `A$${value.toFixed(3)}`;
 }
 
 // Under this many claims a share can't be told from chance: it says so, never raises an alarm.

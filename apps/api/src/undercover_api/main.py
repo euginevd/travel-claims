@@ -682,6 +682,10 @@ def put_handler_decision(
         "at": stamp,
         "previous_decision": current.decision,
         "previous_payout": current.payout,
+        # What the agent did stays countable after a person's decision replaces it.
+        "previous_decided_by": current.decided_by,
+        "previous_decided_at": current.decided_at,
+        "previous_hold_reason": current.hold_reason,
     }
     db.execute(
         update(decisions)

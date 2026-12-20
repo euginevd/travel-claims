@@ -194,7 +194,7 @@ class LetterRequest(BaseModel):
 def letter_content(request: LetterRequest) -> str:
     """What the letter is written from. The reason is the decision's own, for context."""
     outcome = (
-        f"approved, paying ${request.payout:,.2f}"
+        f"approved, paying A${request.payout:,.2f}"
         + (f" to their {request.paid_to}" if request.paid_to else "")
         if request.decision == "approve"
         else "declined"

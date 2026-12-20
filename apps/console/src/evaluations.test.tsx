@@ -88,7 +88,7 @@ test("the measures read as percentages, dollars and seconds", () => {
     "60%",
     "80%",
     "2.0 of 3",
-    "$0.031",
+    "A$0.031",
     "22s",
   ]);
 });

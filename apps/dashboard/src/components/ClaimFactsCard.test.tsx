@@ -11,7 +11,7 @@ test("the payout card is built from the claim's own calculation, not the model's
   );
   render(<ClaimFactsCard api={api} kind="payout" claimId="CLM-1001" />);
   expect(await screen.findByText("How CLM-1001's payout was worked out")).toBeInTheDocument();
-  expect(screen.getByRole("row", { name: /Payout \$1,250\.00/ })).toBeInTheDocument();
+  expect(screen.getByRole("row", { name: /Payout A\$1,250\.00/ })).toBeInTheDocument();
 });
 
 test("the checks card lists what was checked, and says so when there's nothing yet", async () => {

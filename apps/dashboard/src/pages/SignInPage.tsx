@@ -39,12 +39,12 @@ export function testAccounts(env: ImportMetaEnv = import.meta.env) {
 
 // What a handler gets, as the portal shows it to customers: 8 of 10 is the target the console's
 // Live page measures; every decision names the policy section and sources it relied on; and any
-// handler decides a referral up to the approval limit ($1,000 by default, set by senior handlers),
+// handler decides a referral up to the approval limit (A$1,000 by default, set by senior handlers),
 // and a payout above it is a senior's to sign off: the demo's first account is that senior.
 const POINTS = [
   { figure: "8", unit: "of 10", text: "Settled by AI agents" },
   { figure: "100", unit: "%", text: "Decisions cite sources" },
-  { figure: "$1K", unit: "+", text: "Yours to approve" },
+  { figure: "A$1K", unit: "+", text: "Yours to approve" },
 ];
 
 const HEADLINE = [

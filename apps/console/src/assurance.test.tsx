@@ -65,6 +65,10 @@ test("the overview judges the gates and stops stalled runs", async () => {
   const user = userEvent.setup();
   const fetchFn = fakeFetch({
     "GET /api/engineering/overview": () => [200, OVERVIEW],
+    "GET /api/engineering/week": () => [
+      200,
+      { decided_by_agent: 18, auto_paid: 11, auto_paid_total: 4210.5, need_a_handler: 3 },
+    ],
     "POST /api/engineering/runs/10/stop": () => [200, { run_id: 10 }],
     "POST /api/engineering/runs/12/stop": () => [200, { run_id: 12 }],
   });
@@ -72,6 +76,10 @@ test("the overview judges the gates and stops stalled runs", async () => {
   expect(await screen.findByText(OVERVIEW.headline)).toBeInTheDocument();
   expect(screen.getByLabelText("Watch")).toBeInTheDocument();
   expect(screen.getByText(/likely 65–94%/)).toBeInTheDocument();
+  const week = await screen.findByRole("region", { name: "The agent, last 7 days" });
+  expect(week).toHaveTextContent("Claims handled18");
+  expect(week).toHaveTextContent("Paid on its ownA$4,210.50 11 claims");
+  expect(week).toHaveTextContent("Referred to a person3");
   await user.click(screen.getByRole("button", { name: "Stop them" }));
   await waitFor(() => {
     expect(fetchFn.calls.filter((c) => c.method === "POST")).toHaveLength(2);

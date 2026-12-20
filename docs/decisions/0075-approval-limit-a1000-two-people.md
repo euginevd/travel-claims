@@ -17,8 +17,8 @@ Most claims are small and clear-cut. The range stops a typo becoming a risk, and
 
 ## Consequences
 
-A proposed limit changes nothing until it's approved, and the audit log holds both names. It supersedes decisions 7 and 22.
+A proposed limit changes nothing until it's approved, and the audit log holds both names. The senior handler approves the figure they were shown, and can't approve their own proposal. It supersedes decisions 7 and 22.
 
 ## Status
 
-Accepted. Not built yet: [#171](https://github.com/euginevd/travel-claims/issues/171) and [#173](https://github.com/euginevd/travel-claims/issues/173)
+Accepted

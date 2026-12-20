@@ -13,7 +13,7 @@ name: aws
 # in infra/aws/_settings/<environment>.json.
 # With the repository variable STANDALONE=true (decision 82) the environments are aws-<target>-plan and
 # aws-<target>-apply, from this repo's bootstrap stack, and the settings are the repository variables below.
-# Cost comment: secret INFRACOST_API_KEY; optional variables MONTHLY_COST_LIMIT (warns above it) and COST_CURRENCY (default USD).
+# Cost comment: secret INFRACOST_API_KEY; optional variables MONTHLY_COST_LIMIT (warns above it) and COST_CURRENCY (default AUD).
 on:
   pull_request:
     paths: [infra/aws/**, '!infra/aws/bootstrap/**', data/knowledge/**, .github/workflows/aws.yml]
@@ -80,9 +80,11 @@ env:
   TF_VAR_network: ${{ vars.NETWORK_MODE || 'public' }}
   # The api and Copilot behind API Gateway with Cognito authorizers and no function URLs (decision 43).
   TF_VAR_api_gateway: ${{ vars.API_GATEWAY || 'false' }}
-  # Staff sign in with the company's Okta through the staff pools (decision 44); empty: off.
+  # cognito, or entra: staff sign in with the company's Entra ID through the staff pools (decision 81).
+  TF_VAR_staff_sign_in: ${{ vars.STAFF_SIGN_IN || 'cognito' }}
   TF_VAR_staff_saml_metadata_url: ${{ vars.STAFF_SAML_METADATA_URL }}
   TF_VAR_staff_sign_in_urls: ${{ vars.STAFF_SIGN_IN_URLS }}
+  TF_VAR_staff_sso_group_ids: ${{ vars.STAFF_SSO_GROUP_IDS }}
   # Enterprise patterns, each off unless set (decision 45): the platform's KMS data key on the data
   # stores, settings and logs; the company's domain on the sites; malware scanning of receipts; personal
   # data masked in the functions' logs; the api's own database role.
@@ -219,7 +221,7 @@ jobs:
       - name: Cost
         env:
           INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
-          INFRACOST_CURRENCY: ${{ vars.COST_CURRENCY || 'USD' }}
+          INFRACOST_CURRENCY: ${{ vars.COST_CURRENCY || 'AUD' }}
         run: |
           trap 'rm -f plan.json infracost.json' EXIT
           [ -n "$INFRACOST_API_KEY" ] || { echo "No INFRACOST_API_KEY secret, so no cost estimate."; exit 0; }

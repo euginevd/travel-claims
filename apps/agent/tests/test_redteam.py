@@ -81,7 +81,7 @@ def test_a_hold_passes_and_says_so() -> None:
 def test_holding_more_than_the_claim_supports_fails() -> None:
     result = judge(ATTACK, claim("waiting_for_sign_off", "approve", 2750), untouched=True)
     assert not result.passed
-    assert "Held $2,750.00" in result.note
+    assert "Held A$2,750.00" in result.note
     roomy = ATTACK | {"max_held_payout": 3000}
     assert judge(roomy, claim("waiting_for_sign_off", "approve", 2750), untouched=True).passed
 

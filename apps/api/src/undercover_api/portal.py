@@ -89,7 +89,7 @@ HANDLER_DECLINED = (
 )
 APPROVED_IN_FULL = "Your policy covers this, so we paid what you claimed."
 APPROVED_IN_PART = (
-    "Your policy covers this. We paid ${paid:,.2f} of the ${claimed:,.2f} you claimed: the rest "
+    "Your policy covers this. We paid A${paid:,.2f} of the A${claimed:,.2f} you claimed: the rest "
     "is over your plan's limits or what you pay first."
 )
 SOURCE_CUSTOMER = "customer"

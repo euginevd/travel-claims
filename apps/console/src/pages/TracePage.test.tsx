@@ -60,7 +60,7 @@ test("shows a claim's model calls, tokens and cost, or why it can't", async () =
   expect(screen.getByText(/the cause of the delay couldn't be found/)).toBeInTheDocument();
   expect(screen.getByText(/claim agent version 1/)).toBeInTheDocument();
   expect(
-    screen.getByText(/Claude Sonnet · 1,200 in \/ 300 out · \$0.0125 · 2.4s/),
+    screen.getByText(/Claude Sonnet · 1,200 in \/ 300 out · A\$0.0125 · 2.4s/),
   ).toBeInTheDocument();
   expect(screen.getByText("Screening: no instructions found")).toBeInTheDocument();
   expect(screen.getByText(/3.0× the average live claim/)).toBeInTheDocument();

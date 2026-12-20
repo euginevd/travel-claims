@@ -54,7 +54,7 @@ def summarise(found: list[SimilarClaim]) -> str:
     claims_were = "claim was" if len(found) == 1 else "claims were"
     line = f"{len(approved)} of {len(found)} similar {claims_were} approved"
     if approved:
-        line += f"; typical payout ${median(approved):,.0f}"
+        line += f"; typical payout A${median(approved):,.0f}"
     return line
 
 

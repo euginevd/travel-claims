@@ -22,8 +22,8 @@ import { IMPROVEMENT_HREF, runHref } from "../useHashRoute";
 
 const POLL_MS = 3000;
 const SIZE_LABELS: Record<Run["size"], string> = {
-  tiny: "5 claims (about $0.15)",
-  whole: "All 25 (about $0.75)",
+  tiny: "5 claims (about A$0.25)",
+  whole: "All 25 (about A$1.15)",
 };
 
 export function percent(value: number): string {
@@ -31,7 +31,7 @@ export function percent(value: number): string {
 }
 
 export function cost(value: number): string {
-  return `$${value.toFixed(value < 0.1 ? 3 : 2)}`;
+  return `A$${value.toFixed(value < 0.1 ? 3 : 2)}`;
 }
 
 /** The judge's mean grade out of 3, or why there isn't one. */

@@ -11,7 +11,7 @@ const PERIODS = [7, 14, 30] as const;
 
 /** Dollars: four places for the fractions of a cent model calls cost, two otherwise. */
 export function dollars(value: number): string {
-  return value > 0 && value < 0.01 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
+  return value > 0 && value < 0.01 ? `A$${value.toFixed(4)}` : `A$${value.toFixed(2)}`;
 }
 
 function budgetState(share: number): { label: string; chip: string } {
@@ -121,7 +121,7 @@ export function CostPage({ api }: { api: Api }) {
   async function save() {
     const value = Number(limit);
     if (!Number.isFinite(value) || value < 0.5 || value > 5) {
-      setError("A budget between $0.50 and $5 a day.");
+      setError("A budget between A$0.50 and A$5 a day.");
       return;
     }
     setSaving(true);

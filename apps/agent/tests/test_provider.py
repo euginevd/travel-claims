@@ -9,7 +9,7 @@ from anthropic.types import Usage
 from pydantic import ValidationError
 
 from undercover_agent.models import PRICES, AnthropicClaude, claude_client
-from undercover_agent.settings import Settings
+from undercover_agent.settings import AUD_PER_USD, Settings
 
 BASE = {"undercover_api_key": "k" * 40, "checkpoint_database_url": "postgresql://x"}
 
@@ -183,7 +183,7 @@ def test_a_call_goes_to_the_vended_profile_and_is_priced_as_its_model() -> None:
     _, call = claude.turn("system", [], [], model="claude-sonnet-5-5")
     assert called == [SONNET_ARN]
     # The daily budget counts this cost: an ARN names no model, so it would come to nothing.
-    assert call.cost == PRICES["claude-sonnet-5-5"][0]
+    assert call.cost == PRICES["claude-sonnet-5-5"][0] * AUD_PER_USD
     assert settings.called_as(settings.screening_model) == settings.screening_model
 
 

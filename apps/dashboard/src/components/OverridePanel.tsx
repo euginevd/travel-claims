@@ -137,7 +137,7 @@ export function OverridePanel({
       </select>
       {decision === "approve" && (
         <>
-          <label htmlFor={`${ids}-amount`}>Amount to pay (US dollars)</label>
+          <label htmlFor={`${ids}-amount`}>Amount to pay (Australian dollars)</label>
           <input
             id={`${ids}-amount`}
             inputMode="decimal"

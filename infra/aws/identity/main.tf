@@ -1,9 +1,9 @@
 # One user pool per audience (decisions 10 and 12), email and password, accounts made by an admin.
 locals {
   audiences = {
-    customers   = { group = "customers", description = "Customers of the portal" }
-    staff       = { group = "handlers", description = "Claims handlers on the dashboard" }
-    engineering = { group = "engineers", description = "AI engineers on the console" }
+    customers   = { group = "customers", description = "Customers of the portal", mfa = true }
+    staff       = { group = "handlers", description = "Claims handlers on the dashboard", mfa = false }
+    engineering = { group = "engineers", description = "AI engineers on the console", mfa = false }
   }
 }
 
@@ -15,6 +15,17 @@ resource "aws_cognito_user_pool" "audience" {
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
   deletion_protection      = var.environment == "prod" ? "ACTIVE" : "INACTIVE"
+
+  # Every customer, from the first sign-in: a code from an authenticator app (decision 88). Staff get
+  # theirs from Entra ID's Conditional Access, outside this pool (decision 81).
+  mfa_configuration = each.value.mfa ? "ON" : "OFF"
+
+  dynamic "software_token_mfa_configuration" {
+    for_each = each.value.mfa ? [true] : []
+    content {
+      enabled = software_token_mfa_configuration.value
+    }
+  }
 
   admin_create_user_config {
     allow_admin_create_user_only = true
@@ -36,7 +47,7 @@ resource "aws_cognito_user_pool" "audience" {
     }
   }
 
-  # With company sign-in (staff_sign_in.tf): Okta's groups, then the trigger that turns
+  # With company sign-in (staff_sign_in.tf): Entra ID's groups, then the trigger that turns
   # them into cognito:groups. Cognito can add a custom attribute but never remove one.
   dynamic "schema" {
     for_each = contains(local.sso_pools, each.key) ? ["groups"] : []
@@ -64,10 +75,11 @@ resource "aws_cognito_user_pool" "audience" {
 resource "aws_cognito_user_pool_client" "web" {
   for_each = aws_cognito_user_pool.audience
 
-  name                = "${var.project}-${var.environment}-${each.key}-web"
-  user_pool_id        = each.value.id
-  generate_secret     = false
-  explicit_auth_flows = ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
+  name            = "${var.project}-${var.environment}-${each.key}-web"
+  user_pool_id    = each.value.id
+  generate_secret = false
+  # With Entra ID on, a pool password would get around its Conditional Access, so none is taken.
+  explicit_auth_flows = contains(local.sso_pools, each.key) ? ["ALLOW_REFRESH_TOKEN_AUTH"] : ["ALLOW_USER_PASSWORD_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
 
   # With company sign-in: the hosted page's authorization code with PKCE, and no secret.
   allowed_oauth_flows_user_pool_client = contains(local.sso_pools, each.key) ? true : null
@@ -75,7 +87,7 @@ resource "aws_cognito_user_pool_client" "web" {
   allowed_oauth_scopes                 = contains(local.sso_pools, each.key) ? ["openid", "email", "profile"] : null
   callback_urls                        = contains(local.sso_pools, each.key) ? local.sso_urls : null
   logout_urls                          = contains(local.sso_pools, each.key) ? local.sso_urls : null
-  supported_identity_providers         = contains(local.sso_pools, each.key) ? ["COGNITO", local.sso_provider] : null
+  supported_identity_providers         = contains(local.sso_pools, each.key) ? [local.sso_provider] : null
   prevent_user_existence_errors        = "ENABLED"
   enable_token_revocation              = true
   id_token_validity                    = 1
@@ -111,7 +123,8 @@ locals {
   } : email => pool if var.test_sign_in }
 }
 
-# No password here: the api sets a fresh one at each test sign-in, so none is stored or emailed.
+# No password here: the api sets a fresh one at each test sign-in, so none is stored or emailed. The two
+# customers can't finish a sign-in on AWS: nobody shares their authenticator (decision 88).
 resource "aws_cognito_user" "test" {
   for_each = local.test_accounts
 
