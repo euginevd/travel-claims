@@ -57,7 +57,7 @@ MEASURES = ("accuracy", "payout_accuracy", "straight_through")
 # on a few claims to judge by.
 COST_NOISE = 0.10
 # And by at least this many dollars a claim: on Haiku a claim costs half a cent, where a tenth of
-# a cent is 20% and still noise (a better version was rolled back for $0.0005 more a claim).
+# a cent is 20% and still noise (a better version was rolled back for A$0.0005 more a claim).
 COST_FLOOR = 0.001
 # How many more claims a measure must get right to count as better: one claim either way is
 # within the noise of a 25-claim exam. Any claim lost still counts as worse.
@@ -282,7 +282,7 @@ def review_proposal(
         raise HTTPException(
             409,
             "Trying it would likely go over the round's spending limit of "
-            f"${row['spend_limit']:.2f}",
+            f"A${row['spend_limit']:.2f}",
         )
     db.execute(
         update(configurations)

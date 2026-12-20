@@ -193,7 +193,7 @@ def ready_claims(db: Database) -> ReadyQueue:
             db,
             BUDGET_HANDLER,
             on=False,
-            reason=f"Daily budget of ${budget_limit(db):,.2f} reached",
+            reason=f"Daily budget of A${budget_limit(db):,.2f} reached",
         )
     if not agent_on(db):
         return ReadyQueue(on=False, concurrency=0, claim_ids=[])

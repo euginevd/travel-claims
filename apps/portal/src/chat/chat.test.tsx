@@ -132,7 +132,7 @@ test("a lost bag is claimed by chat, one question at a time, and sent only on th
   await user.click(await screen.findByRole("button", { name: "Lost bag" }));
   // Wattle knows the trip and the plan, and says what the plan covers before asking anything.
   expect(
-    await screen.findByText(/your Premium plan covers lost bags up to \$1,500/),
+    await screen.findByText(/your Premium plan covers lost bags up to A\$1,500/),
   ).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Flying out" }));
   await user.click(await screen.findByRole("button", { name: "I don't have them yet" }));
@@ -254,8 +254,8 @@ test("settings change the mobile and texts, and show the policy's cover in plain
   await user.click(within(panel).getByRole("button", { name: /Premium · Rome/ }));
   const policy = await screen.findByRole("dialog", { name: "Your policy" });
   expect(within(policy).getByText("Bags")).toBeInTheDocument();
-  expect(within(policy).getByText("$1,500")).toBeInTheDocument();
-  expect(within(policy).getByText("$50 a claim")).toBeInTheDocument();
+  expect(within(policy).getByText("A$1,500")).toBeInTheDocument();
+  expect(within(policy).getByText("A$50 a claim")).toBeInTheDocument();
 });
 
 // --- More of the conversation ---
@@ -384,7 +384,7 @@ test("a delayed flight is claimed in one tap from the arrival line", async () =>
   await user.click(
     await screen.findByRole("button", { name: /Your flight AZ 610 was late enough to claim/ }),
   );
-  await user.click(await screen.findByRole("button", { name: "Claim $300.00" }));
+  await user.click(await screen.findByRole("button", { name: "Claim A$300.00" }));
   expect(await screen.findByText("Sent. We'll be in touch soon.")).toBeInTheDocument();
 });
 
@@ -394,7 +394,7 @@ test("a paid claim's news can be dismissed for good", async () => {
     ...routes,
     "GET /api/customer/claims": () => [
       200,
-      [{ ...MY_SUMMARY, status: "paid", status_text: "Paid $420.00" }],
+      [{ ...MY_SUMMARY, status: "paid", status_text: "Paid A$420.00" }],
     ],
     "GET /api/customer/claims/CLM-1001": () => [
       200,
@@ -403,7 +403,7 @@ test("a paid claim's news can be dismissed for good", async () => {
   });
   const { unmount } = render(<App fetchFn={fetchFn} />);
   await user.click(await screen.findByRole("button", { name: /Your delay claim is paid/ }));
-  expect(await screen.findByText("Paid $420.00")).toBeInTheDocument();
+  expect(await screen.findByText("Paid A$420.00")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /New chat/ }));
   await user.click(await screen.findByRole("button", { name: "Dismiss" }));
   unmount();
@@ -465,7 +465,7 @@ test("a claim saved earlier is finished from the arrival line, asking for what's
   const box = screen.getByLabelText("Message Wattle");
   await user.type(box, "Rome{Enter}");
   expect(await screen.findByText(/What are you claiming for/)).toBeInTheDocument();
-  await user.type(box, "The clinic, $120{Enter}");
+  await user.type(box, "The clinic, A$120{Enter}");
   expect(await screen.findByText("All set. Happy for me to send this?")).toBeInTheDocument();
   // The check card changes in place: an amount left empty is caught, then saved.
   await user.click(screen.getByRole("button", { name: "Change something" }));
@@ -475,7 +475,7 @@ test("a claim saved earlier is finished from the arrival line, asking for what's
   expect(await screen.findByText("Each item needs a name and an amount.")).toBeInTheDocument();
   await user.type(amount, "150");
   await user.click(screen.getByRole("button", { name: "Save" }));
-  expect(await screen.findAllByText("$150.00")).not.toHaveLength(0);
+  expect(await screen.findAllByText("A$150.00")).not.toHaveLength(0);
   await user.click(await screen.findByRole("button", { name: "Send claim" }));
   // A refusal says why and keeps the claim to try again.
   expect(await screen.findByText("The database is busy")).toBeInTheDocument();
@@ -564,7 +564,7 @@ test("each of Wattle's actions shows its card, and a tap answer asks again", asy
     {
       action: "show_policy",
       headline: "Here's your cover.",
-      points: [{ text: "Bags up to **$1,500**", source: 1 }],
+      points: [{ text: "Bags up to **A$1,500**", source: 1 }],
       sources: ["Policy wording section 5"],
     },
     { action: "settings", headline: "You can change that in Settings." },
@@ -583,7 +583,7 @@ test("each of Wattle's actions shows its card, and a tap answer asks again", asy
   await user.type(box, "My claims{Enter}");
   expect(await screen.findByRole("button", { name: /Flight home canceled/ })).toBeInTheDocument();
   await user.type(box, "My cover{Enter}");
-  expect(await screen.findByText("$1,500", { selector: "strong" })).toBeInTheDocument();
+  expect(await screen.findByText("A$1,500", { selector: "strong" })).toBeInTheDocument();
   expect(screen.getAllByRole("button", { name: "See all your cover" }).length).toBeGreaterThan(0);
   await user.type(box, "Change my mobile{Enter}");
   await user.click(await screen.findByRole("button", { name: "Open Settings" }));
@@ -701,9 +701,9 @@ test("a typed day or one outside the trip is asked again; typed amounts need no 
   await user.type(screen.getByLabelText("The day it happened"), "2026-06-12");
   await user.click(screen.getByRole("button", { name: "That's the day" }));
   await user.type(await screen.findByLabelText("Message Wattle"), "Rome{Enter}");
-  await user.type(box, "The clinic $120 and medicine $45{Enter}");
+  await user.type(box, "The clinic A$120 and medicine A$45{Enter}");
   expect(await screen.findByText("All set. Happy for me to send this?")).toBeInTheDocument();
-  expect(screen.getByText("$165.00")).toBeInTheDocument();
+  expect(screen.getByText("A$165.00")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Send claim" }));
   expect(await screen.findByText("Sent. We'll be in touch within two days.")).toBeInTheDocument();
   const sent = fetchFn.calls.find((c) => c.method === "POST" && c.path === "/api/customer/claims");

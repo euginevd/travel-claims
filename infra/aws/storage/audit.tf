@@ -1,26 +1,27 @@
-# The audit log's seals, write-once (decision 60): each seal the api makes is copied here, and
-# S3 Object Lock keeps it from being changed or deleted for a day. Governance mode, not
-# compliance, so this prototype's teardown can still empty the bucket (rule 27); production
-# would use compliance mode and a longer retention.
+# The audit log's seals, write-once (decisions 60 and 89): each seal the api makes is copied here
+# once. The bucket's policy refuses a write that could replace a copy, and S3 Object Lock keeps one
+# from being deleted. Governance mode for a day, so a teardown can still empty the bucket; prod takes
+# compliance mode for seven years, which nobody, root included, can shorten.
 resource "aws_s3_bucket" "audit" {
   #checkov:skip=CKV_AWS_18: access logs need a second bucket; CloudTrail data events cover who read what if audits ask
   #checkov:skip=CKV_AWS_144: one region is enough for a demo; real data would replicate within Australia
-  #checkov:skip=CKV_AWS_145: the platform's key with ENCRYPTION_KEYS=platform (encryption.tf), S3-managed otherwise
+  #checkov:skip=CKV_AWS_145: the platform's key with ENCRYPTION_KEYS=platform (vended.tf), S3-managed otherwise
   #checkov:skip=CKV2_AWS_62: nothing reacts to a new seal
   #checkov:skip=CKV2_AWS_61: seals are tiny and kept for the demo's life; no lifecycle needed
   #checkov:skip=CKV_AWS_19: always encrypted below, S3-managed or the platform's key; the check can't follow the condition
   bucket              = "${var.project}-audit-${var.environment}-${data.aws_caller_identity.current.account_id}"
   object_lock_enabled = true
-  # Torn down with its seals once their day's retention has passed.
-  force_destroy = true
+  # Torn down with its seals once their day's retention has passed; never on prod.
+  force_destroy = !local.prod
 }
 
 resource "aws_s3_bucket_object_lock_configuration" "audit" {
   bucket = aws_s3_bucket.audit.id
   rule {
     default_retention {
-      mode = "GOVERNANCE"
-      days = 1
+      mode  = local.prod ? "COMPLIANCE" : "GOVERNANCE"
+      days  = local.prod ? null : 1
+      years = local.prod ? 7 : null
     }
   }
 }
@@ -40,7 +41,7 @@ resource "aws_s3_bucket_ownership_controls" "audit" {
   }
 }
 
-# trivy:ignore:AWS-0132 the platform's key with ENCRYPTION_KEYS=platform (encryption.tf), S3-managed otherwise
+# trivy:ignore:AWS-0132 the platform's key with ENCRYPTION_KEYS=platform (vended.tf), S3-managed otherwise
 resource "aws_s3_bucket_server_side_encryption_configuration" "audit" {
   bucket = aws_s3_bucket.audit.id
   rule {
@@ -64,14 +65,36 @@ resource "aws_s3_bucket_policy" "audit" {
   bucket = aws_s3_bucket.audit.id
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [{
-      Sid       = "DenyInsecureTransport"
-      Effect    = "Deny"
-      Principal = "*"
-      Action    = "s3:*"
-      Resource  = [aws_s3_bucket.audit.arn, "${aws_s3_bucket.audit.arn}/*"]
-      Condition = { Bool = { "aws:SecureTransport" = "false" } }
-    }]
+    Statement = [
+      {
+        Sid       = "DenyInsecureTransport"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:*"
+        Resource  = [aws_s3_bucket.audit.arn, "${aws_s3_bucket.audit.arn}/*"]
+        Condition = { Bool = { "aws:SecureTransport" = "false" } }
+      },
+      # Object Lock keeps old versions but lets a new one take their place, so a write must say
+      # If-None-Match: S3 then refuses it when there's a seal with that number already.
+      {
+        Sid       = "DenyOverwrites"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = "${aws_s3_bucket.audit.arn}/*"
+        Condition = { Null = { "s3:if-none-match" = "true" } }
+      },
+      # A plain delete hides a copy behind a marker, and the name could then be written again. Only
+      # the pipeline may, so a teardown can empty the bucket.
+      {
+        Sid       = "NoDeletesButTearDown"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = ["s3:DeleteObject", "s3:DeleteObjectVersion", "s3:PutLifecycleConfiguration"]
+        Resource  = [aws_s3_bucket.audit.arn, "${aws_s3_bucket.audit.arn}/*"]
+        Condition = { ArnNotLike = { "aws:PrincipalArn" = module.vended.deploy_role_arn } }
+      },
+    ]
   })
 
   depends_on = [aws_s3_bucket_public_access_block.audit]

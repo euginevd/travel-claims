@@ -19,7 +19,7 @@ if (!/^CLM-\d+$/.test(CLAIM)) throw new Error(`claim.txt doesn't hold a claim nu
     await p.goto(`http://127.0.0.1:5174/#/claims/${CLAIM}`);
     await p.getByRole("heading", { level: 1, name: new RegExp(CLAIM) }).waitFor();
     await r.wait(900);
-    await r.cap("The agent assessed Oliver's claim: payable at <b>$174.87</b>, and every check cites the policy wording, the claims manual or a document.", 0);
+    await r.cap("The agent assessed Oliver's claim: payable at <b>A$174.87</b>, and every check cites the policy wording, the claims manual or a document.", 0);
     await r.spot(p.locator(".verdict-checks").first());
     await r.wait(3700);
     await r.cap("But it's his <b>third claim in 12 months</b>. A rule in the claims manual sends it to a person, whatever its merits, and nothing tips Oliver off.", 0);
@@ -44,7 +44,7 @@ if (!/^CLM-\d+$/.test(CLAIM)) throw new Error(`claim.txt doesn't hold a claim nu
     await r.wait(500);
     await r.cap("Dana makes the call. Code pays it, within her limit, and the decision is on the record: who, when and why.", 0);
     await r.click(p.getByRole("button", { name: /^Approve/ }).first());
-    const amount = p.getByLabel("Amount to pay (US dollars)");
+    const amount = p.getByLabel("Amount to pay (Australian dollars)");
     if ((await amount.inputValue()) === "") await r.type(amount, "174.87");
     await r.type(p.getByLabel("Note for the record"), "Investigations cleared it; the airline confirms the delay.");
     await r.wait(600);

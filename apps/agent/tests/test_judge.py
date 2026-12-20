@@ -87,7 +87,7 @@ def test_each_explanation_is_data_between_markers() -> None:
     text = pair_as_text(Pair.model_validate(PAIR))
     assert "<agent_reason>\nBag delayed 14 hours." in text
     assert f"<handler_reason>\n{SECRET_REASON}\n</handler_reason>" in text
-    assert "refer, paying $0.00, citing Claims manual, section 9" in text
+    assert "refer, paying A$0.00, citing Claims manual, section 9" in text
 
 
 def test_a_run_is_graded_and_posted_with_each_grades_cost() -> None:

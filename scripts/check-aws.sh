@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-flight checks for AWS, by area: the account, the platform's CloudFront WAF, Bedrock's models and the
 # bootstrap's IAM policies; add new areas below. Read-only, apart from a few tiny model calls.
-# Paste it into AWS CloudShell in Sydney, or run it with the AWS CLI signed in. Costs under $0.001 in all.
+# Paste it into AWS CloudShell in Sydney, or run it with the AWS CLI signed in. Costs under A$0.002 in all.
 {
   R=ap-southeast-2; P=travel-claims
   out=$(mktemp)
@@ -23,11 +23,11 @@
   fi
 
   echo "== Bedrock"
-  # Titan Text Embeddings V2, always needed by the policy wording's knowledge base (≈ $0.000001).
+  # Titan Text Embeddings V2, always needed by the policy wording's knowledge base (≈ A$0.0000015).
   aws bedrock-runtime invoke-model --region "$R" --model-id amazon.titan-embed-text-v2:0 \
     --body '{"inputText":"hello"}' --cli-binary-format raw-in-base64-out "$out" >/dev/null 2>"$out.err"
   result $? "Titan Text Embeddings V2"
-  # Australia's Claude profiles, and one short reply from each, needed only with MODEL_PROVIDER=bedrock (≈ $0.0001 each).
+  # Australia's Claude profiles, the only way the apps call Claude on AWS, and one short reply from each (≈ A$0.00015 each).
   profiles=$(aws bedrock list-inference-profiles --region "$R" \
     --query "inferenceProfileSummaries[?starts_with(inferenceProfileId,'au.anthropic.claude')].inferenceProfileId" --output text)
   for model in claude-haiku-5-5 claude-sonnet-5-5; do
@@ -64,7 +64,7 @@
       aws iam get-role-policy --role-name "$P-${pair%%:*}" --policy-name "${pair#*:}" --query PolicyDocument --output json > "$out"
       validate "$P-${pair%%:*} (${pair#*:})"
     done
-    # SECURITY_WARNING on the wide statements is expected while building (decision 32); ERROR or an unknown action is not.
+    # SECURITY_WARNING on a service that cannot be limited to one project is expected (decision 90); ERROR or an unknown action is not.
   fi
 
   rm -f "$out" "$out.err"

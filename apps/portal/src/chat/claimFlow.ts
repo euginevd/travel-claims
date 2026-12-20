@@ -181,7 +181,7 @@ export function nextMissing(
 const MISSING_AGAIN: Record<Exclude<Missing, object>, string> = {
   date: "Sorry, I still need the day. Pick it below.",
   place: "Where exactly? An airport, hotel or city is fine.",
-  items: 'I need a rough amount for each thing, like "$120 sunglasses, $60 shoes".',
+  items: 'I need a rough amount for each thing, like "A$120 sunglasses, A$60 shoes".',
   type: "Which of these is it closest to?",
 };
 
@@ -200,17 +200,17 @@ export function missingText(missing: Missing, again = false): string {
   }
 }
 
-/** What the customer said they paid, read in code from their own words: "the clinic $120 and
- * medicine $45" is two lines. Empty when there's no amount to read. */
+/** What the customer said they paid, read in code from their own words: "the clinic A$120 and
+ * medicine A$45" is two lines. Empty when there's no amount to read. */
 export function amountsIn(said: string): Line[] {
   const lines: Line[] = [];
   const pattern =
-    /([^$\d]*?)(\$?)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d.]|st|nd|rd|th)/g;
+    /([^$\d]*?)((?:\bA)?\$|)\s?(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)(?![\d.]|st|nd|rd|th)/g;
   const found = [...said.matchAll(pattern)];
-  // "2 bags, $120" is one amount: with any $ in the message, only numbers with one count.
-  const dollars = found.some((match) => match[2] === "$");
+  // "2 bags, A$120" is one amount: with any A$ or $ in the message, only numbers with one count.
+  const dollars = found.some((match) => match[2]);
   for (const match of found) {
-    if (dollars && match[2] !== "$") continue;
+    if (dollars && !match[2]) continue;
     const amount = Number((match[3] ?? "").replace(/,/g, ""));
     if (!(amount > 0)) continue;
     const description = (match[1] ?? "")

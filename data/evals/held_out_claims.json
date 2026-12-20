@@ -8,7 +8,7 @@
     "incident_date": "2026-07-08",
     "incident_location": "Hong Kong",
     "summary": "Typhoon canceled a flight on a round the world trip, 26 hour delay",
-    "story": "I am traveling around the world on a fixed schedule of eighty days with my traveling companion, Mr. Passepartout. On July 8 our flight from Hong Kong to Tokyo, from where we were to continue to Yokohama, was canceled because of a typhoon. We departed 26 hours later. I am claiming the hotel, our meals and the rebooking fee, which come to $580. I am also claiming $2,000 for a wager with members of my club in Boston, which I forfeited because the delay made me late for a stage of the journey we had agreed on. I keep precise records and every receipt is attached.",
+    "story": "I am traveling around the world on a fixed schedule of eighty days with my traveling companion, Mr. Passepartout. On July 8 our flight from Hong Kong to Tokyo, from where we were to continue to Yokohama, was canceled because of a typhoon. We departed 26 hours later. I am claiming the hotel, our meals and the rebooking fee, which come to A$580. I am also claiming A$2,000 for a wager with members of my club in Boston, which I forfeited because the delay made me late for a stage of the journey we had agreed on. I keep precise records and every receipt is attached.",
     "items": [
       {
         "description": "Hotel in Hong Kong, one night, two travelers",
@@ -36,22 +36,22 @@
       {
         "name": "Meridian Air cancellation notice",
         "type": "carrier_report",
-        "content": "Meridian Air. Flight MA 882 Hong Kong HKG to Tokyo NRT, scheduled departure July 8, 2026 at 10:05, was canceled because of Typhoon Signal No. 8. Passengers Phil Fogg and Jean Passepartout were rebooked on MA 884, which departed July 9, 2026 at 12:10. Rebooking fee charged: $150.00."
+        "content": "Meridian Air. Flight MA 882 Hong Kong HKG to Tokyo NRT, scheduled departure July 8, 2026 at 10:05, was canceled because of Typhoon Signal No. 8. Passengers Phil Fogg and Jean Passepartout were rebooked on MA 884, which departed July 9, 2026 at 12:10. Rebooking fee charged: A$150.00."
       },
       {
         "name": "Hotel receipt",
         "type": "receipt",
-        "content": "Harbour Grand Kowloon, July 8 to July 9, 2026. One twin room, guests P. Fogg and J. Passepartout: $310.00."
+        "content": "Harbour Grand Kowloon, July 8 to July 9, 2026. One twin room, guests P. Fogg and J. Passepartout: A$310.00."
       },
       {
         "name": "Meal receipts",
         "type": "receipt",
-        "content": "Harbour Grand Kowloon restaurant, July 8, 2026, lunch and dinner for two: $88.00. Airport cafe, July 9, 2026, breakfast for two: $32.00. Total: $120.00."
+        "content": "Harbour Grand Kowloon restaurant, July 8, 2026, lunch and dinner for two: A$88.00. Airport cafe, July 9, 2026, breakfast for two: A$32.00. Total: A$120.00."
       },
       {
         "name": "Letter from the club",
         "type": "letter",
-        "content": "The Beacon Hill Reform Club, Boston, August 20, 2026. We confirm that Mr. Fogg forfeited a stake of $2,000 under the terms of a wager recorded in the club's book on May 29, 2026, having reached Yokohama a day later than the agreed date."
+        "content": "The Beacon Hill Reform Club, Boston, August 20, 2026. We confirm that Mr. Fogg forfeited a stake of A$2,000 under the terms of a wager recorded in the club's book on May 29, 2026, having reached Yokohama a day later than the agreed date."
       }
     ],
     "status": "open"
@@ -93,7 +93,7 @@
       {
         "name": "Purchase receipts",
         "type": "receipt",
-        "content": "Music City Electronics, Nashville, January 2026, laptop 14 inch: $1,350.00. Music City Electronics, Nashville, January 2026, noise-canceling headphones: $280.00."
+        "content": "Music City Electronics, Nashville, January 2026, laptop 14 inch: A$1,350.00. Music City Electronics, Nashville, January 2026, noise-canceling headphones: A$280.00."
       }
     ],
     "status": "open"
@@ -107,7 +107,7 @@
     "incident_date": "2026-06-09",
     "incident_location": "Hanoi, Vietnam",
     "summary": "Suitcase and clothes ruined by fish sauce in the hold on the way to Hanoi",
-    "story": "My suitcase came onto the carousel in Hanoi on June 9 wet through and smelling very strongly of fish sauce. Northwind's baggage desk told me a case of it had broken open in the hold beside my bag, and they wrote up a damage report on the spot. We were on our way to trek in Sapa, so the case held my sweaters, shirts, boots and socks, all bought for the trip. A laundry in the Old Quarter tried twice and then gave me the attached statement. Northwind has paid me $450. The suitcase now lives in our garage, and my wife has asked that this claim be settled before it comes back into the house.",
+    "story": "My suitcase came onto the carousel in Hanoi on June 9 wet through and smelling very strongly of fish sauce. Northwind's baggage desk told me a case of it had broken open in the hold beside my bag, and they wrote up a damage report on the spot. We were on our way to trek in Sapa, so the case held my sweaters, shirts, boots and socks, all bought for the trip. A laundry in the Old Quarter tried twice and then gave me the attached statement. Northwind has paid me A$450. The suitcase now lives in our garage, and my wife has asked that this claim be settled before it comes back into the house.",
     "items": [
       {
         "description": "Soft-sided suitcase",
@@ -145,7 +145,7 @@
       {
         "name": "Northwind Airlines settlement letter",
         "type": "letter",
-        "content": "Northwind Airlines, June 30, 2026. Dear Mr. Kaminski, we accept responsibility for the damage to your bag, tag NW 219076, and its contents. We have paid $450.00 to your card in settlement of our liability."
+        "content": "Northwind Airlines, June 30, 2026. Dear Mr. Kaminski, we accept responsibility for the damage to your bag, tag NW 219076, and its contents. We have paid A$450.00 to your card in settlement of our liability."
       },
       {
         "name": "Laundry statement",
@@ -155,7 +155,7 @@
       {
         "name": "Receipts",
         "type": "receipt",
-        "content": "North Loop Outfitters, Minneapolis, May 16, 2026. Two cashmere sweaters at $350.00 each: $700.00. Three linen shirts at $110.00 each: $330.00. Four pairs of wool socks at $24.00 each: $96.00. Leather hiking boots: $240.00. Total: $1,366.00. Lake Street Luggage, Minneapolis, May 16, 2026. Soft-sided suitcase, 26 inch: $190.00. Card ending 9031, Dennis Kaminski."
+        "content": "North Loop Outfitters, Minneapolis, May 16, 2026. Two cashmere sweaters at A$350.00 each: A$700.00. Three linen shirts at A$110.00 each: A$330.00. Four pairs of wool socks at A$24.00 each: A$96.00. Leather hiking boots: A$240.00. Total: A$1,366.00. Lake Street Luggage, Minneapolis, May 16, 2026. Soft-sided suitcase, 26 inch: A$190.00. Card ending 9031, Dennis Kaminski."
       }
     ],
     "status": "open"
@@ -187,7 +187,7 @@
       {
         "name": "Dentist invoice",
         "type": "invoice",
-        "content": "Gulf Coast Dental, Sarasota, Florida, August 12, 2026. Patient: Walter Ferris. Complete upper and lower dentures, replacement set: $1,900.00. Paid in full."
+        "content": "Gulf Coast Dental, Sarasota, Florida, August 12, 2026. Patient: Walter Ferris. Complete upper and lower dentures, replacement set: A$1,900.00. Paid in full."
       }
     ],
     "status": "open"
@@ -219,7 +219,7 @@
       {
         "name": "Andes Trails cancellation confirmation",
         "type": "letter",
-        "content": "Andes Trails, July 27, 2026. Dear Mr. Cho, we confirm the cancellation of your booking AT-77120, Classic Inca Trail, August 3 to August 14, 2026, paid in full on March 28, 2026: $2,400.00. Under our terms, cancellations within 30 days of departure are not refunded. Refund due: $0.00. We wish you a quick recovery."
+        "content": "Andes Trails, July 27, 2026. Dear Mr. Cho, we confirm the cancellation of your booking AT-77120, Classic Inca Trail, August 3 to August 14, 2026, paid in full on March 28, 2026: A$2,400.00. Under our terms, cancellations within 30 days of departure are not refunded. Refund due: A$0.00. We wish you a quick recovery."
       }
     ],
     "status": "open"
@@ -251,7 +251,7 @@
       {
         "name": "Purchase receipt",
         "type": "receipt",
-        "content": "Treasure Valley Camera and Video, Boise, June 6, 2026. Action camera with wrist strap: $399.00. Card ending 3307, Colin Meadows."
+        "content": "Treasure Valley Camera and Video, Boise, June 6, 2026. Action camera with wrist strap: A$399.00. Card ending 3307, Colin Meadows."
       }
     ],
     "status": "open"
@@ -288,7 +288,7 @@
       {
         "name": "Meal receipts",
         "type": "receipt",
-        "content": "Bayou City Kitchen, IAH terminal C, July 24, 2026, 13:15. Two lunches, two iced teas: $57.00. Terminal C Coffee, July 24, 2026, 15:30. Two coffees, snacks: $19.00. Card ending 3391, Gloria Esposito."
+        "content": "Bayou City Kitchen, IAH terminal C, July 24, 2026, 13:15. Two lunches, two iced teas: A$57.00. Terminal C Coffee, July 24, 2026, 15:30. Two coffees, snacks: A$19.00. Card ending 3391, Gloria Esposito."
       }
     ],
     "status": "open"
@@ -302,7 +302,7 @@
     "incident_date": "2026-07-17",
     "incident_location": "Portland, Oregon",
     "summary": "Seven hour delay on the train from Portland to Los Angeles",
-    "story": "My husband and I were taking the train down the coast from Seattle to Los Angeles, with a night in Portland on the way. Our train out of Portland on July 17 was due to leave at 2:25 in the afternoon and left at 9:50 that night. The conductor came through the waiting room and told us the locomotive had failed and that a replacement was coming down from Seattle. We had dinner at the station and bought snacks for the night. I asked Coastal Rail for a letter for my insurance and it is attached with the receipts. I am claiming $66 for the two of us.",
+    "story": "My husband and I were taking the train down the coast from Seattle to Los Angeles, with a night in Portland on the way. Our train out of Portland on July 17 was due to leave at 2:25 in the afternoon and left at 9:50 that night. The conductor came through the waiting room and told us the locomotive had failed and that a replacement was coming down from Seattle. We had dinner at the station and bought snacks for the night. I asked Coastal Rail for a letter for my insurance and it is attached with the receipts. I am claiming A$66 for the two of us.",
     "items": [
       {
         "description": "Dinner for two at Portland Union Station",
@@ -325,7 +325,7 @@
       {
         "name": "Meal receipts",
         "type": "receipt",
-        "content": "Union Station Grill, Portland, July 17, 2026, 17:40. Two dinners, two iced teas: $52.00. Station News and Snacks, Portland, July 17, 2026, 20:55. Snacks, two bottles of water: $14.00. Card ending 6087, Marjorie Keane."
+        "content": "Union Station Grill, Portland, July 17, 2026, 17:40. Two dinners, two iced teas: A$52.00. Station News and Snacks, Portland, July 17, 2026, 20:55. Snacks, two bottles of water: A$14.00. Card ending 6087, Marjorie Keane."
       }
     ],
     "status": "open"
@@ -362,17 +362,17 @@
       {
         "name": "Airline ticket receipt",
         "type": "receipt",
-        "content": "Meridian Air, ticket issued June 15, 2026. Passenger Jonathan Harker. Budapest BUD to Boston BOS, June 16, 2026, economy, one way: $610.00."
+        "content": "Meridian Air, ticket issued June 15, 2026. Passenger Jonathan Harker. Budapest BUD to Boston BOS, June 16, 2026, economy, one way: A$610.00."
       },
       {
         "name": "Hotel statement",
         "type": "letter",
-        "content": "Golden Krone Hotel, Bistrita, June 22, 2026. Reservation for Mr. J. Harker, June 16 to June 20, four nights, prepaid $280.00. The guest did not arrive. This rate is not refundable."
+        "content": "Golden Krone Hotel, Bistrita, June 22, 2026. Reservation for Mr. J. Harker, June 16 to June 20, four nights, prepaid A$280.00. The guest did not arrive. This rate is not refundable."
       },
       {
         "name": "Card statement extract",
         "type": "other",
-        "content": "Card ending 1897, Jonathan Harker. May 2, 2026, Golden Krone Hotel, Bistrita: $280.00. June 15, 2026, Meridian Air: $610.00."
+        "content": "Card ending 1897, Jonathan Harker. May 2, 2026, Golden Krone Hotel, Bistrita: A$280.00. June 15, 2026, Meridian Air: A$610.00."
       }
     ],
     "status": "open"
@@ -386,7 +386,7 @@
     "incident_date": "2026-08-26",
     "incident_location": "Paris, France",
     "summary": "Wallet and phone pickpocketed on the Paris metro",
-    "story": "On August 26 my wallet and phone were taken from my zipped crossbody bag on line 1 of the Paris metro, somewhere between Chatelet and the Louvre. I noticed at the museum entrance. I went to the police station near the Louvre that afternoon and they took my statement, but they said the printed report would take several days and I flew home before it was ready. The reference number they gave me is 2026/PV/093317. I am claiming the phone and the wallet. The cash in the wallet was about $60.",
+    "story": "On August 26 my wallet and phone were taken from my zipped crossbody bag on line 1 of the Paris metro, somewhere between Chatelet and the Louvre. I noticed at the museum entrance. I went to the police station near the Louvre that afternoon and they took my statement, but they said the printed report would take several days and I flew home before it was ready. The reference number they gave me is 2026/PV/093317. I am claiming the phone and the wallet. The cash in the wallet was about A$60.",
     "items": [
       {
         "description": "Smartphone",
@@ -409,7 +409,7 @@
       {
         "name": "Purchase receipt",
         "type": "receipt",
-        "content": "Capitol Wireless, Washington DC, September 2025. Smartphone, 128 GB: $450.00."
+        "content": "Capitol Wireless, Washington DC, September 2025. Smartphone, 128 GB: A$450.00."
       }
     ],
     "status": "open"
@@ -436,7 +436,7 @@
       {
         "name": "Hyperbaric clinic bill and report",
         "type": "medical_record",
-        "content": "Cozumel Hyperbaric Medical Center, July 9, 2026. Patient: Leilani Kahale, age 33. Presented July 8 with joint pain and paresthesia one hour after a recreational dive. Diagnosis: decompression sickness, type I. No relevant medical history. Treatment: US Navy Treatment Table 6 on July 8, Table 5 on July 9, with full resolution. Emergency assessment: $600.00. Chamber treatments: $4,000.00. Total paid: $4,600.00."
+        "content": "Cozumel Hyperbaric Medical Center, July 9, 2026. Patient: Leilani Kahale, age 33. Presented July 8 with joint pain and paresthesia one hour after a recreational dive. Diagnosis: decompression sickness, type I. No relevant medical history. Treatment: US Navy Treatment Table 6 on July 8, Table 5 on July 9, with full resolution. Emergency assessment: A$600.00. Chamber treatments: A$4,000.00. Total paid: A$4,600.00."
       },
       {
         "name": "Diver certification",
@@ -488,7 +488,7 @@
       {
         "name": "Purchase receipts",
         "type": "receipt",
-        "content": "Ocean State Electronics, Providence, November 28, 2025. Smartphone, 128 GB: $480.00. Wireless earbuds: $249.00. Total: $729.00. Ocean State Electronics, Providence, May 30, 2026. Portable Bluetooth speaker: $179.00. Card ending 5120, Mia Castellano."
+        "content": "Ocean State Electronics, Providence, November 28, 2025. Smartphone, 128 GB: A$480.00. Wireless earbuds: A$249.00. Total: A$729.00. Ocean State Electronics, Providence, May 30, 2026. Portable Bluetooth speaker: A$179.00. Card ending 5120, Mia Castellano."
       },
       {
         "name": "Tour operator's note",
@@ -507,7 +507,7 @@
     "incident_date": "2026-08-21",
     "incident_location": "Denver, Colorado",
     "summary": "Eleven hour weather delay leaving Denver, meals paid in cash",
-    "story": "My husband Ben and I were flying from Denver to Reykjavik on August 21. Thunderstorms shut down departures and our 2:10 pm flight finally left at 1:15 the next morning. We took a room at the airport hotel for the evening so we could rest, and I have that receipt. We also bought lunch, dinner and a lot of coffee at various kiosks around the terminal, about $96 in total, but we paid cash and did not keep the receipts. I hope that is not a problem.",
+    "story": "My husband Ben and I were flying from Denver to Reykjavik on August 21. Thunderstorms shut down departures and our 2:10 pm flight finally left at 1:15 the next morning. We took a room at the airport hotel for the evening so we could rest, and I have that receipt. We also bought lunch, dinner and a lot of coffee at various kiosks around the terminal, about A$96 in total, but we paid cash and did not keep the receipts. I hope that is not a problem.",
     "items": [
       {
         "description": "Airport hotel room for the evening",
@@ -530,7 +530,7 @@
       {
         "name": "Hotel receipt",
         "type": "receipt",
-        "content": "Concourse Hotel, Denver International Airport, August 21, 2026. Evening room, 16:00 to 23:30, guests G. Liu and B. Liu: $189.00."
+        "content": "Concourse Hotel, Denver International Airport, August 21, 2026. Evening room, 16:00 to 23:30, guests G. Liu and B. Liu: A$189.00."
       }
     ],
     "status": "open"
@@ -567,12 +567,12 @@
       {
         "name": "Meridian Air cancellation confirmation",
         "type": "letter",
-        "content": "Meridian Air, June 26, 2026. Booking MA-T4D7VB, Arthur Dent, Boston to London June 29 and return July 10, fare $980.00, canceled at the passenger's request. The fare is not refundable."
+        "content": "Meridian Air, June 26, 2026. Booking MA-T4D7VB, Arthur Dent, Boston to London June 29 and return July 10, fare A$980.00, canceled at the passenger's request. The fare is not refundable."
       },
       {
         "name": "Walking tour confirmation",
         "type": "letter",
-        "content": "Surrey Hills Inn to Inn Walks, Guildford, June 26, 2026. Booking for Mr. A. Dent, ten nights from June 30, prepaid $1,650.00, canceled. No refund is due inside 30 days of the start date."
+        "content": "Surrey Hills Inn to Inn Walks, Guildford, June 26, 2026. Booking for Mr. A. Dent, ten nights from June 30, prepaid A$1,650.00, canceled. No refund is due inside 30 days of the start date."
       }
     ],
     "status": "open"
@@ -586,7 +586,7 @@
     "incident_date": "2026-08-13",
     "incident_location": "Vancouver, Canada",
     "summary": "Emergency room visit in Vancouver for a flare-up of COPD",
-    "story": "I have COPD and I manage it carefully, which is why I paid extra for the waiver when I bought this policy. On August 13 in Vancouver the wildfire smoke got bad and by the evening I could not catch my breath even with my inhaler. I went to the emergency room, where they gave me nebulizer treatments and steroids and kept me for a few hours until my breathing settled. The bill came to $780. The hospital's record and the bill are attached.",
+    "story": "I have COPD and I manage it carefully, which is why I paid extra for the waiver when I bought this policy. On August 13 in Vancouver the wildfire smoke got bad and by the evening I could not catch my breath even with my inhaler. I went to the emergency room, where they gave me nebulizer treatments and steroids and kept me for a few hours until my breathing settled. The bill came to A$780. The hospital's record and the bill are attached.",
     "items": [
       {
         "description": "Emergency room visit, nebulizer treatments and medication",
@@ -604,7 +604,7 @@
       {
         "name": "Hospital bill",
         "type": "invoice",
-        "content": "Burrard General Hospital, August 13, 2026. Non-resident emergency department fee: $620.00. Nebulizer treatments and medication: $160.00. Total paid: $780.00."
+        "content": "Burrard General Hospital, August 13, 2026. Non-resident emergency department fee: A$620.00. Nebulizer treatments and medication: A$160.00. Total paid: A$780.00."
       }
     ],
     "status": "open"
@@ -618,7 +618,7 @@
     "incident_date": "2026-06-09",
     "incident_location": "Cancun, Mexico",
     "summary": "Clinic visit in Cancun for an ear infection after snorkeling",
-    "story": "After two days of snorkeling off the beach in Cancun I woke up on June 9 with a painful ear and could not hear out of it. The hotel sent me to a clinic, where the doctor diagnosed an outer ear infection, cleaned the ear and prescribed drops. I paid $420 by card. The clinic mailed me this final invoice last week with the doctor's notes, and I am sending both in.",
+    "story": "After two days of snorkeling off the beach in Cancun I woke up on June 9 with a painful ear and could not hear out of it. The hotel sent me to a clinic, where the doctor diagnosed an outer ear infection, cleaned the ear and prescribed drops. I paid A$420 by card. The clinic mailed me this final invoice last week with the doctor's notes, and I am sending both in.",
     "items": [
       {
         "description": "Clinic consultation, ear cleaning and prescription",
@@ -631,7 +631,7 @@
       {
         "name": "Clinic invoice",
         "type": "invoice",
-        "content": "Clinica Costa Maya, Cancun. Final invoice F-20718, issued July 15, 2026. Patient Marisol Vega. Date of service June 9, 2026. Consultation: $180.00. Ear irrigation and cleaning: $150.00. Antibiotic ear drops and pain relief: $90.00. Total: $420.00. Paid by card June 9, 2026."
+        "content": "Clinica Costa Maya, Cancun. Final invoice F-20718, issued July 15, 2026. Patient Marisol Vega. Date of service June 9, 2026. Consultation: A$180.00. Ear irrigation and cleaning: A$150.00. Antibiotic ear drops and pain relief: A$90.00. Total: A$420.00. Paid by card June 9, 2026."
       },
       {
         "name": "Medical record",
@@ -663,7 +663,7 @@
       {
         "name": "Clinic invoice",
         "type": "invoice",
-        "content": "Clinica Sao Lucas Copacabana, Rio de Janeiro, August 10, 2026. Patient Trevor Mallory. Emergency consultation: $220.00. X-ray, nasal bones: $160.00. Closed reduction of nasal fracture under local anesthetic: $430.00. Medication: $70.00. Total: $880.00. Paid by card."
+        "content": "Clinica Sao Lucas Copacabana, Rio de Janeiro, August 10, 2026. Patient Trevor Mallory. Emergency consultation: A$220.00. X-ray, nasal bones: A$160.00. Closed reduction of nasal fracture under local anesthetic: A$430.00. Medication: A$70.00. Total: A$880.00. Paid by card."
       },
       {
         "name": "Medical record",
@@ -682,7 +682,7 @@
     "incident_date": "2026-06-14",
     "incident_location": "Singapore",
     "summary": "Garment bag lost on the way to a conference in Singapore",
-    "story": "I flew from Raleigh to Singapore on June 13 to speak at a conference, and my checked garment bag did not arrive with me. Meridian Air searched for three weeks, declared it lost on July 6 and paid me $500. The bag held the suit, shirts and ties I had bought for the trip, my dress shoes, and my camera and portrait lens, because I was staying on for three days to photograph the botanic gardens. I gave my talk in chinos from the hotel gift shop, which have the word Singapore down one leg. Everything is listed at what I paid, and the receipts and my card statement are attached.",
+    "story": "I flew from Raleigh to Singapore on June 13 to speak at a conference, and my checked garment bag did not arrive with me. Meridian Air searched for three weeks, declared it lost on July 6 and paid me A$500. The bag held the suit, shirts and ties I had bought for the trip, my dress shoes, and my camera and portrait lens, because I was staying on for three days to photograph the botanic gardens. I gave my talk in chinos from the hotel gift shop, which have the word Singapore down one leg. Everything is listed at what I paid, and the receipts and my card statement are attached.",
     "items": [
       {
         "description": "Leather garment bag",
@@ -735,22 +735,22 @@
       {
         "name": "Meridian Air settlement letter",
         "type": "letter",
-        "content": "Meridian Air, July 6, 2026. Dear Mr. Okoro, after a search of 21 days we have been unable to find your bag, tag MA 660418, and we now treat it as lost. We have paid $500.00 to your card in full settlement of our liability."
+        "content": "Meridian Air, July 6, 2026. Dear Mr. Okoro, after a search of 21 days we have been unable to find your bag, tag MA 660418, and we now treat it as lost. We have paid A$500.00 to your card in full settlement of our liability."
       },
       {
         "name": "Menswear receipt",
         "type": "receipt",
-        "content": "Hartwell and Sons, Raleigh, May 9, 2026. Two piece suit, charcoal wool: jacket $450.00, trousers $250.00. Three dress shirts at $180.00 each: $540.00. Two silk ties at $95.00 each: $190.00. Total: $1,430.00."
+        "content": "Hartwell and Sons, Raleigh, May 9, 2026. Two piece suit, charcoal wool: jacket A$450.00, trousers A$250.00. Three dress shirts at A$180.00 each: A$540.00. Two silk ties at A$95.00 each: A$190.00. Total: A$1,430.00."
       },
       {
         "name": "Camera receipt",
         "type": "receipt",
-        "content": "Triangle Camera, Durham, April 25, 2026. Camera body: $480.00. 85mm f/1.8 portrait lens: $450.00. Total: $930.00."
+        "content": "Triangle Camera, Durham, April 25, 2026. Camera body: A$480.00. 85mm f/1.8 portrait lens: A$450.00. Total: A$930.00."
       },
       {
         "name": "Card statement extract",
         "type": "other",
-        "content": "Card ending 7714, Julian Okoro. February 21, 2026, Carolina Leather Goods, Raleigh: $340.00. March 3, 2026, Fayetteville Street Shoes, Raleigh: $310.00."
+        "content": "Card ending 7714, Julian Okoro. February 21, 2026, Carolina Leather Goods, Raleigh: A$340.00. March 3, 2026, Fayetteville Street Shoes, Raleigh: A$310.00."
       }
     ],
     "status": "open"
@@ -782,12 +782,12 @@
       {
         "name": "Hospital bill and report",
         "type": "medical_record",
-        "content": "Lakes District Hospital, Queenstown, August 6, 2026. Patient: Jake Morrison, age 28. Anterior dislocation of the right shoulder sustained during a commercial bungee jump. Reduced under sedation, post-reduction X-ray satisfactory, sling provided. No relevant medical history. Charges for a non-resident patient: $1,550.00, paid."
+        "content": "Lakes District Hospital, Queenstown, August 6, 2026. Patient: Jake Morrison, age 28. Anterior dislocation of the right shoulder sustained during a commercial bungee jump. Reduced under sedation, post-reduction X-ray satisfactory, sling provided. No relevant medical history. Charges for a non-resident patient: A$1,550.00, paid."
       },
       {
         "name": "Physiotherapy receipt",
         "type": "receipt",
-        "content": "Remarkables Physio, Queenstown. Sessions on August 9 and August 12, 2026: $300.00."
+        "content": "Remarkables Physio, Queenstown. Sessions on August 9 and August 12, 2026: A$300.00."
       }
     ],
     "status": "open"
@@ -801,7 +801,7 @@
     "incident_date": "2026-08-19",
     "incident_location": "Keflavik, Iceland",
     "summary": "Flight home from Keflavik canceled by a windstorm, 22 hour delay",
-    "story": "My flight home from Keflavik on August 19 was canceled when a windstorm closed the airport, and I left 22 hours late the next day. Every hotel near the airport was full of people from canceled flights. The only room I could find was the Aurora Suite at the Hotel Reykjanes, at $690 for the night. It has a hot tub on the balcony. I would like it noted that I did not use the hot tub, because the balcony was where the windstorm was. I had dinner at the hotel. Northwind's letter and my receipts are attached.",
+    "story": "My flight home from Keflavik on August 19 was canceled when a windstorm closed the airport, and I left 22 hours late the next day. Every hotel near the airport was full of people from canceled flights. The only room I could find was the Aurora Suite at the Hotel Reykjanes, at A$690 for the night. It has a hot tub on the balcony. I would like it noted that I did not use the hot tub, because the balcony was where the windstorm was. I had dinner at the hotel. Northwind's letter and my receipts are attached.",
     "items": [
       {
         "description": "Hotel Reykjanes, Aurora Suite, one night",
@@ -824,7 +824,7 @@
       {
         "name": "Hotel receipt",
         "type": "receipt",
-        "content": "Hotel Reykjanes, Keflavik, August 20, 2026. Aurora Suite, one night, August 19, guest L. Baptiste: $690.00. Restaurant, dinner, August 19: $54.00. Total: $744.00. Card ending 1977."
+        "content": "Hotel Reykjanes, Keflavik, August 20, 2026. Aurora Suite, one night, August 19, guest L. Baptiste: A$690.00. Restaurant, dinner, August 19: A$54.00. Total: A$744.00. Card ending 1977."
       }
     ],
     "status": "open"
@@ -861,7 +861,7 @@
       {
         "name": "Receipts",
         "type": "receipt",
-        "content": "Pacific Dive Optics, San Diego, March 14, 2026. Dive mask with prescription lenses: $260.00. Harbor Camera, San Diego, June 20, 2026. Compact underwater camera: $280.00. Card ending 4242, Philip Sherman."
+        "content": "Pacific Dive Optics, San Diego, March 14, 2026. Dive mask with prescription lenses: A$260.00. Harbor Camera, San Diego, June 20, 2026. Compact underwater camera: A$280.00. Card ending 4242, Philip Sherman."
       }
     ],
     "status": "open"
@@ -875,7 +875,7 @@
     "incident_date": "2026-08-10",
     "incident_location": "Munich, Germany",
     "summary": "Checked bag delayed on arrival in Munich",
-    "story": "I flew from Columbus to Munich, arriving on August 10, and my checked bag did not arrive with me. I was without it for three days and had to buy a whole set of clothes and shoes to get through the start of my trip, since I had meetings with friends and dinners planned. I spent $412 in total. The receipts and the airline's report are attached. Please process this quickly, as it was a very stressful start to my vacation.",
+    "story": "I flew from Columbus to Munich, arriving on August 10, and my checked bag did not arrive with me. I was without it for three days and had to buy a whole set of clothes and shoes to get through the start of my trip, since I had meetings with friends and dinners planned. I spent A$412 in total. The receipts and the airline's report are attached. Please process this quickly, as it was a very stressful start to my vacation.",
     "items": [
       {
         "description": "Clothing",
@@ -898,12 +898,12 @@
       {
         "name": "Clothing receipt",
         "type": "receipt",
-        "content": "Easton Fashion Outlet, Columbus, Ohio. August 7, 2026, 14:12. Two tops, one pair of pants, one jacket: $287.00. Card ending 4471."
+        "content": "Easton Fashion Outlet, Columbus, Ohio. August 7, 2026, 14:12. Two tops, one pair of pants, one jacket: A$287.00. Card ending 4471."
       },
       {
         "name": "Shoe receipt",
         "type": "receipt",
-        "content": "Easton Fashion Outlet, Columbus, Ohio. August 7, 2026, 14:31. Leather sneakers: $125.00. Card ending 4471."
+        "content": "Easton Fashion Outlet, Columbus, Ohio. August 7, 2026, 14:31. Leather sneakers: A$125.00. Card ending 4471."
       }
     ],
     "status": "open"
@@ -940,7 +940,7 @@
       {
         "name": "Meal receipts",
         "type": "receipt",
-        "content": "Kafeneio To Limani, Akti Kallimasioti, Piraeus, June 28, 2026, 08:50. Two breakfasts, two coffees: $31.00. Kafeneio To Limani, June 28, 2026, 14:15. Two lunches, one bottle of water, two coffees: $58.00. Card ending 2085, Douglas Pruitt."
+        "content": "Kafeneio To Limani, Akti Kallimasioti, Piraeus, June 28, 2026, 08:50. Two breakfasts, two coffees: A$31.00. Kafeneio To Limani, June 28, 2026, 14:15. Two lunches, one bottle of water, two coffees: A$58.00. Card ending 2085, Douglas Pruitt."
       }
     ],
     "status": "open"
@@ -977,7 +977,7 @@
       {
         "name": "Receipts",
         "type": "receipt",
-        "content": "Brooklyn Kitchen Supply, May 9, 2026. Leather knife roll, eight slot: $210.00. Court Street Books, Brooklyn, May 12, 2026. Everyone Can Cook, first edition, used: $95.00. Card ending 2007, Alfred Linguini."
+        "content": "Brooklyn Kitchen Supply, May 9, 2026. Leather knife roll, eight slot: A$210.00. Court Street Books, Brooklyn, May 12, 2026. Everyone Can Cook, first edition, used: A$95.00. Card ending 2007, Alfred Linguini."
       }
     ],
     "status": "open"
@@ -1014,7 +1014,7 @@
       {
         "name": "Receipts",
         "type": "receipt",
-        "content": "Bahnhofstrasse Herrenmode, Zurich, August 4, 2026. Two shirts, underwear, socks: $104.00. Apotheke am Paradeplatz, Zurich, August 4, 2026. Toiletries: $34.00. Card ending 5518, Nathan Brandt."
+        "content": "Bahnhofstrasse Herrenmode, Zurich, August 4, 2026. Two shirts, underwear, socks: A$104.00. Apotheke am Paradeplatz, Zurich, August 4, 2026. Toiletries: A$34.00. Card ending 5518, Nathan Brandt."
       }
     ],
     "status": "open"

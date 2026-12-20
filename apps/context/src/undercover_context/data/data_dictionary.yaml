@@ -62,11 +62,11 @@ records:
         personal: false
       - field: items.amount
         meaning: The amount claimed for the line, before any limit or deductible.
-        units: US dollars
+        units: Australian dollars
         personal: false
       - field: amount_claimed
         meaning: The total the customer claims, before any limit or deductible. The payout is often lower.
-        units: US dollars
+        units: Australian dollars
         personal: false
       - field: documents
         meaning: The documents sent with the claim, each with a name, a type and its content.
@@ -105,7 +105,7 @@ records:
         personal: false
       - field: decision.payout
         meaning: The amount to pay, after limits and the deductible. Zero for a decline or a referral.
-        units: US dollars
+        units: Australian dollars
         personal: false
       - field: decision.calculation
         meaning: >-
@@ -179,7 +179,7 @@ records:
         personal: false
       - field: trip.trip_cost
         meaning: The prepaid cost of the trip. Trip Cancellation and Interruption pays up to this or the plan's maximum, whichever is lower.
-        units: US dollars
+        units: Australian dollars
         personal: false
       - field: travelers
         meaning: Everyone the policy covers, by name. Each is a traveling companion of the others.
@@ -217,5 +217,5 @@ records:
         personal: false
       - field: amount_paid
         meaning: What the earlier claim paid.
-        units: US dollars
+        units: Australian dollars
         personal: false

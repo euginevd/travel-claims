@@ -42,8 +42,8 @@ class Limits:
 
 
 def dollars(amount: float) -> str:
-    """An amount as people write it: $1,234.50."""
-    return f"${amount:,.2f}"
+    """An amount as people write it: A$1,234.50."""
+    return f"A${amount:,.2f}"
 
 
 def cents(amount: float) -> int:
@@ -109,7 +109,7 @@ def capped(
     step for each cut."""
     if total > maximum:
         calculation.append(
-            step(f"Less the amount over the maximum of ${maximum:,.0f}", maximum - total)
+            step(f"Less the amount over the maximum of A${maximum:,.0f}", maximum - total)
         )
         total = maximum
     if amount_claimed is not None and cents(total) > cents(amount_claimed):
@@ -144,7 +144,7 @@ def work_out_payout(
     calculation = [eligible(line, limits) for line in request.lines if line.kind != "cash"]
     cash = sum(line.amount for line in request.lines if line.kind == "cash")
     if cash:
-        calculation.append(step(f"Cash, up to ${CASH_LIMIT:,.0f} in all", min(cash, CASH_LIMIT)))
+        calculation.append(step(f"Cash, up to A${CASH_LIMIT:,.0f} in all", min(cash, CASH_LIMIT)))
     total = sum(entry.amount for entry in calculation)
 
     if request.paid_by_others:

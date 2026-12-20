@@ -112,7 +112,7 @@ def test_section_14_refusals(client: TestClient) -> None:
     assert "Claims manual section 14" in no_calculation.json()["detail"]
     payout(client, "CLM-1001", "trip_delay", [line("Taxis", 80, kind="expense")])
     wrong = decide(client, "CLM-1001", "approve", 81)
-    assert "the payout must be the calculation's $80.00" in wrong.json()["detail"]
+    assert "the payout must be the calculation's A$80.00" in wrong.json()["detail"]
     assert decide(client, "CLM-1001", "decline", 10).status_code == 422
     blank = client.post(
         "/api/agent/claims/CLM-1001/decision",

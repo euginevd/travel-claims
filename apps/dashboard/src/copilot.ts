@@ -42,11 +42,11 @@ export const ConversationSchema = z.object({
   created_at: z.string(),
   transcript: z.array(EntrySchema),
   pending: PendingSchema.nullable(),
-  // The last turn's tool steps, model calls, seconds of work and cost in US dollars.
+  // The last turn's tool steps, model calls, seconds of work and cost in Australian dollars.
   steps: z.number().default(0),
   model_calls: z.number().default(0),
   seconds: z.number().default(0),
-  cost_usd: z.number().default(0),
+  cost: z.number().default(0),
 });
 
 const SummarySchema = z.object({

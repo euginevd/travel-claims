@@ -332,6 +332,16 @@ export const SettingsSchema = z.object({
       reason: z.string().nullable(),
     }),
   ),
+  pending_limit: z
+    .object({
+      value: z.number(),
+      proposed_by: z.string(),
+      proposed_by_id: z.string(),
+      proposed_at: z.string(),
+      reason: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
 });
 
 export const SignInSchema = z.object({ id_token: z.string(), expires_in: z.number() });
@@ -488,6 +498,10 @@ export interface Api {
   getSettings: () => Promise<Settings>;
   /** Changes the values given, as a senior handler, with the reason kept in the audit log. */
   saveSettings: (changes: Partial<SettingValues>, reason: string) => Promise<Settings>;
+  /** Proposes a new approval limit; it changes nothing until a senior handler approves it. */
+  proposeLimit: (value: number, reason: string) => Promise<Settings>;
+  /** Approves or declines the proposed limit, by the value the senior handler was shown. */
+  decideLimit: (value: number, approve: boolean) => Promise<Settings>;
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
@@ -641,6 +655,14 @@ export function createApi(
     saveSettings: (changes, reason) =>
       call(SettingsSchema, "PUT", "/settings", {
         body: reason ? { ...changes, reason } : changes,
+      }),
+    proposeLimit: (value, reason) =>
+      call(SettingsSchema, "POST", "/settings/approval-limit", {
+        body: reason ? { value, reason } : { value },
+      }),
+    decideLimit: (value, approve) =>
+      call(SettingsSchema, "POST", `/settings/approval-limit/${approve ? "approve" : "decline"}`, {
+        body: { value },
       }),
   };
 }

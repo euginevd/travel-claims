@@ -396,7 +396,7 @@ def test_an_approval_is_explained_in_plain_words_and_a_decline_keeps_its_reason(
     working = "Receipts match; no prior claims."
     assert customer_reason(DecisionKind.APPROVE, working, 300.0, summary) == APPROVED_IN_FULL
     part = customer_reason(DecisionKind.APPROVE, working, 250.0, summary)
-    assert "$250.00 of the $300.00" in part
+    assert "A$250.00 of the A$300.00" in part
     assert "prior" not in part
     assert customer_reason(DecisionKind.DECLINE, "Filed after 90 days.", 0, summary) == (
         "Filed after 90 days."

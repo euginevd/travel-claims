@@ -22,7 +22,7 @@ class LocalIssuer:
         self.issuer = issuer
         self.audience = audience
         self.key_id = uuid.uuid4().hex
-        self._key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        self._key = rsa.generate_private_key(public_exponent=65537, key_size=3072)
 
     def public_jwk(self) -> dict[str, Any]:
         jwk = cast(dict[str, Any], json.loads(RSAAlgorithm.to_jwk(self._key.public_key())))

@@ -240,7 +240,7 @@ export function RunPage({ api, runId }: { api: Api; runId: number }) {
                       <td>
                         <Judge claim={claim} grading={grading} />
                       </td>
-                      <td className="num">${claim.cost.toFixed(3)}</td>
+                      <td className="num">A${claim.cost.toFixed(3)}</td>
                     </tr>
                   ))}
               </tbody>

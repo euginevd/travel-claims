@@ -17,6 +17,7 @@ from sqlalchemy import Connection, RowMapping, func, or_, select
 from undercover_api.auth import Database, SignedInEngineer
 from undercover_api.claims import find_claim, find_decision
 from undercover_api.db import (
+    claim_overrides,
     claims,
     decisions,
     feedback,
@@ -29,7 +30,7 @@ from undercover_api.db import (
     steps,
 )
 from undercover_api.evaluations import COPIED, EVALUATION, costs_of, current_version, private
-from undercover_api.models import ClaimId, Decision, DecisionKind, Status
+from undercover_api.models import SCREENING_MAKER, ClaimId, Decision, DecisionKind, Status
 from undercover_api.redteam import REDTEAM_CUSTOMER
 
 log = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ MOST_COMMENTS = 10
 # A labelled claim's fields, as seeding shapes them.
 CLAIM_FIELDS = ("claim_id", *COPIED)
 LIVE = (claims.c.source != EVALUATION, claims.c.customer_id != REDTEAM_CUSTOMER)
+SAME_CLAIM = claims.c.claim_id == claim_overrides.c.claim_id
 Days = Annotated[int, Query(ge=1, le=90)]
 # How far before the period a decision may have been made and still be reviewed in it; older
 # decisions aren't read, so the page stays fast as decisions pile up.
@@ -273,6 +275,56 @@ def sent_back_rows(db: Connection, since: str) -> list[RowMapping]:
             .order_by(sent_back.c.sent_back_id)
         ).mappings()
     )
+
+
+def agents(maker: object) -> bool:
+    """Whether the claim agent or its hidden-instruction check decided, not a person."""
+    return str(maker).startswith(AGENT_MAKER) or maker == SCREENING_MAKER
+
+
+def week(db: Connection, days: int) -> tuple[int, int, int, float]:
+    """What the agent did with live claims in the last days: claims it finished with, those it left
+    for a person, and what it paid with no sign-off (how many, how much). Each claim counts once,
+    and still counts after a person overrides it, decides its referral or sends it back."""
+    since = (datetime.now(UTC) - timedelta(days=days)).isoformat(timespec="seconds")
+    made: list[tuple[str, object, str, bool]] = []  # claim, maker, when, needed a person
+    for r in db.execute(
+        select(decisions, claims.c.status).join(claims).where(*LIVE, decisions.c.override.is_(None))
+    ).mappings():
+        held = r["hold_reason"] or r["signed_off_by"] or r["status"] == Status.WAITING_FOR_SIGN_OFF
+        needed = r["decision"] == DecisionKind.REFER or bool(held)
+        made.append((r["claim_id"], r["decided_by"], r["decided_at"], needed))
+    for r in db.execute(select(claim_overrides).join(claims, SAME_CLAIM).where(*LIVE)).mappings():
+        was = r["override"]
+        needed = was["previous_decision"] == DecisionKind.REFER or bool(
+            was.get("previous_hold_reason")
+        )
+        # An override from before these were kept: the first on a claim replaced the agent's.
+        maker = was.get("previous_decided_by", AGENT_MAKER if r["nth"] == 1 else "")
+        made.append((r["claim_id"], maker, was.get("previous_decided_at", was["at"]), needed))
+    for r in sent_back_rows(db, since):
+        was = r["decision"]
+        needed = was["decision"] == DecisionKind.REFER or bool(was.get("hold_reason"))
+        made.append((r["claim_id"], was["decided_by"], was["decided_at"], needed))
+    mine = [(claim, needed) for claim, maker, at, needed in made if agents(maker) and at >= since]
+    # One the agent left without deciding has no decision, so its last sign of work.
+    left = set(
+        db.execute(
+            select(claims.c.claim_id).where(
+                *LIVE,
+                claims.c.status == Status.LEFT_FOR_HANDLER,
+                claims.c.heartbeat_at >= since,
+            )
+        ).scalars()
+    )
+    paid, total = db.execute(
+        select(func.count(), func.coalesce(func.sum(payments.c.amount), 0))
+        .select_from(payments.join(claims))
+        .where(*LIVE, payments.c.signed_off_by.is_(None), payments.c.paid_at >= since)
+    ).one()
+    handled = {claim for claim, _ in mine} | left
+    referred = {claim for claim, needed in mine if needed} | left
+    return len(handled), len(referred), paid, round(float(total), 2)
 
 
 def latest_exam(db: Connection, version: int | None) -> Exam | None:

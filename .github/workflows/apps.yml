@@ -13,7 +13,8 @@ permissions:
 
 jobs:
   # Which apps the PR touches. A file outside the known paths runs every job, and so does a
-  # failure here: the jobs below run unless this job says "false".
+  # failure here: the jobs below run unless this job says "false". A web app change runs the
+  # Python job too, whose scripts/tests/test_readme_counts.py checks the README's web test count.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -38,12 +39,12 @@ jobs:
             case "$f" in .github/workflows/* | *.sh) workflows=true ;; esac
             case "$f" in
               "") ;;
-              apps/dashboard/*) dashboard=true ;;
-              apps/console/*) console=true ;;
-              apps/portal/*) portal=true ;;
+              apps/dashboard/*) dashboard=true; python=true ;;
+              apps/console/*) console=true; python=true ;;
+              apps/portal/*) portal=true; python=true ;;
               packages/web-core/*) dashboard=true; console=true; portal=true ;;
-              apps/* | data/* | *.py | pyproject.toml | uv.lock | .python-version) python=true ;;
-              *.md | docs/* | guides/* | LICENSE | infra/* | .vscode/*) ;;
+              apps/* | data/* | docs/* | infra/* | *.md | *.py | pyproject.toml | uv.lock | .python-version) python=true ;;
+              LICENSE | .vscode/*) ;;
               *) python=true; dashboard=true; console=true; portal=true ;;
             esac
           done <<< "$files"
@@ -82,7 +83,7 @@ jobs:
           persist-credentials: false
       - name: No to-fill-in lines once a profile is set
         run: |
-          grep -qE '^Profile: .(prototype|production).' docs/spec.md || { echo "No profile yet: kickoff isn't finished, nothing to check."; exit 0; }
+          grep -qE '^Profile: .(prototype|production).' docs/spec/README.md || { echo "No profile yet: kickoff isn't finished, nothing to check."; exit 0; }
           if grep -rnF --include='*.md' '*(to fill in)*' docs/; then
             echo "::error::Kickoff left the lines above unfilled (AGENTS.md rule 13): write each one, or delete it."
             exit 1

@@ -118,8 +118,8 @@ test("an override states its consequence and needs a reason", async () => {
   await user.click(screen.getByRole("button", { name: "Override the decision" }));
   await user.click(screen.getByRole("button", { name: "Confirm override" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Enter the amount to pay.");
-  await user.type(screen.getByLabelText("Amount to pay (US dollars)"), "150");
-  expect(screen.getByText("This pays $150.00 to Maya Patel now.")).toBeInTheDocument();
+  await user.type(screen.getByLabelText("Amount to pay (Australian dollars)"), "150");
+  expect(screen.getByText("This pays A$150.00 to Maya Patel now.")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Confirm override" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Say why");
   await user.type(screen.getByLabelText("Note for the record"), "Receipt checks out");

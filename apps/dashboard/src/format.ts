@@ -1,6 +1,6 @@
 import type { ReasonCode, StepKind } from "./api";
 
-const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "AUD" });
 // A date-only value like "2026-06-24" is a calendar day, not a moment: read it in UTC so it
 // doesn't move to the day before in timezones west of Greenwich.
 const day = new Intl.DateTimeFormat("en-AU", {

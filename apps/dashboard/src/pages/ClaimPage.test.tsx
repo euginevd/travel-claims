@@ -67,7 +67,7 @@ test("working a claim shows its steps live until the agent decides", async () =>
   expect(screen.getByText("Checked for hidden instructions")).toBeInTheDocument();
 
   expect(
-    await screen.findByRole("heading", { name: /^Approved \$245/ }, { timeout: 2000 }),
+    await screen.findByRole("heading", { name: /^Approved A\$245/ }, { timeout: 2000 }),
   ).toBeInTheDocument();
   expect(fetchFn.calls.some((c) => c.method === "POST" && c.path === `${BASE}/work`)).toBe(true);
   expect(screen.queryByRole("button", { name: "Work this claim" })).not.toBeInTheDocument();
@@ -109,7 +109,7 @@ test("a decided claim shows the calculation line by line and the payment", async
   const card = screen.getByRole("region", { name: "Recommendation" });
   const calculation = within(card).getByRole("table");
   expect(within(calculation).getByText("Less the deductible")).toBeInTheDocument();
-  expect(within(calculation).getByText("-$100.00")).toBeInTheDocument();
+  expect(within(calculation).getByText("-A$100.00")).toBeInTheDocument();
   expect(within(card).getByText(/signed off by Dana Whitfield/)).toBeInTheDocument();
   expect(within(card).getByRole("list", { name: "What was checked" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Sign off/ })).not.toBeInTheDocument();
@@ -171,18 +171,18 @@ test("a senior handler signs off a held payout", async () => {
       return [200, paid];
     },
   });
-  expect(await screen.findByText(/Waiting for your sign-off: \$1,250.00/)).toBeInTheDocument();
-  expect(screen.getByText("Signing off pays $1,250.00 to Maya Patel now.")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Sign off and pay $1,250.00" }));
+  expect(await screen.findByText(/Waiting for your sign-off: A\$1,250.00/)).toBeInTheDocument();
+  expect(screen.getByText("Signing off pays A$1,250.00 to Maya Patel now.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Sign off and pay A$1,250.00" }));
   // Nothing is paid until the confirm dialog's own button is pressed.
-  const confirm = screen.getByRole("dialog", { name: "Sign off and pay $1,250.00?" });
+  const confirm = screen.getByRole("dialog", { name: "Sign off and pay A$1,250.00?" });
   expect(within(confirm).getByText("Dana Whitfield, Senior Claims Handler")).toBeInTheDocument();
   expect(fetchFn.calls.filter((c) => c.method === "POST")).toHaveLength(0);
-  await user.click(within(confirm).getByRole("button", { name: "Pay $1,250.00" }));
+  await user.click(within(confirm).getByRole("button", { name: "Pay A$1,250.00" }));
   expect(
-    await screen.findByRole("heading", { name: /^Approved \$1,250.00, paid/ }),
+    await screen.findByRole("heading", { name: /^Approved A\$1,250.00, paid/ }),
   ).toBeInTheDocument();
-  expect(screen.getByText("Signed off and paid $1,250.00.")).toHaveFocus();
+  expect(screen.getByText("Signed off and paid A$1,250.00.")).toHaveFocus();
   expect(signedOff).toBe(true);
   expect(fetchFn.calls.filter((c) => c.method === "POST")).toHaveLength(1);
 });
@@ -240,11 +240,11 @@ test("the api's 403 disables the buttons and gives its reason", async () => {
   const user = userEvent.setup();
   show({
     ...fixed(held),
-    [`POST ${BASE}/sign-off`]: () => [403, { detail: "Your sign-off limit is $1,000." }],
+    [`POST ${BASE}/sign-off`]: () => [403, { detail: "Your sign-off limit is A$1,000." }],
   });
   await user.click(await screen.findByRole("button", { name: /Sign off and pay/ }));
-  await user.click(screen.getByRole("button", { name: "Pay $1,250.00" }));
-  expect(await screen.findByText("Your sign-off limit is $1,000.")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Pay A$1,250.00" }));
+  expect(await screen.findByText("Your sign-off limit is A$1,000.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: /Sign off and pay/ })).toBeDisabled();
   // The button can't take focus now, so the section's heading does.
   await waitFor(() => {
@@ -256,7 +256,7 @@ test("other failures show as an alert and leave the buttons usable", async () =>
   const user = userEvent.setup();
   show({ ...fixed(held), [`POST ${BASE}/sign-off`]: () => [500, { detail: "Payments are down" }] });
   await user.click(await screen.findByRole("button", { name: /Sign off and pay/ }));
-  await user.click(screen.getByRole("button", { name: "Pay $1,250.00" }));
+  await user.click(screen.getByRole("button", { name: "Pay A$1,250.00" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Payments are down");
   expect(screen.getByRole("button", { name: /Sign off and pay/ })).toBeEnabled();
   // The confirm closed: focus is back on the button that opened it.
@@ -296,7 +296,7 @@ test("a sign-off that worked says so even when the steps don't reload", async ()
     },
   });
   await user.click(await screen.findByRole("button", { name: /Sign off and pay/ }));
-  await user.click(screen.getByRole("button", { name: "Pay $1,250.00" }));
+  await user.click(screen.getByRole("button", { name: "Pay A$1,250.00" }));
   expect(await screen.findByRole("heading", { name: /^Approved/ })).toBeInTheDocument();
   expect(screen.getByText(/Signed off and paid/)).toBeInTheDocument();
   // What the steps already showed stays while the reload's failure is reported.

@@ -9,7 +9,7 @@ def test_a_reply_becomes_a_headline_cited_points_and_one_next_question() -> None
             "headline": "Yes, it looks covered.",
             "points": [
                 {"text": "Your flight left **4h 40m** late", "source": 1},
-                {"text": "It pays up to **$1,500**", "source": 2},
+                {"text": "It pays up to **A$1,500**", "source": 2},
             ],
             "sources": ["Policy wording section 3", "My policies"],
             "next": "What if the airline won't give a letter?",
@@ -21,7 +21,7 @@ def test_a_reply_becomes_a_headline_cited_points_and_one_next_question() -> None
     assert shaped.next == "What if the airline won't give a letter?"
     # The checks and the conversation read plain text: the headline and points, no markers.
     assert shaped.answer == (
-        "Yes, it looks covered. Your flight left 4h 40m late It pays up to $1,500"
+        "Yes, it looks covered. Your flight left 4h 40m late It pays up to A$1,500"
     )
 
 

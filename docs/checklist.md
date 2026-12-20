@@ -1,6 +1,6 @@
 # Checklist
 
-The guardrails in DevSecOps stage order. This project is a prototype throughout (decision 31); clear it before any real users, customer data or payments. How each one works: sdlc-template's [guide 04](https://github.com/euginevd/sdlc-template/blob/main/guides/04-the-guardrails.md); risks accepted instead: [guides/04-security-trade-offs.md](../guides/04-security-trade-offs.md). Tier 2 is torn down, so its rows describe what the code deploys.
+The guardrails in DevSecOps stage order. No real data runs here (decision 28); clear it before any real users, customer data or payments. How each one works: sdlc-template's [guide 04](https://github.com/euginevd/sdlc-template/blob/main/guides/04-the-guardrails.md); risks accepted instead: [the trade-offs](spec/security.md#9-trade-offs). The AWS build is torn down, so its rows describe what the code deploys.
 
 | # | Stage | Control | Tool | Profile | Here |
 |---|---|---|---|---|---|
@@ -16,11 +16,11 @@ The guardrails in DevSecOps stage order. This project is a prototype throughout 
 | 10 | Test | DAST, unauthenticated | OWASP ZAP baseline scan | Production | Open |
 | 11 | Test | DAST, authenticated | OWASP ZAP with a test login | Production | Open |
 | 12 | Release | Branch protection | `main` ruleset | Both | Done: `protect-main.sh` |
-| 13 | Release | Peer review | Second reviewer | Production | Open: one owner (trade-offs 12, decision 28) |
+| 13 | Release | Peer review | Second reviewer | Production | By design: `protect-main.sh production` requires it; off here, with one owner (decision 94) |
 | 14 | Release | Cost review | Infracost | Both | Done: the cost comment on PRs |
 | 15 | Deploy | AWS account baseline | Root MFA, IAM Identity Center | Both | The owner's account, outside the repo |
-| 16 | Deploy | Least privilege | OIDC, read-only role, `main` only | Both | Partly: OIDC, a read-only plan role and a boundary on every app role, but the deploy role and boundary are wide for AI features while building; narrowed by the permissions audit once built (decision 32) |
-| 17 | Deploy | Deploy approval | Second reviewer | Production | Open: `dev` deploys unattended |
+| 16 | Deploy | Least privilege | OIDC, read-only role, `main` only | Both | Partly: OIDC, a read-only plan role and a boundary on every app role, and a deploy role that grants only what the Terraform uses (decision 90); some actions still can't name one project (trade-offs 3) |
+| 17 | Deploy | Deploy approval | Second reviewer | Production | By design: the same script sets it on prod; off here, as nothing is deployed (decision 94) |
 | 18 | Deploy | Runtime secrets | Secrets Manager, SSM | Both | Done on AWS: one SecureString of settings per environment |
 | 19 | Deploy | API protection | Authoriser, WAF, CORS | Production | Partly: the api checks every token, CloudFront forwards one prefix per app; WAF on the sites from the platform's Firewall Manager with `CLOUDFRONT_WAF=on`, off in this prototype (decision 51) |
 | 20 | Operate | Weekly re-scans | `security`, `codeql`, Dependabot | Both | Done |

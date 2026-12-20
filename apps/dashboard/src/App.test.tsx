@@ -41,7 +41,7 @@ test("a handler signs in and sees the queue", async () => {
     "#/claims/CLM-1001",
   );
   expect(within(table).getByText("Waiting for sign-off")).toBeInTheDocument();
-  expect(within(table).getAllByText("$420.00")).toHaveLength(2);
+  expect(within(table).getAllByText("A$420.00")).toHaveLength(2);
   expect(screen.getByText("Dana Whitfield")).toBeInTheDocument();
   expect(fetchFn.calls.find((c) => c.path === "/api/staff/me")?.auth).toBe("Bearer token-1");
 });

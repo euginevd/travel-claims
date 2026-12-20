@@ -220,7 +220,7 @@ def test_a_long_point_is_cut_at_a_word_with_no_bold_left_open() -> None:
 
     long = (
         "one two three four five six seven eight nine ten eleven twelve "
-        + "**up to $3,000 for bags**"
+        + "**up to A$3,000 for bags**"
     )
     assert (
         short(long, 14) == "one two three four five six seven eight nine ten eleven twelve up to…"

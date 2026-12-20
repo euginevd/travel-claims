@@ -1,5 +1,5 @@
 import { ApiError, createApi } from "./api";
-import { cognitoConfig, cognitoSignIn } from "@undercover/web-core/cognito";
+import { cognitoConfig, cognitoSignIn, SignInChallenge } from "@undercover/web-core/cognito";
 
 const CONFIG = { clientId: "client-1", region: "ap-southeast-2" };
 
@@ -48,10 +48,8 @@ test("without a client in the build, sign-in stays local", () => {
   expect(cognitoConfig({} as ImportMetaEnv)).toBeNull();
 });
 
-test("a second sign-in step is refused clearly: the customer pool asks for none", async () => {
+test("a customer's account asks for its authenticator code", async () => {
   const { fetchFn } = answering(200, { ChallengeName: "SOFTWARE_TOKEN_MFA", Session: "s-1" });
   const api = createApi(fetchFn, () => null, CONFIG);
-  await expect(api.signIn("a@b.example", "pw")).rejects.toEqual(
-    new ApiError(403, "This account needs a sign-in step the portal doesn't offer."),
-  );
+  await expect(api.signIn("a@b.example", "pw")).rejects.toBeInstanceOf(SignInChallenge);
 });
