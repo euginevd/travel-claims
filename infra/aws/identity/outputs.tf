@@ -10,6 +10,6 @@ output "client_ids" {
 
 
 output "staff_sso_domains" {
-  description = "The hosted sign-in domain of each pool with company sign-in: the web app's VITE_STAFF_SSO_DOMAIN"
+  description = "The hosted sign-in domain of each pool with company sign-in: where the staff apps would send people (that redirect isn't built)"
   value       = { for name, domain in aws_cognito_user_pool_domain.sso : name => "${domain.domain}.auth.${var.region}.amazoncognito.com" }
 }

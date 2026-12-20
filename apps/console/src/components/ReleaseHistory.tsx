@@ -50,7 +50,7 @@ function Evidence({ card }: { card: VersionCard }) {
       ) : (
         <span className="muted">Not examined yet</span>
       )}
-      {exam && <span>${exam.cost_per_claim.toFixed(3)} a claim</span>}
+      {exam && <span>A${exam.cost_per_claim.toFixed(3)} a claim</span>}
       <span className={card.red_team ? undefined : "muted"}>
         {card.red_team ?? "No red-team run"}
       </span>

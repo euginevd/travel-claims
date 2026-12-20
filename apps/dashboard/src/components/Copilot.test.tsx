@@ -12,7 +12,7 @@ const base: Conversation = {
   steps: 0,
   model_calls: 0,
   seconds: 0,
-  cost_usd: 0,
+  cost: 0,
 };
 
 function respond(body: unknown, status = 200): Response {
@@ -53,7 +53,7 @@ test("asks, shows the sign-off card and pays only when the handler confirms", as
       steps: 3,
       model_calls: 2,
       seconds: 4.23,
-      cost_usd: 0.0121,
+      cost: 0.0121,
     });
   };
   const copilot = createCopilot(
@@ -66,7 +66,7 @@ test("asks, shows the sign-off card and pays only when the handler confirms", as
   await user.click(screen.getByRole("button", { name: "Ask" }));
 
   expect(await screen.findByText(/This pays/)).toHaveTextContent(
-    "This pays $3,750.00 to Aiko Tanaka",
+    "This pays A$3,750.00 to Aiko Tanaka",
   );
   expect(posted.some((p) => p.path.endsWith("/confirm"))).toBe(false);
 
@@ -74,7 +74,7 @@ test("asks, shows the sign-off card and pays only when the handler confirms", as
   expect(await screen.findByText("Signed off and paid.")).toBeInTheDocument();
   const confirm = posted.find((p) => p.path.endsWith("/confirm"));
   expect(confirm?.body).toEqual({ answer: "sign_off" });
-  expect(screen.getByText("3 steps · 4.2 s · $0.012")).toBeInTheDocument();
+  expect(screen.getByText("3 steps · 4.2 s · A$0.012")).toBeInTheDocument();
 });
 
 test("a dispatch waits on its own card and starts only on its button", async () => {
@@ -114,7 +114,7 @@ test("a dispatch waits on its own card and starts only on its button", async () 
 });
 
 test("the turn line counts one step in the singular", () => {
-  expect(turnLine({ steps: 1, seconds: 0.84, cost_usd: 0.0004 })).toBe("1 step · 0.8 s · $0.000");
+  expect(turnLine({ steps: 1, seconds: 0.84, cost: 0.0004 })).toBe("1 step · 0.8 s · A$0.000");
 });
 
 test("an answer is laid out with its sources, and the next question asks again", async () => {

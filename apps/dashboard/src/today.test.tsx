@@ -46,7 +46,7 @@ test("the brief says where to start, and when the agent is off", () => {
     "Nothing needs you yet. 1 claim waits for the agent.",
   );
   const senior = briefOf([held, referred], true, OFF);
-  expect(senior.text).toMatch(/^One payout waits for your sign-off, \$2,400.00\./);
+  expect(senior.text).toMatch(/^One payout waits for your sign-off, A\$2,400.00\./);
   expect(senior.start?.claim_id).toBe("CLM-1004");
   expect(briefOf([], false, { ...OFF, on: true }).text).toMatch(/agent is working the queue/);
 });
@@ -58,7 +58,7 @@ test("each row says why it needs you, and the figures count today's work", () =>
   );
   expect(whyOf({ ...referred, documents_in: true }).why).toBe("What you asked for came in");
   expect(whyOf({ ...referred, stalled: true }).why).toBe("The agent stopped working it");
-  expect(whyOf(held).agent).toBe("Agent approves $2,400.00");
+  expect(whyOf(held).agent).toBe("Agent approves A$2,400.00");
   expect(todayFigures([SUMMARY, referred, held], false).map((f) => f.value)).toEqual([1, 1, 1, 0]);
 });
 
@@ -136,10 +136,10 @@ test("a handler sends the drafted request, or decides the referral within their 
   expect(await screen.findByRole("link", { name: /Next: CLM-1003/ })).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Approve" }));
-  await user.type(screen.getByLabelText("Amount to pay (US dollars)"), "5000");
+  await user.type(screen.getByLabelText("Amount to pay (Australian dollars)"), "5000");
   await user.type(screen.getByLabelText("Note for the record"), "Checked");
   await user.click(screen.getByRole("button", { name: "Confirm decision" }));
-  expect(screen.getByRole("alert")).toHaveTextContent("over your $1,000.00 limit");
+  expect(screen.getByRole("alert")).toHaveTextContent("over your A$1,000.00 limit");
   await user.selectOptions(screen.getByLabelText("Decision"), "Decline");
   await user.click(screen.getByRole("button", { name: "Confirm decision" }));
   await waitFor(() => {

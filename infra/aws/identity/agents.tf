@@ -18,7 +18,7 @@ resource "aws_bedrockagentcore_workload_identity" "app" {
 resource "aws_cognito_user_pool" "services" {
   name                = "${local.prefix}-services"
   user_pool_tier      = "LITE"
-  deletion_protection = "INACTIVE"
+  deletion_protection = var.environment == "prod" ? "ACTIVE" : "INACTIVE"
 
   admin_create_user_config {
     allow_admin_create_user_only = true

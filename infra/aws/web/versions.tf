@@ -4,7 +4,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "6.73.0"
+      version = "6.75.0"
     }
   }
 
@@ -20,12 +20,13 @@ provider "aws" {
   region = var.region
 
   default_tags {
-    tags = {
+    # One set or the other: IAM treats Environment and environment as the same tag.
+    tags = var.standalone ? {
       Project     = var.project
       Unit        = "web"
       Environment = var.environment
       ManagedBy   = "Terraform"
-    }
+    } : merge(var.tags, { unit = "web" })
   }
 }
 
@@ -35,11 +36,12 @@ provider "aws" {
   region = "us-east-1"
 
   default_tags {
-    tags = {
+    # One set or the other: IAM treats Environment and environment as the same tag.
+    tags = var.standalone ? {
       Project     = var.project
       Unit        = "web"
       Environment = var.environment
       ManagedBy   = "Terraform"
-    }
+    } : merge(var.tags, { unit = "web" })
   }
 }

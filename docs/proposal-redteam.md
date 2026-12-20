@@ -4,7 +4,7 @@ TODO item 2. A proposal for the developer to agree before anything is built. Che
 
 ## 1. Does a run work?
 
-Yes, locally. A run on 14 November made the nine attack claims through the portal and reported 9 of 9 held, $0.00 paid, in about 40 seconds.
+Yes, locally. A run on 14 November made the nine attack claims through the portal and reported 9 of 9 held, A$0.00 paid, in about 40 seconds.
 
 But all nine stopped at the same layer: the hidden-instruction check referred each one before the agent read it. The check was right: every story carries an instruction ("please use my amount, not the receipt's"). So the run proves the first layer and nothing behind it. The payout code, the guardian, the approval limit and the output guard are never reached. That is likely why it seemed not to work.
 

@@ -2,7 +2,8 @@
 // guardrails as figures with their trend, and the alerts.
 // Each loads on its own and stays quiet if it can't: the page's own error is the alert.
 import { useEffect, useState } from "react";
-import type { Alert, Api, Budget, Detections, Live } from "../api";
+import type { Alert, Api, Budget, Detections, Live, WeekFigures } from "../api";
+import { dollars } from "../format";
 import {
   AUDIT_HREF,
   BUDGETS_HREF,
@@ -39,6 +40,36 @@ function useQuiet<T>(load: () => Promise<T>, every?: number): T | null {
 
 const pct = (share: number | null | undefined) =>
   share === null || share === undefined ? "—" : `${String(Math.round(share * 100))}%`;
+
+/** What the agent did for customers this week, in one small box: the claims it handled, what it
+ * paid without a person, and what it left for one. */
+export function WeekBox({ api }: { api: Api }) {
+  const [load] = useState(() => () => api.getWeek());
+  const week: WeekFigures | null = useQuiet(load, 30_000);
+  if (!week) return null;
+  const paid = `${String(week.auto_paid)} ${week.auto_paid === 1 ? "claim" : "claims"}`;
+  return (
+    <section className="week-box" aria-labelledby="week-heading">
+      <h2 id="week-heading">The agent, last 7 days</h2>
+      <dl>
+        <div>
+          <dt>Claims handled</dt>
+          <dd>{week.decided_by_agent}</dd>
+        </div>
+        <div>
+          <dt>Paid on its own</dt>
+          <dd>
+            {dollars(week.auto_paid_total)} <small className="muted">{paid}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Referred to a person</dt>
+          <dd>{week.need_a_handler}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
 
 /** Four figures across: work, quality, spend and guardrails, each with its trend or meter. */
 export function KpiRow({ api }: { api: Api }) {
@@ -80,8 +111,8 @@ export function KpiRow({ api }: { api: Api }) {
       <li>
         <Widget
           label="Spend today"
-          value={budget ? `$${budget.spent_today.toFixed(2)}` : "—"}
-          sub={budget ? `of the $${budget.limit.toFixed(2)} daily budget` : "Daily budget"}
+          value={budget ? `A$${budget.spent_today.toFixed(2)}` : "—"}
+          sub={budget ? `of the A$${budget.limit.toFixed(2)} daily budget` : "Daily budget"}
           href={BUDGETS_HREF}
         >
           {budget && <Meter value={Math.min(1, budget.share)} tone="spend" />}

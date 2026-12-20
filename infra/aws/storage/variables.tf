@@ -5,7 +5,7 @@ variable "project" {
 }
 
 variable "environment" {
-  description = "Deployment target: dev"
+  description = "Deployment target: dev, test or prod"
   type        = string
 }
 

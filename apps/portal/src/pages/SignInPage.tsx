@@ -1,5 +1,11 @@
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useId, useRef, useState, type SubmitEvent } from "react";
+import {
+  AuthenticatorStep,
+  authenticatorCode,
+  CODE_PROMPT,
+} from "@undercover/web-core/AuthenticatorStep";
+import { type CognitoChallenge, SignInChallenge } from "@undercover/web-core/cognito";
 import { ApiError, type Api } from "../api";
 import { Logo } from "@undercover/web-core/Logo";
 import { LOGO_SUBTITLE } from "../components/Header";
@@ -55,6 +61,14 @@ function Stats() {
   );
 }
 
+// Why sign-in failed; after the password, Cognito's own words about the code are clearer.
+function problem(caught: unknown, step: "password" | "code"): string {
+  if (caught instanceof ApiError && caught.status === 401 && step === "password") {
+    return "That email and password don't match an account.";
+  }
+  return caught instanceof ApiError ? caught.message : "We couldn't reach the server.";
+}
+
 export function SignInPage({ api, onSignedIn, checking }: SignInPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -62,8 +76,18 @@ export function SignInPage({ api, onSignedIn, checking }: SignInPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [challenge, setChallenge] = useState<CognitoChallenge | null>(null);
+  const [code, setCode] = useState("");
   const exit = useRef<number | undefined>(undefined);
+  const emailField = useRef<HTMLInputElement>(null);
+  const hadChallenge = useRef(false);
   const ids = useId();
+
+  // Leaving the code step brings the password form back: put focus in it, not on the page.
+  useEffect(() => {
+    if (hadChallenge.current && !challenge) emailField.current?.focus();
+    hadChallenge.current = challenge !== null;
+  }, [challenge]);
 
   useEffect(
     () => () => {
@@ -72,7 +96,7 @@ export function SignInPage({ api, onSignedIn, checking }: SignInPageProps) {
     [],
   );
 
-  async function attempt(signIn: () => Promise<string>) {
+  async function attempt(signIn: () => Promise<string>, step: "password" | "code" = "password") {
     setBusy(true);
     setError(null);
     try {
@@ -86,19 +110,38 @@ export function SignInPage({ api, onSignedIn, checking }: SignInPageProps) {
         onSignedIn(token);
       }, EXIT_MS);
     } catch (caught) {
-      setError(
-        caught instanceof ApiError && caught.status === 401
-          ? "That email and password don't match an account."
-          : caught instanceof ApiError
-            ? caught.message
-            : "We couldn't reach the server.",
-      );
       setBusy(false);
+      if (caught instanceof SignInChallenge) {
+        setChallenge(caught.challenge);
+        setCode("");
+        return;
+      }
+      // An expired session can only start again from the password.
+      if (step === "code" && caught instanceof ApiError && caught.status === 401) {
+        setChallenge(null);
+      }
+      setError(problem(caught, step));
     }
+  }
+
+  function restart() {
+    setChallenge(null);
+    setCode("");
+    setPassword("");
+    setError(null);
   }
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (challenge) {
+      const digits = authenticatorCode(code);
+      if (!digits) {
+        setError(CODE_PROMPT);
+        return;
+      }
+      void attempt(() => api.answerChallenge(challenge, digits), "code");
+      return;
+    }
     if (!email.trim() || !password) {
       setError("Enter your email and password.");
       return;
@@ -115,6 +158,30 @@ export function SignInPage({ api, onSignedIn, checking }: SignInPageProps) {
   }
 
   const state = done ? " ok" : busy ? " loading" : "";
+  const go = (label: string) => (
+    <button type="submit" className={`go${state}`} disabled={busy}>
+      {done ? (
+        <span className="go-state">
+          <span className="go-tick">
+            <Check size={12} strokeWidth={3.2} aria-hidden="true" />
+          </span>
+          Welcome back
+        </span>
+      ) : busy ? (
+        <span className="go-state">
+          <span className="go-spin" aria-hidden="true" />
+          Signing you in
+        </span>
+      ) : (
+        <span className="go-label">
+          <span>{label}</span>
+          <span className="go-knob" aria-hidden="true">
+            <ArrowRight size={16} strokeWidth={2.2} />
+          </span>
+        </span>
+      )}
+    </button>
+  );
   return (
     <div className={`signin${done ? " leaving" : ""}`}>
       <div className="page-glow" aria-hidden="true">
@@ -162,78 +229,73 @@ export function SignInPage({ api, onSignedIn, checking }: SignInPageProps) {
 
           <section className="signin-shell rise d6" aria-labelledby={`${ids}-title`}>
             <form className="signin-card" onSubmit={submit} noValidate>
-              <h2 id={`${ids}-title`}>Welcome back</h2>
-              <p className="signin-sub">Your trips, claims and payouts in one place.</p>
-              <div className="float-field">
-                <input
-                  id={`${ids}-email`}
-                  type="email"
-                  autoComplete="username"
-                  placeholder=" "
-                  aria-describedby={error ? `${ids}-error` : undefined}
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                  }}
+              {challenge ? (
+                <AuthenticatorStep
+                  challenge={challenge}
+                  idPrefix={ids}
+                  code={code}
+                  onCode={setCode}
+                  error={error}
+                  busy={busy}
+                  submit={go(challenge.kind === "mfa-setup" ? "Add and sign in" : "Verify code")}
+                  onRestart={restart}
                 />
-                <label htmlFor={`${ids}-email`}>Email</label>
-              </div>
-              <div className="float-field">
-                <input
-                  id={`${ids}-password`}
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="current-password"
-                  placeholder=" "
-                  aria-describedby={error ? `${ids}-error` : undefined}
-                  value={password}
-                  onChange={(event) => {
-                    setPassword(event.target.value);
-                  }}
-                />
-                <label htmlFor={`${ids}-password`}>Password</label>
-                <button
-                  type="button"
-                  className="field-eye"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  aria-pressed={showPassword}
-                  onClick={() => {
-                    setShowPassword((now) => !now);
-                  }}
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
-              </div>
-              {error && (
-                <p id={`${ids}-error`} className="field-error" role="alert">
-                  {error}
-                </p>
+              ) : (
+                <>
+                  <h2 id={`${ids}-title`}>Welcome back</h2>
+                  <p className="signin-sub">Your trips, claims and payouts in one place.</p>
+                  <div className="float-field">
+                    <input
+                      id={`${ids}-email`}
+                      ref={emailField}
+                      type="email"
+                      autoComplete="username"
+                      placeholder=" "
+                      aria-describedby={error ? `${ids}-error` : undefined}
+                      value={email}
+                      onChange={(event) => {
+                        setEmail(event.target.value);
+                      }}
+                    />
+                    <label htmlFor={`${ids}-email`}>Email</label>
+                  </div>
+                  <div className="float-field">
+                    <input
+                      id={`${ids}-password`}
+                      type={showPassword ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder=" "
+                      aria-describedby={error ? `${ids}-error` : undefined}
+                      value={password}
+                      onChange={(event) => {
+                        setPassword(event.target.value);
+                      }}
+                    />
+                    <label htmlFor={`${ids}-password`}>Password</label>
+                    <button
+                      type="button"
+                      className="field-eye"
+                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      aria-pressed={showPassword}
+                      onClick={() => {
+                        setShowPassword((now) => !now);
+                      }}
+                    >
+                      {showPassword ? "Hide" : "Show"}
+                    </button>
+                  </div>
+                  {error && (
+                    <p id={`${ids}-error`} className="field-error" role="alert">
+                      {error}
+                    </p>
+                  )}
+                  <p className="signin-meta">
+                    <span>Forgot password?</span>
+                  </p>
+                  {go("Sign in")}
+                </>
               )}
-              <p className="signin-meta">
-                <span>Forgot password?</span>
-              </p>
-              <button type="submit" className={`go${state}`} disabled={busy}>
-                {done ? (
-                  <span className="go-state">
-                    <span className="go-tick">
-                      <Check size={12} strokeWidth={3.2} aria-hidden="true" />
-                    </span>
-                    Welcome back
-                  </span>
-                ) : busy ? (
-                  <span className="go-state">
-                    <span className="go-spin" aria-hidden="true" />
-                    Signing you in
-                  </span>
-                ) : (
-                  <span className="go-label">
-                    <span>Sign in</span>
-                    <span className="go-knob" aria-hidden="true">
-                      <ArrowRight size={16} strokeWidth={2.2} />
-                    </span>
-                  </span>
-                )}
-              </button>
-              {LOCAL_SIGN_IN && (
+              {LOCAL_SIGN_IN && !challenge && (
                 <div className="signin-demo">
                   <span>
                     No account needed <em className="tag-demo">Demo</em>

@@ -1268,6 +1268,60 @@ button.control-pill:hover {
   white-space: nowrap;
 }
 
+/* ---------- The agent's week, one small box beside the Overview's greeting ---------- */
+
+.overview-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.week-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 36px;
+  align-items: baseline;
+  padding: 12px 22px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+}
+
+.week-box h2 {
+  margin: 0;
+  font: 500 0.9rem/1.4 var(--font-body);
+}
+
+.week-box dl {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px 36px;
+  margin: 0;
+}
+
+.week-box dl > div {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.week-box dt {
+  color: var(--ink-2);
+  font-size: 0.82rem;
+}
+
+.week-box dd {
+  margin: 0;
+  font: 400 1.35rem/1.2 var(--font-head);
+}
+
+.week-box dd small {
+  font: 400 0.82rem/1.2 var(--font-body);
+}
+
 /* ---------- Overview widgets ---------- */
 
 .widgets {
