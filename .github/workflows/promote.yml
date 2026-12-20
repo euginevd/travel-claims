@@ -23,7 +23,7 @@ jobs:
   test-images:
     # A standalone account is dev only (decision 82).
     if: vars.PROJECT_NAME != '' && vars.STANDALONE != 'true' && vars.TEST_API_URL != '' && github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/images.yml
+    uses: ./.github/workflows/images.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
     permissions:
       contents: read
       id-token: write # OIDC to the environment's deploy role; no stored keys
@@ -34,7 +34,7 @@ jobs:
 
   test:
     needs: test-images
-    uses: ./.github/workflows/aws.yml
+    uses: ./.github/workflows/aws.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
     permissions:
       contents: read
       id-token: write # OIDC to the environment's roles; no stored keys
@@ -48,7 +48,7 @@ jobs:
   # Any drop below the floors, or an attack that isn't held, stops the release here.
   exam:
     needs: test
-    uses: ./.github/workflows/quality.yml
+    uses: ./.github/workflows/quality.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
     with:
       api_url: ${{ vars.TEST_API_URL }}
       size: whole
@@ -56,7 +56,7 @@ jobs:
   prod-images:
     if: false && vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
     needs: exam
-    uses: ./.github/workflows/images.yml
+    uses: ./.github/workflows/images.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
     permissions:
       contents: read
       id-token: write # OIDC to the environment's deploy role; no stored keys
@@ -68,7 +68,7 @@ jobs:
   prod:
     if: false && vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
     needs: prod-images
-    uses: ./.github/workflows/aws.yml
+    uses: ./.github/workflows/aws.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
     permissions:
       contents: read
       id-token: write # OIDC to the environment's roles; no stored keys
