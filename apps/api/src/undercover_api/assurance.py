@@ -21,6 +21,7 @@ from undercover_api.budget import BUDGET_GUARD, WARN_SHARE, budget_of
 from undercover_api.business_settings import accuracy_objective, straight_through_objective
 from undercover_api.db import (
     assistant_calls,
+    claim_overrides,
     claims,
     configurations,
     decisions,
@@ -458,8 +459,10 @@ def alerts_of(db: Connection, anchor: Anchor | None = None) -> list[Alert]:
         found.append(
             Alert(
                 severity="high",
-                text=f"The audit log changed after it was sealed: "
-                f"{len(chain.changed) + len(chain.missing)} records",
+                text=f"The audit log changed after it was sealed: {altered} "
+                f"{'record' if altered == 1 else 'records'}"
+                if (altered := len(chain.changed) + len(chain.missing))
+                else f"The audit log's seals were rewritten, from seal {chain.broken_at}",
                 link="audit",
             )
         )
@@ -593,16 +596,14 @@ def audit(db: Connection, limit: int = 100) -> list[AuditEntry]:
             )
         )
     for row in db.execute(
-        select(decisions.c.claim_id, decisions.c.decision, decisions.c.payout, decisions.c.override)
-        .where(decisions.c.override.is_not(None))
-        .limit(limit)
+        select(claim_overrides).order_by(claim_overrides.c.created_at.desc()).limit(limit)
     ).mappings():
         o: dict[str, Any] = row["override"]
         was = o.get("previous_decision")
         now = row["decision"] + (f" ${row['payout']:,.2f}" if row["decision"] == "approve" else "")
         found.append(
             AuditEntry(
-                ref=f"override:{row['claim_id']}",
+                ref=f"override:{row['claim_id']}" + (f":{row['nth']}" if row["nth"] else ""),
                 at=str(o.get("at", "")),
                 kind="decision",
                 label=row["claim_id"],
@@ -652,10 +653,10 @@ EVERY_ENTRY = 100_000
 
 
 def chain_status(db: Connection, anchor: Anchor | None = None) -> ChainStatus:
-    """Seal what's new, then check every seal against the records as they are now, and the
-    newest against its write-once copy when there is one."""
+    """Seal what's new, then check every seal against the records as they are now, and against
+    its write-once copy when there is one."""
     entries = audit(db, limit=EVERY_ENTRY)
-    seal(db, entries, anchor)
+    seal(db, entries)
     return verify(db, entries, anchor)
 
 

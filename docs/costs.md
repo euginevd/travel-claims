@@ -34,5 +34,5 @@ Approximate figures in US dollars. Measured spend beats these: check Cost Explor
 6. The platform team pays for its shared controls, so they aren't in this bill: Firewall Manager, Shield Advanced, GuardDuty, Security Hub, Config, CloudTrail, KMS keys, backups, Transaction Search and Control Tower.
 7. Each PR that changes `infra/aws/` gets an Infracost comment. It warns above `MONTHLY_COST_LIMIT` but excludes usage such as tokens and data transfer.
 
-8. Audit seals (S3 with Object Lock, decision 60): a few kilobytes a day; well under $0.01 a month.
+8. Audit seals (S3 with Object Lock, decisions 60 and 89): a few kilobytes a day; well under $0.01 a month.
 9. The agent switch left on holds one AgentCore Runtime session open around the clock while it watches the queue, on top of each claim worked. Not yet measured: check Cost Explorer after a day with it on (rule 19), and switch it off after a demo.
