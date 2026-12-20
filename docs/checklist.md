@@ -16,7 +16,7 @@ The guardrails in DevSecOps stage order. No real data runs here (decision 28); c
 | 10 | Test | DAST, unauthenticated | OWASP ZAP baseline scan | Production | Open |
 | 11 | Test | DAST, authenticated | OWASP ZAP with a test login | Production | Open |
 | 12 | Release | Branch protection | `main` ruleset | Both | Done: `protect-main.sh` |
-| 13 | Release | Peer review | Second reviewer | Production | Open: one owner (trade-offs 12, decision 28) |
+| 13 | Release | Peer review | Second reviewer | Production | Open: one owner (trade-offs 12, decision 28); `protect-main.sh production` is ready for a second |
 | 14 | Release | Cost review | Infracost | Both | Done: the cost comment on PRs |
 | 15 | Deploy | AWS account baseline | Root MFA, IAM Identity Center | Both | The owner's account, outside the repo |
 | 16 | Deploy | Least privilege | OIDC, read-only role, `main` only | Both | Partly: OIDC, a read-only plan role and a boundary on every app role, and a deploy role that grants only what the Terraform uses (decision 90); some actions still can't name one project (trade-offs 3) |

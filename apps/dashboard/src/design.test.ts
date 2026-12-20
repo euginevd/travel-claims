@@ -137,8 +137,8 @@ test("a row says the decision in a few words, as a recommendation until it's set
     decision: ClaimSummary["decision"],
     payout: number | null = null,
   ) => decisionWords({ ...base, status, decision, payout });
-  expect(row("waiting_for_sign_off", "approve", 3750)).toBe("Approve $3,750.00");
-  expect(row("decided", "approve", 50.5)).toBe("Approved $50.50");
+  expect(row("waiting_for_sign_off", "approve", 3750)).toBe("Approve A$3,750.00");
+  expect(row("decided", "approve", 50.5)).toBe("Approved A$50.50");
   expect(row("decided", "decline")).toBe("Declined");
   expect(row("left_for_handler", "refer")).toBe("Refer");
   expect(row("decided", "refer")).toBe("Referred");
@@ -184,7 +184,7 @@ test("the queue's figures count the claims and add up what's paid", () => {
     { ...base, claim_id: "CLM-4", status: "decided", decision: "approve", payout: 50.5 },
     { ...base, claim_id: "CLM-5", status: "decided", decision: "decline", payout: 0 },
   ];
-  expect(figuresOf(claims).map((f) => f.value)).toEqual(["2", "1", "2", "$50.50"]);
+  expect(figuresOf(claims).map((f) => f.value)).toEqual(["2", "1", "2", "A$50.50"]);
 });
 
 test("a status chip is a word with a tone that matches its meaning", () => {

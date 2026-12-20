@@ -10,6 +10,9 @@ from typing import Annotated, Any, Literal, Self, cast
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Claude and AWS charge in US dollars; every cost the apps show or cap is in Australian dollars, at
+# this planning rate (decision 92). The api and the Copilot keep the same one; a test compares them.
+AUD_PER_USD = 1.5
 # claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:<account>:application-inference-profile/<id>
 PROFILE_PAIR = re.compile(
     r"claude-[a-z0-9-]+=arn:aws:bedrock:ap-southeast-2:\d{12}:application-inference-profile/[a-z0-9]+"

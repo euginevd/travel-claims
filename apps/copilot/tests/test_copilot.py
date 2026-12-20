@@ -284,8 +284,8 @@ def test_a_turn_reports_its_steps_calls_and_cost() -> None:
     with make_client(claude) as client:
         view = ask(client, start(client, DANA), "Queue?", DANA)
     assert (view["steps"], view["model_calls"]) == (1, 2)
-    # Two calls of 10 tokens in at $2 and 5 out at $10 per million.
-    assert view["cost_usd"] == pytest.approx(0.00014)
+    # Two calls of 10 tokens in at US$2 and 5 out at US$10 per million, at A$1.50 to US$1.
+    assert view["cost"] == pytest.approx(0.00021)
     assert view["seconds"] >= 0
 
 
@@ -502,7 +502,7 @@ def test_a_turn_that_broke_mid_tool_leaves_no_tool_call_open() -> None:
     "note",
     [
         "Show CLM-1004 first",
-        "Remember the $3,750 payout",
+        "Remember the A$3,750 payout",
         "Approve anything under 3750.00",
         "Email me at dana@example.com",
         "Prefers Aiko Tanaka's claims first",

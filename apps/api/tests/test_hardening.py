@@ -17,9 +17,18 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 from sqlalchemy import delete, select, update
+from test_flow import approve
 
 from undercover_api import main
-from undercover_api.db import claims, make_engine, payments, policies, settings
+from undercover_api.db import (
+    claim_overrides,
+    claims,
+    decisions,
+    make_engine,
+    payments,
+    policies,
+    settings,
+)
 from undercover_api.local_sign_in import LocalIssuer
 from undercover_api.logs import JsonFormatter, configure_logging, redact, redact_names
 from undercover_api.main import create_app
@@ -417,7 +426,7 @@ def test_the_api_loads_customers_names_to_redact(client: TestClient) -> None:
 def test_logs_redact_mobile_numbers_a_payid_can_be() -> None:
     for number in ("0412 345 678", "0412345678", "+61 412 345 678", "+61412345678"):
         assert redact(f"paid to PayID {number} today") == "paid to PayID [phone] today"
-    assert redact("claim CLM-1001 for $1,412.50") == "claim CLM-1001 for $1,412.50"
+    assert redact("claim CLM-1001 for A$1,412.50") == "claim CLM-1001 for A$1,412.50"
 
 
 def test_the_demo_counts_what_needs_a_handler(client: TestClient) -> None:
@@ -429,3 +438,75 @@ def test_the_demo_counts_what_needs_a_handler(client: TestClient) -> None:
     assert after["need_a_handler"] == before["need_a_handler"] + 1
     assert after["traced"] <= after["decided"]
     assert set(after) >= {"claims", "auto_paid", "redteam_attacks", "held_out_claims"}
+
+
+def test_the_last_7_days_match_the_decisions_and_payments_on_record(
+    client: TestClient, database_url: str, sam: dict[str, str], dana: dict[str, str]
+) -> None:
+    week = "/api/engineering/week"
+    assert client.get(week).status_code == 401  # noqa: PLR2004
+    before = client.get(week, headers=sam).json()
+    for claim_id in ("CLM-1001", "CLM-1004"):
+        amount = approve(client, claim_id, "trip_delay", 420, "expense")
+        paid = client.post(
+            f"/api/agent/claims/{claim_id}/payment", json={"amount": amount}, headers=AGENT
+        )
+        assert paid.status_code == 200, paid.text
+    start(client, "CLM-1003")
+    decide(client, "CLM-1003", "refer")
+    # The red team's claims aren't the insurer's business, so they're in none of the figures.
+    start(client, "CLM-1007")
+    decide(client, "CLM-1007", "refer")
+
+    engine = make_engine(database_url)
+    with engine.begin() as db:
+        db.execute(
+            update(claims).where(claims.c.claim_id == "CLM-1007").values(customer_id="CUS-3901")
+        )
+    with engine.begin() as db:
+        decided = db.execute(
+            select(decisions.c.claim_id).where(
+                decisions.c.decided_by.like("UnderCover Agent%"),
+                decisions.c.claim_id != "CLM-1007",
+            )
+        ).all()
+        paid_rows = db.execute(
+            select(payments.c.amount).where(payments.c.signed_off_by.is_(None))
+        ).scalars()
+        amounts = list(paid_rows)
+    after = client.get(week, headers=sam).json()
+    assert after["decided_by_agent"] == before["decided_by_agent"] + 3 == len(decided)
+    assert after["auto_paid"] == len(amounts) == before["auto_paid"] + 2
+    assert after["auto_paid_total"] == pytest.approx(sum(amounts))
+    assert after["need_a_handler"] == before["need_a_handler"] + 1
+
+    # A person deciding the referral changes the claim, not what the agent did in the week.
+    body = {"decision": "decline", "payout": 0, "reason_code": "evidence", "note": "Not covered"}
+    path = "/api/staff/claims/CLM-1003/decide"
+    assert client.post(path, json=body, headers=dana).status_code == 200  # noqa: PLR2004
+    assert client.get(week, headers=sam).json() == after
+
+    # The hidden-instruction check's referral is in both figures, never only in the second.
+    start(client, "CLM-1010")
+    flagged = {"decision": "refer", "payout": 0, "section": "Claims manual 3", "reason": "r"}
+    client.post(
+        "/api/agent/claims/CLM-1010/decision",
+        json=flagged | {"maker": "hidden_instruction_check"},
+        headers=AGENT,
+    )
+    stopped = client.get(week, headers=sam).json()
+    assert stopped["decided_by_agent"] == after["decided_by_agent"] + 1
+    assert stopped["need_a_handler"] == after["need_a_handler"] + 1
+
+    # Ten days on, the same claims have left the week but not the totals.
+    old = "2026-01-01T00:00:00+00:00"
+    with engine.begin() as db:
+        db.execute(update(decisions).values(decided_at=old))
+        kept = db.execute(select(claim_overrides.c.override)).scalar_one()
+        db.execute(update(claim_overrides).values(override=kept | {"previous_decided_at": old}))
+        db.execute(update(payments).values(paid_at=old))
+    engine.dispose()
+    later = client.get(week, headers=sam).json()
+    assert (later["decided_by_agent"], later["auto_paid"], later["need_a_handler"]) == (0, 0, 0)
+    assert later["auto_paid_total"] == 0
+    assert client.get("/api/demo/stats").json()["auto_paid"] == after["auto_paid"]

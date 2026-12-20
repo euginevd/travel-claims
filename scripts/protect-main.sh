@@ -4,7 +4,9 @@
 # Usage: bash scripts/protect-main.sh [production]
 # production: a PR needs a second reviewer, so GitHub, not a rule, stops the agent merging alone: one approval
 # that isn't the author's, given after the last push, with every review thread resolved. Without it, the
-# prototype settings: no review needed (AGENTS.md rule 12).
+# prototype settings: no review needed (AGENTS.md rule 12). It also makes the prod environment wait for
+# a reviewer who didn't start the deploy: REVIEWER=<their GitHub login> bash scripts/protect-main.sh production
+# The reviewer needs write access first. With nobody else on the repo, nothing could merge again.
 set -uo pipefail
 
 case "${1:-prototype}" in
@@ -14,6 +16,19 @@ case "${1:-prototype}" in
 esac
 
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner) || exit 1
+reviewer=
+if [ "$reviewed" = true ]; then
+  # Checked before anything changes: without a second person, production mode locks everyone out.
+  owner=$(gh api user --jq .login)
+  if [ -z "${REVIEWER:-}" ] || [ "${REVIEWER,,}" = "${owner,,}" ]; then
+    echo "Production mode needs a second person: REVIEWER=<their GitHub login>, not your own."; exit 1
+  fi
+  case "$(gh api "repos/$repo/collaborators/$REVIEWER/permission" --jq .permission 2>/dev/null)" in
+    admin | write) reviewer=$(gh api "users/$REVIEWER" --jq .id) ;;
+    *) echo "$REVIEWER can't review here yet: give them write access to $repo first."; exit 1 ;;
+  esac
+  if [ -z "$reviewer" ]; then echo "Couldn't read $REVIEWER's account."; exit 1; fi
+fi
 public=$(gh repo view --json visibility --jq '.visibility == "PUBLIC"')
 
 # Runs one gh api call quietly; a failure shows its error and is counted.
@@ -43,6 +58,16 @@ JSON
   api -X PUT "repos/$repo/actions/permissions/fork-pr-contributor-approval" -f approval_policy=all_external_contributors
   # No API for these, so the script can only remind you.
   echo "By hand, in Settings > Advanced Security: turn on everything; the AI scans and Agentic autofix use AI credits."
+fi
+
+# A prod deploy waits for the reviewer, who can't be the person who started it, and runs from main only.
+if [ -n "$reviewer" ]; then
+  api -X PUT "repos/$repo/environments/prod" --input - <<JSON
+{"reviewers": [{"type": "User", "id": $reviewer}], "prevent_self_review": true,
+ "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+  policies="repos/$repo/environments/prod/deployment-branch-policies"
+  gh api "$policies" --jq '.branch_policies[].name' | grep -qx main || api -X POST "$policies" -f name=main -f type=branch
 fi
 
 # Updates the ruleset in place when it exists, so a change here reaches repos made earlier.

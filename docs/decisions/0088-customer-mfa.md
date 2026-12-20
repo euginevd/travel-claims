@@ -17,8 +17,8 @@ A stolen password alone then opens nothing, and an app's codes can't be intercep
 
 ## Consequences
 
-Every customer sets up an authenticator when they sign up. The shared test customer can't sign in to a pool that requires it.
+Every customer sets up an authenticator at their first sign-in, with a setup key the portal shows. The shared test customer and the red team's attacker can't sign in to a pool that requires it, so on AWS the portal's demo button stops working, and so does the whole red team, which signs its attacker in before any attack. Locally nothing changes, as the local sign-in has no MFA.
 
 ## Status
 
-Accepted. Not built yet: [#174](https://github.com/euginevd/travel-claims/issues/174)
+Accepted. Built as code; nothing is deployed

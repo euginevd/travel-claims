@@ -15,9 +15,25 @@ variable "region" {
   default     = "ap-southeast-2"
 }
 
-# Staff sign-in through the company's Okta, off until the pipeline names its SAML metadata (decision 44).
+# Who signs staff in (decision 81). entra is reference code, never switched on here.
+variable "staff_sign_in" {
+  description = "cognito: handlers and engineers sign in with their own pool's accounts; entra: with the company's Microsoft Entra ID"
+  type        = string
+  default     = "cognito"
+
+  validation {
+    condition     = contains(["cognito", "entra"], var.staff_sign_in)
+    error_message = "staff_sign_in is cognito or entra."
+  }
+
+  validation {
+    condition     = var.staff_sign_in != "entra" || alltrue([for v in [var.staff_saml_metadata_url, var.staff_sign_in_urls, var.staff_sso_group_ids] : v != ""])
+    error_message = "entra needs staff_saml_metadata_url, staff_sign_in_urls and staff_sso_group_ids."
+  }
+}
+
 variable "staff_saml_metadata_url" {
-  description = "The Okta SAML app's metadata URL for the staff and engineering pools; off when empty"
+  description = "The Entra ID enterprise application's federation metadata URL; read only with staff_sign_in = entra"
   type        = string
   default     = ""
 }
@@ -29,7 +45,7 @@ variable "staff_sign_in_urls" {
 }
 
 variable "staff_sso_group_ids" {
-  description = "Comma-separated id=group pairs naming the identity provider's group IDs as the apps' groups (handlers, engineers); empty when it sends names, as Okta does"
+  description = "Comma-separated id=group pairs naming Entra ID's group object IDs as the apps' groups (handlers, engineers): it sends IDs, not names"
   type        = string
   default     = ""
 }

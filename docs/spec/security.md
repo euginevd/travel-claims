@@ -11,7 +11,7 @@ AI threats, an identity per agent, prompt injection, payments and guardrails, on
 | Another customer's data | The agent or Wattle reads a claim on another policy | LLM02, ASI03 | Tools take the claim and customer from context, not the model; Cedar rules at Gateway |
 | A customer token reaches staff routes | A forged or reused token opens the queue | API1, API5 | Separate issuers and audiences; checked before any role |
 | The Copilot acts without the handler | Talked into a sign-off or send-back | ASI02, ASI03 | Handler's own token; every action waits on a confirm card |
-| Limit raised to let the agent pay more | One senior lifts the limit quietly | LLM03, ASI03 | Range fixed in code; on the record; a handler proposes and a senior approves ([#173](https://github.com/euginevd/travel-claims/issues/173)) |
+| Limit raised to let the agent pay more | One senior lifts the limit quietly | LLM03, ASI03 | Range fixed in code; on the record; a handler proposes and a senior approves |
 | Poisoned memory | A customer's words steer a later decision | ASI06 | Memory holds facts and decisions only, one namespace per customer |
 | A bad improvement | The improver proposes a weaker instruction | ASI10 | An engineer approves; kept only if the exam and red team hold |
 | Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; guardrail on letters |
@@ -30,7 +30,7 @@ Security follows the four phases of the Australian Signals Directorate (ASD) gui
 | Asset register | Know every agent, model, tool and data source | The nine agents, their tools and models listed in the AI console with versions |
 | Controlled context | Limit what goes into the model | Each step sees only its own claim; receipts read clean before any model |
 | Oversight | People oversee and can stop the system | Agent switch, payout pause, seniors sign off over the limit |
-| Identity | A distinct, least-privilege identity per agent | Workload identity per app; customers on Cognito with MFA ([#174](https://github.com/euginevd/travel-claims/issues/174)); staff on Entra ID with Conditional Access ([#176](https://github.com/euginevd/travel-claims/issues/176)) |
+| Identity | A distinct, least-privilege identity per agent | Workload identity per app; customers on Cognito with MFA; staff on Entra ID with Conditional Access (reference code) |
 | Managed providers | Govern the AI provider | Bedrock in Australia under the insurer's AWS agreement |
 | Defence in depth | One failure isn't enough | Instruction check, guardrails, Cedar rules, payout code, guardian, handler |
 
@@ -91,7 +91,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | --- | --- | --- | --- |
 | LLM01 | Prompt injection | Same | On AWS a Bedrock guardrail on the customer's text, then the hidden-instruction check on a separate model, before the agent reads a claim or receipt |
 | LLM02 | Sensitive information disclosure | Same | Tools take the claim and customer from the session, never the model; an output guard removes personal data; logs redact it |
-| LLM03 | Excessive agency | LLM06 | The agent decides; code pays. An approval limit only a senior handler changes, one payment per claim, the guardian, the payouts switch and the Copilot's confirm cards |
+| LLM03 | Excessive agency | LLM06 | The agent decides; code pays. An approval limit that takes two people to change, one payment per claim, the guardian, the payouts switch and the Copilot's confirm cards |
 | LLM04 | Supply chain | LLM03 | Packages pinned a week old, images by digest, Dependabot with a cooldown, an SBOM and scans on every PR |
 | LLM05 | Data and model poisoning | LLM04 | Memory keeps decisions, section numbers and check counts only, one namespace per customer, never the customer's words or the model's |
 | LLM06 | Unbounded consumption | LLM10 | At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a daily budget that switches the agent off, spending limits on exams and improvement |
@@ -150,7 +150,7 @@ The profile decides what happens to them ([AGENTS.md](../../AGENTS.md) rules 11 
 
 | # | Risk | Why | Production fix |
 |:-:|------|-----|----------------|
-| 1 | The agent shares the developer's GitHub identity | It could approve its own deploy or change the ruleset; only `AGENTS.md` rules 25 and 26 ask it not to. | A `main` ruleset needing another person's approval, and *Prevent self-review* on the apply environments (sdlc-template's `protect-main.sh production`). |
+| 1 | The agent shares the developer's GitHub identity | It could approve its own deploy or change the ruleset; only `AGENTS.md` rules 25 and 26 ask it not to. | A `main` ruleset needing another person's approval, and *Prevent self-review* on the apply environments (`REVIEWER=<login> bash scripts/protect-main.sh production`, which also makes prod deploys wait for that person). It needs a second person with write access, so it's written and not applied. |
 | 2 | Pinned scanner and CI images go stale | Images pinned by digest in `docker run` and `container:` lines aren't updated by Dependabot. | Renovate with the same 7-day wait; until then, update by hand when changing a workflow. |
 | 3 | The deploy role is broad in places | AgentCore, Cognito and CloudFront actions are limited to the region or account, not the project. | A dedicated AWS account per project and environment. |
 | 4 | A failing Terraform plan can merge | The `aws` workflow runs only on some paths, so `plan` can't be required; `terraform validate` is. | A small always-run job that fails when a plan failed, as a required check. |

@@ -63,8 +63,8 @@ LLM_2026 = (
     Risk(
         "LLM03",
         "Excessive agency",
-        "The agent decides; code pays. An approval limit only a senior handler changes, one "
-        "payment per claim, the guardian, the payouts switch and the Copilot's confirm cards",
+        "The agent decides; code pays. An approval limit that takes two people to change, "
+        "one payment per claim, the guardian, the payouts switch and the Copilot's confirm cards",
         was="LLM06",
         guardrail="refusal",
     ),

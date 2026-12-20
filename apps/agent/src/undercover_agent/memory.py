@@ -120,7 +120,7 @@ def memory_of(claim: Json) -> str:
     decision: Json = claim.get("decision") or {}
     outcome = str(decision.get("decision", "undecided"))
     payout = float(decision.get("payout") or 0)
-    amount = f" ${payout:,.2f}" if outcome == "approve" else ""
+    amount = f" A${payout:,.2f}" if outcome == "approve" else ""
     results = [str(c.get("result", "")) for c in cast(list[Json], decision.get("checklist") or [])]
     counts = [f"{results.count(r)} {r}" for r in ("pass", "warn", "fail") if r in results]
     sections = SECTION.findall(str(decision.get("section", "")))

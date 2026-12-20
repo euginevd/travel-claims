@@ -75,7 +75,7 @@ def esc_prop(text):
 
 
 def money(value, currency, sign=False):
-    symbol = {"USD": "$", "AUD": "A$"}.get(currency)
+    symbol = {"USD": "US$", "AUD": "A$"}.get(currency)
     text = f"{abs(value):,.2f}" if abs(value) < SMALL else f"{abs(value):,.0f}"
     text = f"{symbol}{text}" if symbol else f"{text} {currency}"
     return ("+" if value > 0 else "-" if value < 0 else "") + text if sign else text
@@ -109,7 +109,7 @@ def parse(unit, report, plan, out):
         pathlib.Path(out).write_text(json.dumps({"unit": unit, "error": True}), encoding="utf-8")
         return
     after = {c["address"]: (c.get("change") or {}).get("after") for c in changes}
-    currency = data.get("currency") or "USD"
+    currency = data.get("currency") or "AUD"
     drivers = []
     for p in data.get("projects") or []:
         past, now = costs(p.get("pastBreakdown")), costs(p.get("breakdown"))

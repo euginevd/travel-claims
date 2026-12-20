@@ -48,7 +48,7 @@ export function frameAt(tick: number): Frame {
   return {
     done,
     straightThrough: done ? `${String(Math.round((decided / done) * 100))}%` : "–",
-    cost: done ? (done === CLAIMS || done % 3 === 0 ? "$0.04" : "$0.03") : "–",
+    cost: done ? (done === CLAIMS || done % 3 === 0 ? "A$0.04" : "A$0.03") : "–",
     chips,
     say:
       tick >= HELD_AT

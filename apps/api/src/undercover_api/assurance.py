@@ -38,7 +38,7 @@ from undercover_api.db import (
 )
 from undercover_api.evaluations import EVALUATION, current_version
 from undercover_api.kill_switch import payout_switch
-from undercover_api.live import live
+from undercover_api.live import live, week
 from undercover_api.models import PayoutSwitch, Strict
 from undercover_api.pii import scrub
 from undercover_api.posture import (
@@ -408,7 +408,7 @@ def alerts_of(db: Connection, anchor: Anchor | None = None) -> list[Alert]:
         found.append(
             Alert(
                 severity="medium",
-                text=f"{round(budget.share * 100)}% of today's ${budget.limit:,.2f} budget spent",
+                text=f"{round(budget.share * 100)}% of today's A${budget.limit:,.2f} budget spent",
                 link="budgets",
             )
         )
@@ -518,6 +518,8 @@ KEY_LABELS = {
     "demo_reset": "Demo reset",
     "run_stopped": "Run stopped",
     "approval_limit": "Approval limit",
+    "approval_limit_proposed": "Approval limit proposed",
+    "approval_limit_declined": "Approval limit declined",
     "round_spend_limit": "Improvement budget",
     "accuracy_objective": "Accuracy target",
     "straight_through_objective": "Decided-alone target",
@@ -566,7 +568,18 @@ def _switch_words(key: str, value: object) -> str:
     return _said(value)
 
 
+MONEY_KEYS = {
+    "approval_limit",
+    "approval_limit_proposed",
+    "approval_limit_declined",
+    "round_spend_limit",
+    "agent_daily_budget",
+}
+
+
 def _words(kind: AuditKind, key: str, value: object) -> str:
+    if key in MONEY_KEYS and isinstance(value, int | float):
+        return f"A${value:,.2f}"
     return _said(value) if kind == "setting" else _switch_words(key, value)
 
 
@@ -600,7 +613,7 @@ def audit(db: Connection, limit: int = 100) -> list[AuditEntry]:
     ).mappings():
         o: dict[str, Any] = row["override"]
         was = o.get("previous_decision")
-        now = row["decision"] + (f" ${row['payout']:,.2f}" if row["decision"] == "approve" else "")
+        now = row["decision"] + (f" A${row['payout']:,.2f}" if row["decision"] == "approve" else "")
         found.append(
             AuditEntry(
                 ref=f"override:{row['claim_id']}" + (f":{row['nth']}" if row["nth"] else ""),
@@ -666,6 +679,30 @@ def chain_status(db: Connection, anchor: Anchor | None = None) -> ChainStatus:
 def anchor_of(http: Request) -> Anchor | None:
     found: Anchor | None = getattr(http.app.state, "audit_anchor", None)
     return found
+
+
+WEEK_DAYS = 7
+
+
+class WeekFigures(BaseModel):
+    decided_by_agent: int = Field(
+        description="Claims the agent finished with, its referrals included"
+    )
+    auto_paid: int
+    auto_paid_total: float = Field(description="Australian dollars paid with no sign-off")
+    need_a_handler: int = Field(description="Of those, left for a person to decide or sign off")
+
+
+@assurance_router.get("/week", operation_id="get_week")
+def get_week(_: SignedInEngineer, db: Database) -> WeekFigures:
+    """What the agent did in the last 7 days, counted from the records."""
+    handled, referred, paid, total = week(db, WEEK_DAYS)
+    return WeekFigures(
+        decided_by_agent=handled,
+        auto_paid=paid,
+        auto_paid_total=total,
+        need_a_handler=referred,
+    )
 
 
 @assurance_router.get("/audit", operation_id="get_audit_log")
@@ -1068,7 +1105,7 @@ def get_agents(
             model="claude-sonnet-5-5",
             who="handler",
             calls=copilot[1],
-            detail=f"{copilot[0]} turns, ${copilot[2]:,.2f}; acts only after a confirm card",
+            detail=f"{copilot[0]} turns, A${copilot[2]:,.2f}; acts only after a confirm card",
         ),
         AgentNode(
             key="judge",

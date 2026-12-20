@@ -170,7 +170,7 @@ export function SignInMap() {
           </span>
           {phase === "paid" ? (
             <span>
-              <b>Paid $425</b> <span className="map-tag-meta">in 5 sec</span>
+              <b>Paid A$425</b> <span className="map-tag-meta">in 5 sec</span>
             </span>
           ) : (
             <span>

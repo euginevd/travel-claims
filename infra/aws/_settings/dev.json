@@ -7,8 +7,10 @@
   "cloudfront_waf": "off",
   "domain_name": "",
   "alert_email": "",
+  "staff_sign_in": "cognito",
   "staff_saml_metadata_url": "",
   "staff_sign_in_urls": "",
+  "staff_sso_group_ids": "",
   "evaluation_sampling": 0,
   "code_execution": false,
   "test_sign_in": true

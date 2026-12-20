@@ -92,7 +92,7 @@ export function RecentTraces({ api }: { api: Api }) {
                 <td>{STATUS[row.status] ?? row.status.replace(/_/g, " ")}</td>
                 <td className="num">{row.model_calls}</td>
                 <td className="num">{row.tokens.toLocaleString("en-AU")}</td>
-                <td className="num">${row.cost.toFixed(4)}</td>
+                <td className="num">A${row.cost.toFixed(4)}</td>
                 <td className="num">{row.seconds.toFixed(1)} s</td>
                 <td className="nowrap small">{when(row.started_at)}</td>
               </tr>

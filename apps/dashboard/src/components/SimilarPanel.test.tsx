@@ -16,7 +16,7 @@ test("lists the api's similar claims as a guide, each linking to its claim", asy
     "href",
     "#/claims/CLM-1001",
   );
-  expect(screen.getByText("Approved $150.00")).toBeInTheDocument();
+  expect(screen.getByText("Approved A$150.00")).toBeInTheDocument();
   expect(screen.getByText("Overridden by a person")).toBeInTheDocument();
 });
 

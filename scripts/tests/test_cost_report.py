@@ -14,7 +14,7 @@ def write(path: pathlib.Path, data: object) -> str:
 
 def infracost(past: float, now: float) -> dict[str, object]:
     return {
-        "currency": "USD",
+        "currency": "AUD",
         "pastTotalMonthlyCost": str(past),
         "totalMonthlyCost": str(now),
         "projects": [
@@ -64,10 +64,10 @@ def test_hints_skip_configs_that_already_save(cost: ModuleType) -> None:
 @pytest.mark.parametrize(
     ("value", "currency", "sign", "expected"),
     [
-        (3.5, "USD", False, "$3.50"),
+        (3.5, "AUD", False, "A$3.50"),
         (1234.4, "AUD", True, "+A$1,234"),
         (-2, "EUR", True, "-2.00 EUR"),
-        (0, "USD", True, "$0.00"),
+        (0, "USD", True, "US$0.00"),
     ],
 )
 def test_money(cost: ModuleType, value: float, currency: str, sign: bool, expected: str) -> None:
@@ -79,7 +79,7 @@ def summary(after: float, before: float = 0, delta: float | None = None) -> dict
     return {
         "unit": "api",
         "error": False,
-        "currency": "USD",
+        "currency": "AUD",
         "before": before,
         "after": after,
         "drivers": [{"address": "aws_nat_gateway.main", "delta": d, "hint": "share it"}],
@@ -92,8 +92,8 @@ def test_comment_warns_above_limit(
     write(tmp_path / "cost-api.json", summary(120))
     cost.comment(str(tmp_path), "abcdef1234", "100")
     text = capsys.readouterr().out
-    assert "⚠️ $120/month, above the $100 limit" in text
-    assert "🔴 +$120 `aws_nat_gateway.main`. Consider: share it" in text
+    assert "⚠️ A$120/month, above the A$100 limit" in text
+    assert "🔴 +A$120 `aws_nat_gateway.main`. Consider: share it" in text
 
 
 def test_comment_no_change(
@@ -101,7 +101,7 @@ def test_comment_no_change(
 ) -> None:
     write(tmp_path / "cost-api.json", summary(5, before=5, delta=0))
     cost.comment(str(tmp_path), "abcdef1234")
-    assert "✅ no cost change, $5.00/month" in capsys.readouterr().out
+    assert "✅ no cost change, A$5.00/month" in capsys.readouterr().out
 
 
 def test_comment_silent_without_summaries(

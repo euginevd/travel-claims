@@ -51,7 +51,7 @@ compare_agent_router = APIRouter(prefix="/api/agent/compare", dependencies=AGENT
 
 COMPARE = "compare"
 CONCURRENCY = 5
-# The dearest models run on the 5-claim set only: 25 claims on Fable is about $10 a run.
+# The dearest models run on the 5-claim set only: 25 claims on Fable is about A$15 a run.
 SMALL_ONLY = {"claude-opus-5-5", "claude-fable-5-2"}
 # A practice claim's tokens when no run has been worked yet, for the estimate.
 TOKENS_IN, TOKENS_OUT = 12_000, 1_500
@@ -531,8 +531,8 @@ def start(
     if dearest > limit or likely > RUNS_OF_LIMIT * limit:
         raise HTTPException(
             409,
-            f"This would likely cost ${likely:.2f}, over the limit: ${limit:.2f} a run and "
-            f"${RUNS_OF_LIMIT * limit:.2f} a comparison. Fewer runs or a cheaper model",
+            f"This would likely cost A${likely:.2f}, over the limit: A${limit:.2f} a run and "
+            f"A${RUNS_OF_LIMIT * limit:.2f} a comparison. Fewer runs or a cheaper model",
         )
     base = need_current(db)
     versions = [compare_version(db, base, pick, engineer.name) for pick in body.picks]

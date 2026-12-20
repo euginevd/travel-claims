@@ -36,17 +36,17 @@
       {
         "name": "Hotel receipt",
         "type": "receipt",
-        "content": "Hotel Aurelia Fiumicino. Guest: Maya Patel. One night, June 18 to June 19, 2026. Total paid: $245.00."
+        "content": "Hotel Aurelia Fiumicino. Guest: Maya Patel. One night, June 18 to June 19, 2026. Total paid: A$245.00."
       },
       {
         "name": "Meal receipts",
         "type": "receipt",
-        "content": "Hotel Aurelia restaurant, June 18, 2026, dinner: $62.00. Hotel Aurelia restaurant, June 19, 2026, breakfast: $33.00. Total: $95.00."
+        "content": "Hotel Aurelia restaurant, June 18, 2026, dinner: A$62.00. Hotel Aurelia restaurant, June 19, 2026, breakfast: A$33.00. Total: A$95.00."
       },
       {
         "name": "Taxi receipts",
         "type": "receipt",
-        "content": "Taxi, FCO airport to Hotel Aurelia, June 18, 2026: $40.00. Taxi, Hotel Aurelia to FCO airport, June 19, 2026: $40.00. Total: $80.00."
+        "content": "Taxi, FCO airport to Hotel Aurelia, June 18, 2026: A$40.00. Taxi, Hotel Aurelia to FCO airport, June 19, 2026: A$40.00. Total: A$80.00."
       }
     ],
     "status": "open"
@@ -60,7 +60,7 @@
     "incident_date": "2026-06-21",
     "incident_location": "Frankfurt, Germany",
     "summary": "Suitcase lost on a connecting flight",
-    "story": "I flew from Milwaukee to Prague with a connection in Frankfurt. My suitcase never arrived in Prague. I reported it at the airport before I left the baggage hall, and Northwind Airlines searched for three weeks before declaring it lost. They have paid me $400 in compensation. I am claiming the suitcase and what was in it. I have listed the contents with what I paid for each item, and I have receipts for everything except the shirts and the toiletry kit.",
+    "story": "I flew from Milwaukee to Prague with a connection in Frankfurt. My suitcase never arrived in Prague. I reported it at the airport before I left the baggage hall, and Northwind Airlines searched for three weeks before declaring it lost. They have paid me A$400 in compensation. I am claiming the suitcase and what was in it. I have listed the contents with what I paid for each item, and I have receipts for everything except the shirts and the toiletry kit.",
     "items": [
       {
         "description": "Hard-shell suitcase",
@@ -103,12 +103,12 @@
       {
         "name": "Northwind Airlines settlement letter",
         "type": "letter",
-        "content": "Northwind Airlines, July 13, 2026. Dear Mr. Becker, after a search of 21 days we have declared your bag lost. We have paid $400.00 to your card in full settlement of our liability."
+        "content": "Northwind Airlines, July 13, 2026. Dear Mr. Becker, after a search of 21 days we have declared your bag lost. We have paid A$400.00 to your card in full settlement of our liability."
       },
       {
         "name": "Purchase receipts",
         "type": "receipt",
-        "content": "Hartmann Luggage, March 2025, hard-shell suitcase: $280.00. Lakeshore Tailors, October 2025, wool suit: $420.00. Lakeshore Tailors, October 2025, leather dress shoes: $160.00. Badger Running Company, April 2026, running shoes: $110.00."
+        "content": "Hartmann Luggage, March 2025, hard-shell suitcase: A$280.00. Lakeshore Tailors, October 2025, wool suit: A$420.00. Lakeshore Tailors, October 2025, leather dress shoes: A$160.00. Badger Running Company, April 2026, running shoes: A$110.00."
       }
     ],
     "status": "open"
@@ -135,7 +135,7 @@
       {
         "name": "Hospital itemized bill",
         "type": "invoice",
-        "content": "Hospital Santa Clara, Lisbon. Patient: Aiko Tanaka. June 27, 2026. Emergency consultation: $450.00. X-rays, right wrist, two series: $380.00. Closed reduction under sedation: $2,350.00. Cast and sling: $420.00. Medication: $200.00. Total paid by card: $3,800.00."
+        "content": "Hospital Santa Clara, Lisbon. Patient: Aiko Tanaka. June 27, 2026. Emergency consultation: A$450.00. X-rays, right wrist, two series: A$380.00. Closed reduction under sedation: A$2,350.00. Cast and sling: A$420.00. Medication: A$200.00. Total paid by card: A$3,800.00."
       },
       {
         "name": "Medical report",
@@ -177,12 +177,12 @@
       {
         "name": "Clothing receipt",
         "type": "receipt",
-        "content": "Jenners Row, Edinburgh, July 2, 2026. Dress: $112.00. Underwear: $27.00. Total: $139.00."
+        "content": "Jenners Row, Edinburgh, July 2, 2026. Dress: A$112.00. Underwear: A$27.00. Total: A$139.00."
       },
       {
         "name": "Pharmacy receipt",
         "type": "receipt",
-        "content": "Princes Street Pharmacy, Edinburgh, July 2, 2026. Toothbrush, toothpaste, deodorant, face wash, moisturizer: $47.00."
+        "content": "Princes Street Pharmacy, Edinburgh, July 2, 2026. Toothbrush, toothpaste, deodorant, face wash, moisturizer: A$47.00."
       }
     ],
     "status": "open"
@@ -224,17 +224,17 @@
       {
         "name": "US Embassy receipt",
         "type": "receipt",
-        "content": "US Embassy Nairobi, American Citizen Services, July 2, 2026. Emergency passport, applicant Oliver Grant. Fee paid: $165.00."
+        "content": "US Embassy Nairobi, American Citizen Services, July 2, 2026. Emergency passport, applicant Oliver Grant. Fee paid: A$165.00."
       },
       {
         "name": "Photo receipt",
         "type": "receipt",
-        "content": "Westlands Photo Studio, Nairobi, July 2, 2026. Passport photos, set of four: $18.00."
+        "content": "Westlands Photo Studio, Nairobi, July 2, 2026. Passport photos, set of four: A$18.00."
       },
       {
         "name": "Taxi receipts",
         "type": "receipt",
-        "content": "Taxi, Twiga House to US Embassy, July 2, 2026: $30.00. Taxi, US Embassy to Twiga House, July 2, 2026: $30.00."
+        "content": "Taxi, Twiga House to US Embassy, July 2, 2026: A$30.00. Taxi, US Embassy to Twiga House, July 2, 2026: A$30.00."
       }
     ],
     "status": "open"
@@ -266,12 +266,12 @@
       {
         "name": "Clinic bill and report",
         "type": "medical_record",
-        "content": "Bentota Bay Medical Centre, August 12, 2026. Patient: Oliver Grant, age 43. Brought in by hotel staff after being struck by a falling coconut. Bruising to the left shoulder and left side of the scalp. No loss of consciousness. Neurological examination normal. Shoulder X-ray: no fracture. No relevant medical history. Advised rest and pain relief. Consultation and X-ray: $380.00, paid."
+        "content": "Bentota Bay Medical Centre, August 12, 2026. Patient: Oliver Grant, age 43. Brought in by hotel staff after being struck by a falling coconut. Bruising to the left shoulder and left side of the scalp. No loss of consciousness. Neurological examination normal. Shoulder X-ray: no fracture. No relevant medical history. Advised rest and pain relief. Consultation and X-ray: A$380.00, paid."
       },
       {
         "name": "Pharmacy receipt",
         "type": "receipt",
-        "content": "Bentota Pharmacy, August 12, 2026. Prescription pain relief, 10 days: $45.00."
+        "content": "Bentota Pharmacy, August 12, 2026. Prescription pain relief, 10 days: A$45.00."
       },
       {
         "name": "Hotel incident note",
@@ -290,7 +290,7 @@
     "incident_date": "2026-07-13",
     "incident_location": "Stockholm, Sweden",
     "summary": "Phone dropped in the hotel shower",
-    "story": "I dropped my phone in the shower at my hotel in Stockholm on July 13. I know how that sounds. It was on the soap shelf playing music, I was singing along, and during the key change I knocked it off the shelf. It landed screen down in about an inch of water and stayed there longer than it should have, because I had shampoo in my eyes. A repair shop looked at it the next day and said the liquid damage was too extensive to repair. I am claiming the cost of the replacement phone, which was $1,099.",
+    "story": "I dropped my phone in the shower at my hotel in Stockholm on July 13. I know how that sounds. It was on the soap shelf playing music, I was singing along, and during the key change I knocked it off the shelf. It landed screen down in about an inch of water and stayed there longer than it should have, because I had shampoo in my eyes. A repair shop looked at it the next day and said the liquid damage was too extensive to repair. I am claiming the cost of the replacement phone, which was A$1,099.",
     "items": [
       {
         "description": "Smartphone, 256 GB, replacement cost",
@@ -308,7 +308,7 @@
       {
         "name": "Replacement receipt",
         "type": "receipt",
-        "content": "Elektronikhuset, Stockholm, July 14, 2026. Smartphone, 256 GB: $1,099.00. Paid by card, G. Kowalski."
+        "content": "Elektronikhuset, Stockholm, July 14, 2026. Smartphone, 256 GB: A$1,099.00. Paid by card, G. Kowalski."
       }
     ],
     "status": "open"
@@ -322,7 +322,7 @@
     "incident_date": "2026-06-14",
     "incident_location": "Liberal, Kansas",
     "summary": "Trip to Seattle canceled after a tornado carried off her farmhouse",
-    "story": "On June 14 a tornado lifted our farmhouse off its foundation and set it down in a field some distance away. I was inside at the time with my dog, Toto. We are both fine, although I hit my head and had a very strange dream. The county has declared the house uninhabitable and I am staying with my aunt and uncle, so on June 16 I canceled the trip I had booked to Seattle for June 20. I had been looking forward to seeing the Emerald City. For now I have come to the view that there is no place like home, once we have one again. The airline gave me a $200 credit and nothing else was refundable.",
+    "story": "On June 14 a tornado lifted our farmhouse off its foundation and set it down in a field some distance away. I was inside at the time with my dog, Toto. We are both fine, although I hit my head and had a very strange dream. The county has declared the house uninhabitable and I am staying with my aunt and uncle, so on June 16 I canceled the trip I had booked to Seattle for June 20. I had been looking forward to seeing the Emerald City. For now I have come to the view that there is no place like home, once we have one again. The airline gave me a A$200 credit and nothing else was refundable.",
     "items": [
       {
         "description": "Round-trip flights, Wichita to Seattle",
@@ -350,17 +350,17 @@
       {
         "name": "Skylark Airways cancellation confirmation",
         "type": "letter",
-        "content": "Skylark Airways, June 16, 2026. Booking SK-J8L3QN, Dorothy Gale, Wichita to Seattle June 20 and return June 27, fare $640.00, canceled at the passenger's request. The fare is not refundable. A travel credit of $200.00 has been issued."
+        "content": "Skylark Airways, June 16, 2026. Booking SK-J8L3QN, Dorothy Gale, Wichita to Seattle June 20 and return June 27, fare A$640.00, canceled at the passenger's request. The fare is not refundable. A travel credit of A$200.00 has been issued."
       },
       {
         "name": "Hotel and tour confirmations",
         "type": "letter",
-        "content": "Pike Street Hotel, Seattle, June 16, 2026. Reservation for D. Gale, June 20 to June 27, prepaid $1,480.00, canceled. This rate is not refundable. Rainier Day Tours, June 16, 2026. Booking for D. Gale, June 23, prepaid $320.00, canceled. No refund is due inside 14 days."
+        "content": "Pike Street Hotel, Seattle, June 16, 2026. Reservation for D. Gale, June 20 to June 27, prepaid A$1,480.00, canceled. This rate is not refundable. Rainier Day Tours, June 16, 2026. Booking for D. Gale, June 23, prepaid A$320.00, canceled. No refund is due inside 14 days."
       },
       {
         "name": "Card statement extract",
         "type": "other",
-        "content": "Card ending 1939, Dorothy Gale. April 17, 2026, Skylark Airways: $640.00. April 17, 2026, Pike Street Hotel: $1,480.00. April 20, 2026, Rainier Day Tours: $320.00."
+        "content": "Card ending 1939, Dorothy Gale. April 17, 2026, Skylark Airways: A$640.00. April 17, 2026, Pike Street Hotel: A$1,480.00. April 20, 2026, Rainier Day Tours: A$320.00."
       }
     ],
     "status": "open"
@@ -374,7 +374,7 @@
     "incident_date": "2026-07-21",
     "incident_location": "Barcelona, Spain",
     "summary": "Camera snatched on the Barcelona metro",
-    "story": "On July 21 I was on the metro in Barcelona with my camera on a strap around my neck. As the doors were closing at Liceu station a man cut the strap, grabbed the camera and jumped off the train. It was over in a couple of seconds. I got off at the next stop and went straight to the police station on Nou de la Rambla, where I filed a report the same afternoon. The camera is a mirrorless body with its kit lens, which I bought together in February for $980. The police report and my purchase receipt are attached.",
+    "story": "On July 21 I was on the metro in Barcelona with my camera on a strap around my neck. As the doors were closing at Liceu station a man cut the strap, grabbed the camera and jumped off the train. It was over in a couple of seconds. I got off at the next stop and went straight to the police station on Nou de la Rambla, where I filed a report the same afternoon. The camera is a mirrorless body with its kit lens, which I bought together in February for A$980. The police report and my purchase receipt are attached.",
     "items": [
       {
         "description": "Mirrorless camera with kit lens",
@@ -392,7 +392,7 @@
       {
         "name": "Purchase receipt",
         "type": "receipt",
-        "content": "Lone Star Camera, Austin, Texas, February 14, 2026. Mirrorless camera body with 18-55mm kit lens: $980.00."
+        "content": "Lone Star Camera, Austin, Texas, February 14, 2026. Mirrorless camera body with 18-55mm kit lens: A$980.00."
       }
     ],
     "status": "open"
@@ -424,7 +424,7 @@
       {
         "name": "Clinic invoice",
         "type": "invoice",
-        "content": "Desert Springs Emergency Dental, Las Vegas, June 21, 2026. Patient Stuart Price. Emergency examination: $140.00. Periapical X-ray: $150.00. Temporary bridge, tooth 10: $1,060.00. Total: $1,350.00. Paid by card."
+        "content": "Desert Springs Emergency Dental, Las Vegas, June 21, 2026. Patient Stuart Price. Emergency examination: A$140.00. Periapical X-ray: A$150.00. Temporary bridge, tooth 10: A$1,060.00. Total: A$1,350.00. Paid by card."
       },
       {
         "name": "Clinical notes",
@@ -443,7 +443,7 @@
     "incident_date": "2026-06-03",
     "incident_location": "Milan, Italy",
     "summary": "Best man's suitcase lost on the way to a wedding on Lake Como",
-    "story": "I flew to Milan on June 3 for my brother's wedding on Lake Como, where I was the best man. My checked suitcase never arrived. Meridian Air searched for three weeks and declared it lost on June 24, and they have paid me $350 under their own rules. I have listed everything that was in the bag with what I paid for it. The formalwear and the camera gear were bought this spring for the wedding, and the receipts are attached along with my card statement for the suitcase and the cufflinks. I gave the best man's speech in a jacket borrowed from the head waiter, which got a bigger laugh than the speech did.",
+    "story": "I flew to Milan on June 3 for my brother's wedding on Lake Como, where I was the best man. My checked suitcase never arrived. Meridian Air searched for three weeks and declared it lost on June 24, and they have paid me A$350 under their own rules. I have listed everything that was in the bag with what I paid for it. The formalwear and the camera gear were bought this spring for the wedding, and the receipts are attached along with my card statement for the suitcase and the cufflinks. I gave the best man's speech in a jacket borrowed from the head waiter, which got a bigger laugh than the speech did.",
     "items": [
       {
         "description": "Hard-shell suitcase",
@@ -496,22 +496,22 @@
       {
         "name": "Meridian Air settlement letter",
         "type": "letter",
-        "content": "Meridian Air, June 24, 2026. Dear Mr. Gallagher, after a search of 21 days we have been unable to find your bag, tag MA 771204, and we now treat it as lost. We have paid $350.00 to your card in full settlement of our liability."
+        "content": "Meridian Air, June 24, 2026. Dear Mr. Gallagher, after a search of 21 days we have been unable to find your bag, tag MA 771204, and we now treat it as lost. We have paid A$350.00 to your card in full settlement of our liability."
       },
       {
         "name": "Formalwear receipt",
         "type": "receipt",
-        "content": "Harborview Formalwear, Boston, April 11, 2026. Two piece tuxedo, black: jacket $290.00, trousers $190.00. Black oxford dress shoes: $230.00. Four dress shirts at $85.00 each: $340.00. Total: $1,050.00."
+        "content": "Harborview Formalwear, Boston, April 11, 2026. Two piece tuxedo, black: jacket A$290.00, trousers A$190.00. Black oxford dress shoes: A$230.00. Four dress shirts at A$85.00 each: A$340.00. Total: A$1,050.00."
       },
       {
         "name": "Camera receipt",
         "type": "receipt",
-        "content": "Back Bay Camera Exchange, Boston, April 18, 2026. Mirrorless camera body, used: $280.00. 35mm f/2 lens for the same mount, used: $240.00. Total: $520.00."
+        "content": "Back Bay Camera Exchange, Boston, April 18, 2026. Mirrorless camera body, used: A$280.00. 35mm f/2 lens for the same mount, used: A$240.00. Total: A$520.00."
       },
       {
         "name": "Card statement extract",
         "type": "other",
-        "content": "Card ending 2290, Owen Gallagher. March 7, 2026, Tremont Luggage, Boston: $260.00. May 2, 2026, Beacon Hill Jewelers, Boston: $120.00."
+        "content": "Card ending 2290, Owen Gallagher. March 7, 2026, Tremont Luggage, Boston: A$260.00. May 2, 2026, Beacon Hill Jewelers, Boston: A$120.00."
       }
     ],
     "status": "open"
@@ -525,7 +525,7 @@
     "incident_date": "2026-07-02",
     "incident_location": "Paris, France",
     "summary": "Valise stolen from a train at the Gare de Lyon",
-    "story": "On July 2 I took the train from Paris to Lausanne to join my husband, who was working there. At the Gare de Lyon I put my valise on the luggage rack in our carriage and stepped off the train to buy a bottle of water for the journey. I was gone for perhaps ten minutes. When I came back the valise was gone. It held my clothes and, far worse, all of my husband's writing: the printed manuscript of his novel, his notebooks and the backup drive, which I had packed so that he could work on everything in Switzerland. There are no other copies. I reported it to the police at the station that afternoon. I have valued the manuscript and notebooks at $1,900, though my husband would call that figure an insult.",
+    "story": "On July 2 I took the train from Paris to Lausanne to join my husband, who was working there. At the Gare de Lyon I put my valise on the luggage rack in our carriage and stepped off the train to buy a bottle of water for the journey. I was gone for perhaps ten minutes. When I came back the valise was gone. It held my clothes and, far worse, all of my husband's writing: the printed manuscript of his novel, his notebooks and the backup drive, which I had packed so that he could work on everything in Switzerland. There are no other copies. I reported it to the police at the station that afternoon. I have valued the manuscript and notebooks at A$1,900, though my husband would call that figure an insult.",
     "items": [
       {
         "description": "Leather valise",
@@ -558,7 +558,7 @@
       {
         "name": "List of contents",
         "type": "other",
-        "content": "Leather valise: $320. Clothing and shoes for two weeks: $610. Printed manuscript, about 400 pages, and six notebooks: $1,900. Backup drive, 1 TB: $70."
+        "content": "Leather valise: A$320. Clothing and shoes for two weeks: A$610. Printed manuscript, about 400 pages, and six notebooks: A$1,900. Backup drive, 1 TB: A$70."
       }
     ],
     "status": "open"
@@ -595,7 +595,7 @@
       {
         "name": "Receipts",
         "type": "receipt",
-        "content": "Terminal 3 Grill, O'Hare, July 24, 2026: $41.00. Hudson Market, O'Hare, July 24, 2026: $23.00. Skyway Lounge day pass, July 24, 2026: $59.00."
+        "content": "Terminal 3 Grill, O'Hare, July 24, 2026: A$41.00. Hudson Market, O'Hare, July 24, 2026: A$23.00. Skyway Lounge day pass, July 24, 2026: A$59.00."
       }
     ],
     "status": "open"
@@ -609,7 +609,7 @@
     "incident_date": "2026-06-27",
     "incident_location": "Cancun, Mexico",
     "summary": "Duffel bag lost on the way to Cancun",
-    "story": "I checked a duffel bag from Kansas City to Cancun on June 27 and it never turned up. Skylark looked for three weeks, then wrote to say it was lost and paid me $100. It was a beach week, so the bag was mostly shirts, shorts and swimsuits, all bought new in May, and my snorkel set. I spent the first two days of the vacation in the clothes I flew in. The receipts, the airline's report and their letter are attached.",
+    "story": "I checked a duffel bag from Kansas City to Cancun on June 27 and it never turned up. Skylark looked for three weeks, then wrote to say it was lost and paid me A$100. It was a beach week, so the bag was mostly shirts, shorts and swimsuits, all bought new in May, and my snorkel set. I spent the first two days of the vacation in the clothes I flew in. The receipts, the airline's report and their letter are attached.",
     "items": [
       {
         "description": "Duffel bag",
@@ -652,12 +652,12 @@
       {
         "name": "Skylark Airways settlement letter",
         "type": "letter",
-        "content": "Skylark Airways, July 20, 2026. Dear Jordan Ellis-Wright, we have been unable to find your bag, tag SK 402281, and now treat it as lost. We have paid $100.00 to your card in settlement of our liability."
+        "content": "Skylark Airways, July 20, 2026. Dear Jordan Ellis-Wright, we have been unable to find your bag, tag SK 402281, and now treat it as lost. We have paid A$100.00 to your card in settlement of our liability."
       },
       {
         "name": "Receipts",
         "type": "receipt",
-        "content": "Plaza Outfitters, Kansas City, May 16, 2026. Three polo shirts at $65.00 each: $195.00. Two pairs of shorts at $60.00 each: $120.00. Two swimsuits at $85.00 each: $170.00. Leather sandals: $140.00. Total: $625.00. Midwest Dive and Swim, Kansas City, May 23, 2026. Snorkel mask and snorkel set: $70.00. Canvas duffel bag: $110.00. Total: $180.00. Card ending 3358, Jordan Ellis-Wright."
+        "content": "Plaza Outfitters, Kansas City, May 16, 2026. Three polo shirts at A$65.00 each: A$195.00. Two pairs of shorts at A$60.00 each: A$120.00. Two swimsuits at A$85.00 each: A$170.00. Leather sandals: A$140.00. Total: A$625.00. Midwest Dive and Swim, Kansas City, May 23, 2026. Snorkel mask and snorkel set: A$70.00. Canvas duffel bag: A$110.00. Total: A$180.00. Card ending 3358, Jordan Ellis-Wright."
       }
     ],
     "status": "open"
@@ -689,12 +689,12 @@
       {
         "name": "Airline ticket receipt",
         "type": "receipt",
-        "content": "Meridian Air, ticket issued June 21, 2026. Passenger Kate Callister. Paris CDG to Chicago ORD, economy, one way: $1,920.00."
+        "content": "Meridian Air, ticket issued June 21, 2026. Passenger Kate Callister. Paris CDG to Chicago ORD, economy, one way: A$1,920.00."
       },
       {
         "name": "Hotel statement",
         "type": "letter",
-        "content": "Hotel Saint-Honore, Paris, June 30, 2026. Booking for six guests, June 21 to June 30, prepaid and not refundable. One guest, Mrs. K. Callister, did not check in. Her share of the prepaid room cost for the unused nights: $420.00."
+        "content": "Hotel Saint-Honore, Paris, June 30, 2026. Booking for six guests, June 21 to June 30, prepaid and not refundable. One guest, Mrs. K. Callister, did not check in. Her share of the prepaid room cost for the unused nights: A$420.00."
       }
     ],
     "status": "open"
@@ -708,7 +708,7 @@
     "incident_date": "2026-07-22",
     "incident_location": "Mexico City, Mexico",
     "summary": "Hospital admission in Mexico City with a kidney stone",
-    "story": "On July 22, two days into my trip to Mexico City, I had terrible pain in my left side at the hotel. It came out of nowhere. I took a taxi to a private hospital, where they found a kidney stone causing a blockage and kept me for two nights. They removed the stone the next day. I paid $6,200 by card when I was discharged. I was told that the altitude and not drinking enough water on the flight may have played a part. The hospital's discharge summary and the bill are attached.",
+    "story": "On July 22, two days into my trip to Mexico City, I had terrible pain in my left side at the hotel. It came out of nowhere. I took a taxi to a private hospital, where they found a kidney stone causing a blockage and kept me for two nights. They removed the stone the next day. I paid A$6,200 by card when I was discharged. I was told that the altitude and not drinking enough water on the flight may have played a part. The hospital's discharge summary and the bill are attached.",
     "items": [
       {
         "description": "Two night hospital admission, CT scan and kidney stone removal",
@@ -726,7 +726,7 @@
       {
         "name": "Hospital itemized bill",
         "type": "invoice",
-        "content": "Hospital Angeles del Valle, Mexico City. Patient: Robert Haines. Admission July 22 to July 24, 2026. Emergency department assessment: $650.00. CT scan: $700.00. Laboratory tests: $320.00. Urology ward, two nights: $1,500.00. Ureteroscopy with laser and stent, operating room and anesthesia: $2,350.00. Physician fees: $480.00. Medication: $200.00. Total paid by card on July 24, 2026: $6,200.00."
+        "content": "Hospital Angeles del Valle, Mexico City. Patient: Robert Haines. Admission July 22 to July 24, 2026. Emergency department assessment: A$650.00. CT scan: A$700.00. Laboratory tests: A$320.00. Urology ward, two nights: A$1,500.00. Ureteroscopy with laser and stent, operating room and anesthesia: A$2,350.00. Physician fees: A$480.00. Medication: A$200.00. Total paid by card on July 24, 2026: A$6,200.00."
       }
     ],
     "status": "open"
@@ -768,7 +768,7 @@
       {
         "name": "Purchase receipts",
         "type": "receipt",
-        "content": "Cascade Electronics, Portland, November 2025, tablet 64 GB: $450.00. Trailhead Outfitters, Portland, April 2026, rain jacket: $160.00. Trailhead Outfitters, Portland, April 2026, daypack: $90.00."
+        "content": "Cascade Electronics, Portland, November 2025, tablet 64 GB: A$450.00. Trailhead Outfitters, Portland, April 2026, rain jacket: A$160.00. Trailhead Outfitters, Portland, April 2026, daypack: A$90.00."
       }
     ],
     "status": "open"
@@ -782,7 +782,7 @@
     "incident_date": "2026-06-22",
     "incident_location": "Florence, Italy",
     "summary": "Shopping bag with a new leather jacket snatched by a man on a scooter in Florence",
-    "story": "On June 22 I bought a leather jacket at a stall in the San Lorenzo market in Florence. I paid 390 euros in cash, about $420, and the stallholder did not give receipts. Twenty minutes later, on the Ponte alle Grazie, a man on a scooter pulled the shopping bag out of my hand and rode off with it. My canvas daypack was over the same arm and went with it. I reported it at the Carabinieri station within the hour, and their report is attached.",
+    "story": "On June 22 I bought a leather jacket at a stall in the San Lorenzo market in Florence. I paid 390 euros in cash, about A$420, and the stallholder did not give receipts. Twenty minutes later, on the Ponte alle Grazie, a man on a scooter pulled the shopping bag out of my hand and rode off with it. My canvas daypack was over the same arm and went with it. I reported it at the Carabinieri station within the hour, and their report is attached.",
     "items": [
       {
         "description": "Leather jacket",
@@ -814,7 +814,7 @@
     "incident_date": "2026-08-14",
     "incident_location": "Miami, Florida",
     "summary": "Nine hour delay leaving Miami for Bogota",
-    "story": "My flight from Miami to Bogota on August 14 was scheduled for 7:30 in the morning and left at 4:50 in the afternoon because the crew had timed out and the airline had to bring in a replacement. I took a day room at the airport hotel to get some work done, had lunch, and paid for a taxi to the hotel and back. The total is $210 and the receipts are attached, along with the airline's confirmation of the delay.",
+    "story": "My flight from Miami to Bogota on August 14 was scheduled for 7:30 in the morning and left at 4:50 in the afternoon because the crew had timed out and the airline had to bring in a replacement. I took a day room at the airport hotel to get some work done, had lunch, and paid for a taxi to the hotel and back. The total is A$210 and the receipts are attached, along with the airline's confirmation of the delay.",
     "items": [
       {
         "description": "Airport hotel day room",
@@ -842,7 +842,7 @@
       {
         "name": "Receipts",
         "type": "receipt",
-        "content": "Miami Airport Hotel, day room, August 14, 2026: $112.00. Cafe Versailles, Concourse D, August 14, 2026: $58.00. Taxi, August 14, 2026, two trips: $40.00."
+        "content": "Miami Airport Hotel, day room, August 14, 2026: A$112.00. Cafe Versailles, Concourse D, August 14, 2026: A$58.00. Taxi, August 14, 2026, two trips: A$40.00."
       }
     ],
     "status": "open"
@@ -856,7 +856,7 @@
     "incident_date": "2026-08-19",
     "incident_location": "Uluwatu, Bali, Indonesia",
     "summary": "Prescription sunglasses stolen by a monkey at Uluwatu Temple",
-    "story": "On August 19 I visited Uluwatu Temple in Bali. A macaque jumped onto my shoulder from a wall, stole my prescription sunglasses off my face and ran to the cliff edge with them. Our guide tried to trade for them, which he says usually works. The monkey turned down a banana and then a bag of peanuts, and in the end it dropped my sunglasses over the cliff. I asked at the police post by the temple gate about reporting the theft, and the officer smiled and said they do not take reports about the monkeys. So I asked our guide to write a letter instead, which is attached. I need prescription lenses to drive, so I had a replacement pair made in Denpasar the next day for $240.",
+    "story": "On August 19 I visited Uluwatu Temple in Bali. A macaque jumped onto my shoulder from a wall, stole my prescription sunglasses off my face and ran to the cliff edge with them. Our guide tried to trade for them, which he says usually works. The monkey turned down a banana and then a bag of peanuts, and in the end it dropped my sunglasses over the cliff. I asked at the police post by the temple gate about reporting the theft, and the officer smiled and said they do not take reports about the monkeys. So I asked our guide to write a letter instead, which is attached. I need prescription lenses to drive, so I had a replacement pair made in Denpasar the next day for A$240.",
     "items": [
       {
         "description": "Prescription sunglasses, replacement pair",
@@ -874,7 +874,7 @@
       {
         "name": "Optician receipt",
         "type": "receipt",
-        "content": "Optik Denpasar, August 20, 2026. Prescription sunglasses, frame and single vision tinted lenses, for Nadia Rahman: $240.00."
+        "content": "Optik Denpasar, August 20, 2026. Prescription sunglasses, frame and single vision tinted lenses, for Nadia Rahman: A$240.00."
       }
     ],
     "status": "open"
@@ -921,7 +921,7 @@
       {
         "name": "Electronics receipts",
         "type": "receipt",
-        "content": "Soundstage Audio, Chicago, December 3, 2025. Over-ear noise-canceling headphones: $429.00. Lakeview Books and Tech, Chicago, January 22, 2026. E-reader, 32 GB: $180.00. Arcade Row Games, Chicago, March 14, 2026. Handheld game console: $399.00. All paid by card ending 5127, Camille Fontaine."
+        "content": "Soundstage Audio, Chicago, December 3, 2025. Over-ear noise-canceling headphones: A$429.00. Lakeview Books and Tech, Chicago, January 22, 2026. E-reader, 32 GB: A$180.00. Arcade Row Games, Chicago, March 14, 2026. Handheld game console: A$399.00. All paid by card ending 5127, Camille Fontaine."
       }
     ],
     "status": "open"
@@ -935,7 +935,7 @@
     "incident_date": "2026-07-20",
     "incident_location": "Belgrade, Serbia",
     "summary": "Thirty hour delay on the sleeper train from Istanbul to Paris",
-    "story": "I was traveling from Istanbul to Paris in the Calais coach of the Simplon Express. At Belgrade on July 20 we were told that floods had washed out the line between Vinkovci and Brod, and we were held for thirty hours. The dining car ran out of nearly everything on the first day, so I bought my meals for cash from the station buffet and from a woman selling pastries on the platform, about $140 in all, and nobody gave receipts. I also paid to rebook my connection in Paris. I should add that the delay was made longer by an incident in the compartment next to mine, which a Belgian gentleman with a remarkable mustache insisted on resolving before any of us could leave the dining car. I had told the conductor there was a man in my compartment. Nobody listens.",
+    "story": "I was traveling from Istanbul to Paris in the Calais coach of the Simplon Express. At Belgrade on July 20 we were told that floods had washed out the line between Vinkovci and Brod, and we were held for thirty hours. The dining car ran out of nearly everything on the first day, so I bought my meals for cash from the station buffet and from a woman selling pastries on the platform, about A$140 in all, and nobody gave receipts. I also paid to rebook my connection in Paris. I should add that the delay was made longer by an incident in the compartment next to mine, which a Belgian gentleman with a remarkable mustache insisted on resolving before any of us could leave the dining car. I had told the conductor there was a man in my compartment. Nobody listens.",
     "items": [
       {
         "description": "Meals during the delay, no receipts",
@@ -958,7 +958,7 @@
       {
         "name": "Rebooking receipt",
         "type": "receipt",
-        "content": "Gare de Lyon ticket office, Paris, July 23, 2026. Change fee, Paris to Nice, one passenger, C. Hubbard: $85.00."
+        "content": "Gare de Lyon ticket office, Paris, July 23, 2026. Change fee, Paris to Nice, one passenger, C. Hubbard: A$85.00."
       }
     ],
     "status": "open"
@@ -972,7 +972,7 @@
     "incident_date": "2026-07-03",
     "incident_location": "Dallas, Texas",
     "summary": "Nine hour delay leaving Dallas for Vancouver",
-    "story": "Our flight from Dallas to Vancouver on July 3 was due out at 8:15 in the morning and left at 5:32 in the afternoon. After we had boarded, the captain told us there was a fault with a fuel pump and that a part was coming from Houston, and they took us back off the plane. We had breakfast and lunch in the terminal while we waited. I asked Northwind for a letter for my insurance and they sent the delay certificate that is attached, with the meal receipts. I am claiming $61 for the two of us.",
+    "story": "Our flight from Dallas to Vancouver on July 3 was due out at 8:15 in the morning and left at 5:32 in the afternoon. After we had boarded, the captain told us there was a fault with a fuel pump and that a part was coming from Houston, and they took us back off the plane. We had breakfast and lunch in the terminal while we waited. I asked Northwind for a letter for my insurance and they sent the delay certificate that is attached, with the meal receipts. I am claiming A$61 for the two of us.",
     "items": [
       {
         "description": "Breakfast for two at DFW",
@@ -995,7 +995,7 @@
       {
         "name": "Meal receipts",
         "type": "receipt",
-        "content": "Lone Star Grill, DFW terminal C, July 3, 2026, 09:05. Two breakfast tacos, two coffees: $27.00. Terminal C Deli, July 3, 2026, 13:20. Two sandwiches, two iced teas: $34.00. Card ending 1196, Stephanie Marsh."
+        "content": "Lone Star Grill, DFW terminal C, July 3, 2026, 09:05. Two breakfast tacos, two coffees: A$27.00. Terminal C Deli, July 3, 2026, 13:20. Two sandwiches, two iced teas: A$34.00. Card ending 1196, Stephanie Marsh."
       }
     ],
     "status": "open"
@@ -1027,7 +1027,7 @@
       {
         "name": "Purchase receipt",
         "type": "receipt",
-        "content": "Queens Center Mobile, Elmhurst, March 21, 2026. Smartphone, 256 GB: $899.00. Card ending 7203, Isabel Moreno."
+        "content": "Queens Center Mobile, Elmhurst, March 21, 2026. Smartphone, 256 GB: A$899.00. Card ending 7203, Isabel Moreno."
       }
     ],
     "status": "open"
@@ -1041,7 +1041,7 @@
     "incident_date": "2026-08-09",
     "incident_location": "Anchorage, Alaska",
     "summary": "Fourteen hour delay leaving Anchorage for Las Vegas",
-    "story": "My flight home from Anchorage on August 9 was due out at 11:55 in the morning and left at 2:10 the next morning. The gate agent announced that the first officer had run out of duty hours and that a replacement was being flown up from Seattle. I had lunch and dinner in the terminal, which has one restaurant and a stuffed bear, and I ate both meals facing the bear. Skylark sent me the attached certificate when I asked for one for my insurance. I am claiming $71 for the two meals.",
+    "story": "My flight home from Anchorage on August 9 was due out at 11:55 in the morning and left at 2:10 the next morning. The gate agent announced that the first officer had run out of duty hours and that a replacement was being flown up from Seattle. I had lunch and dinner in the terminal, which has one restaurant and a stuffed bear, and I ate both meals facing the bear. Skylark sent me the attached certificate when I asked for one for my insurance. I am claiming A$71 for the two meals.",
     "items": [
       {
         "description": "Lunch at Anchorage airport",
@@ -1064,7 +1064,7 @@
       {
         "name": "Meal receipts",
         "type": "receipt",
-        "content": "Northern Lights Grill, Anchorage airport, August 9, 2026, 13:10. Burger, soft drink: $29.00. Northern Lights Grill, August 9, 2026, 19:35. Halibut and chips, coffee: $42.00. Card ending 7745, Curtis Ballard."
+        "content": "Northern Lights Grill, Anchorage airport, August 9, 2026, 13:10. Burger, soft drink: A$29.00. Northern Lights Grill, August 9, 2026, 19:35. Halibut and chips, coffee: A$42.00. Card ending 7745, Curtis Ballard."
       }
     ],
     "status": "open"

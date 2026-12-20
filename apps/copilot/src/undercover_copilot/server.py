@@ -53,11 +53,11 @@ class ConversationSummary(BaseModel):
 class ConversationView(ConversationSummary):
     transcript: list[Json]
     pending: Json | None
-    # The last turn: its tool steps, model calls, seconds of work and cost in US dollars.
+    # The last turn: its tool steps, model calls, seconds of work and cost in Australian dollars.
     steps: int
     model_calls: int
     seconds: float
-    cost_usd: float
+    cost: float
 
 
 @dataclass(frozen=True)
@@ -129,7 +129,7 @@ def create_app(  # noqa: C901, PLR0915 - the routes are closures over the graph 
             steps=int(values.get("turn_steps") or 0),
             model_calls=int(values.get("turn_calls") or 0),
             seconds=round(float(values.get("turn_seconds") or 0), 1),
-            cost_usd=round(float(values.get("turn_cost") or 0), 6),
+            cost=round(float(values.get("turn_cost") or 0), 6),
         )
 
     def run(
@@ -150,7 +150,7 @@ def create_app(  # noqa: C901, PLR0915 - the routes are closures over the graph 
             store.free(key)
         turn = view(conversation)
         try:
-            who.api.record_turn(turn.model_calls, turn.cost_usd)
+            who.api.record_turn(turn.model_calls, turn.cost)
         except Exception:  # noqa: BLE001 - counting is best effort; the answer stands
             log.warning("the Copilot's turn couldn't be counted on the agents map")
         return turn

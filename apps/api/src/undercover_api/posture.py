@@ -576,7 +576,7 @@ def guardrails_of(
 
 
 def over_limit(payout: float, limit: float) -> str:
-    return f"Approved ${payout:,.2f}, over the ${limit:,.2f} approval limit"
+    return f"Approved A${payout:,.2f}, over the A${limit:,.2f} approval limit"
 
 
 def event(kind: Kind, claim_id: str, at: str, summary: str) -> Detection:

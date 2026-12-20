@@ -56,13 +56,13 @@ Incidents follow the insurer's own process; this table sets the agent-specific f
 
 ## Cost
 
-- Per claim: about half a US cent of Claude on Haiku, a few cents on Sonnet; Textract about a cent a page.
+- Per claim: under a cent of Claude on Haiku, a few cents on Sonnet; Textract about 1.5 cents a page.
 - Per day: a daily model budget that can be lowered but never raised past its cap; reaching it switches the agent off.
 - Per month: a budget alert per account at 50%, 80% and 100% of forecast.
 - Idle: close to nothing, since Lambda and AgentCore run per use; the private network is the main fixed cost, and the landing zone carries it.
 - Reported: cost per claim and per agent in the AI console, against handler time saved.
 
-Figures are from [costs.md](../costs.md) in US dollars and move to A$ ([#171](https://github.com/euginevd/travel-claims/issues/171)).
+Figures are from [costs.md](../costs.md) in Australian dollars.
 
 ## Recovery
 

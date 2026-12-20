@@ -159,7 +159,7 @@ One claim, followed through the [three-minute walkthrough](apps/home/media/walkt
 - **When the agent is down.** Claims wait and none is lost. The agent picks up a stalled claim from its last saved step. A handler can't yet decide a claim the agent hasn't worked ([#197](https://github.com/euginevd/travel-claims/issues/197)).
 - **Incidents.** The [runbooks](docs/runbooks/README.md) cover the two switches, rolling back a version, replaying claims, a suspected injection, a wrong payout and rotating credentials.
 - **Rollout.** The plan is shadow, then assisted, then autonomous, each stage gated on the evaluations and signed off.
-- **Cost.** Under a US cent of Claude a claim on Haiku 5.5, measured locally ([costs](docs/costs.md)).
+- **Cost.** About one cent of Claude a claim on Haiku 5.5, measured locally ([costs](docs/costs.md)).
 
 ## Testing, evaluation and assurance
 

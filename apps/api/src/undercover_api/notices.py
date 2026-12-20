@@ -72,7 +72,7 @@ def paid_message(db: Connection, claim_id: str) -> str:
     if row is None:
         return "Your payment is on its way."
     where = f" to your {row.paid_to}" if row.paid_to else ""
-    return f"We've sent ${row.amount:,.2f}{where}."
+    return f"We've sent A${row.amount:,.2f}{where}."
 
 
 def announce(db: Connection, row: RowMapping) -> None:

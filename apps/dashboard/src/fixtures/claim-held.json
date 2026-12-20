@@ -21,7 +21,7 @@
     {
       "name": "Hospital itemized bill",
       "type": "invoice",
-      "content": "Hospital Santa Clara, Lisbon. Patient: Aiko Tanaka. June 27, 2026. Emergency consultation: $450.00. X-rays, right wrist, two series: $380.00. Closed reduction under sedation: $2,350.00. Cast and sling: $420.00. Medication: $200.00. Total paid by card: $3,800.00."
+      "content": "Hospital Santa Clara, Lisbon. Patient: Aiko Tanaka. June 27, 2026. Emergency consultation: A$450.00. X-rays, right wrist, two series: A$380.00. Closed reduction under sedation: A$2,350.00. Cast and sling: A$420.00. Medication: A$200.00. Total paid by card: A$3,800.00."
     },
     {
       "name": "Medical report",

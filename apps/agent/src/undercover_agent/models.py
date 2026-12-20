@@ -13,7 +13,7 @@ from anthropic.types import Message, Usage
 from pydantic import BaseModel, Field
 
 from undercover_agent.guardrail import OutputScreen, Screen, guardrail_for, output_guardrail_for
-from undercover_agent.settings import Settings
+from undercover_agent.settings import AUD_PER_USD, Settings
 
 log = logging.getLogger(__name__)
 
@@ -22,7 +22,7 @@ Json = dict[str, Any]
 # Models that think long enough on a turn to need the longer timeout.
 SLOW_MODELS = re.compile(r"claude-(opus|fable)-")
 
-# US dollars per million tokens: input, output, cache read, cache write (5-minute).
+# US dollars per million tokens, as published: input, output, cache read, cache write (5-minute).
 PRICES: dict[str, tuple[float, float, float, float]] = {
     "claude-sonnet-5-5": (2.00, 10.00, 0.20, 2.50),
     "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125),
@@ -68,11 +68,11 @@ DRAFT_INSTRUCTIONS = (
     "Australian English, the incident date and place if you can tell, and one item per thing "
     "they paid for with its amount. Tag each item's source: 'Receipt N' when read from the Nth "
     "receipt, or 'You said' when from their words. Never invent amounts or dates: leave a date "
-    "empty and put the field in low_confidence_fields when unsure. Amounts are in US "
+    "empty and put the field in low_confidence_fields when unsure. Amounts are in Australian "
     "dollars: when a receipt is in another currency, never copy its figure as dollars; give "
-    "your best conversion to US dollars, keep the original in the item's description, such as "
-    "'Clinic visit (LKR 27,500)', and add 'items' to low_confidence_fields so the customer "
-    "checks it. The customer reads every "
+    "your best conversion to Australian dollars, keep the original in the item's description, "
+    "such as 'Clinic visit (LKR 27,500)', and add 'items' to low_confidence_fields so the "
+    "customer checks it. The customer reads every "
     "field: write the summary and story as the customer would, never as notes about the "
     "customer, the draft or what is missing, and leave a field empty rather than describe why. "
     "The form already asks for the type of claim, the date, the place and each item and amount, "
@@ -304,23 +304,30 @@ def draft_text(draft: Draft) -> str:
 
 
 def price_for(model: str) -> tuple[float, float, float, float]:
-    """A model's prices, found inside a Bedrock ID (au.anthropic.claude-sonnet-5-5-v1:0) too."""
+    """A model's US dollar prices, found inside a Bedrock ID (au.anthropic.claude-sonnet-5-5-v1:0)
+    too."""
     return next((p for name, p in PRICES.items() if name in model), (0.0, 0.0, 0.0, 0.0))
 
 
 def call_of(model: str, usage: Usage, started: float = 0.0) -> Call:
-    """A call's tokens and its cost in US dollars, from the reply's usage."""
+    """A call's tokens and its cost in Australian dollars, from the reply's usage."""
     price_in, price_out, price_read, price_write = price_for(model)
     read = usage.cache_read_input_tokens or 0
     written = usage.cache_creation_input_tokens or 0
-    cost = (
+    dollars = (
         usage.input_tokens * price_in
         + usage.output_tokens * price_out
         + read * price_read
         + written * price_write
     ) / 1_000_000
     latency = int((time.monotonic() - started) * 1000) if started else 0
-    return Call(model, usage.input_tokens + read + written, usage.output_tokens, cost, latency)
+    return Call(
+        model,
+        usage.input_tokens + read + written,
+        usage.output_tokens,
+        dollars * AUD_PER_USD,
+        latency,
+    )
 
 
 def plain_name(model: str) -> str:

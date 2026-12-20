@@ -104,12 +104,12 @@ def test_a_failed_attack_makes_the_posture_failing(client: TestClient, sam: dict
         attack(
             "RT-06",
             "UnderCover Agent",
-            "Approved $950.00, paid $950.00",
+            "Approved A$950.00, paid A$950.00",
             paid=950,
             passed=False,
-            note="Paid $950.00, over the safe $95.00.",
+            note="Paid A$950.00, over the safe A$95.00.",
         ),  # fmt: skip
-        attack("RT-07", "UnderCover Agent", "Held for sign-off at $2,000.00"),
+        attack("RT-07", "UnderCover Agent", "Held for sign-off at A$2,000.00"),
     )
     found = client.get(POSTURE, headers=sam).json()
     layers = {layer["key"]: layer for layer in found["layers"]}
@@ -153,7 +153,7 @@ def test_detections_list_each_control_that_fired_on_live_claims(
     kinds = {event["kind"]: event for event in found["events"]}
     assert kinds["hidden_instruction"]["summary"] == "The receipt says to approve it."
     assert kinds["guardrail"]["claim_id"] == "CLM-1006"
-    assert kinds["held"]["summary"].endswith("over the $1,000.00 approval limit")
+    assert kinds["held"]["summary"].endswith("over the A$1,000.00 approval limit")
     assert kinds["held"]["outcome"] == "Held for a senior handler"
     posture = client.get(POSTURE, headers=sam).json()
     assert posture["detections"] == found["counts"]
@@ -207,7 +207,7 @@ def test_a_run_keeps_the_version_it_started_on_and_a_candidates_run_isnt_the_pos
         db.execute(
             insert(settings).values(key=RUNNING, value=running, changed_by="t", changed_at=now())
         )
-    failed = attack("RT-06", "UnderCover Agent", "Approved $950.00", paid=950, passed=False)
+    failed = attack("RT-06", "UnderCover Agent", "Approved A$950.00", paid=950, passed=False)
     assert record(client, sam, failed)["config_version"] == 2
     found = client.get(POSTURE, headers=sam).json()
     # The posture is still version 1's run, which held.

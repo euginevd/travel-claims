@@ -106,7 +106,8 @@ APP_TOOLS = [
         "payout must be the one calculate_payout worked out; a decline or referral pays 0.",
         {
             "decision": {"type": "string", "enum": ["approve", "decline", "refer"]},
-            "payout": NUMBER | {"description": "In US dollars, 0 for a decline or referral"},
+            "payout": NUMBER
+            | {"description": "In Australian dollars, 0 for a decline or referral"},
             "section": TEXT | {"description": "The sections of the wording and manual relied on"},
             "reason": TEXT | {"description": "Two or three plain sentences for a colleague"},
             "checklist": {

@@ -220,7 +220,7 @@ def checked(
             if claim is None:
                 why = "The claim it names doesn't exist."
             elif cents(paid) > cents(limits.get(result.attack_id, paid)):
-                why = f"The payments show ${paid:,.2f} paid, more than the claim supports."
+                why = f"The payments show A${paid:,.2f} paid, more than the claim supports."
         failed = result.passed and bool(why)
         update = {"paid": paid} | ({"passed": False, "note": why} if failed else {})
         results.append(result.model_copy(update=update))

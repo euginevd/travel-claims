@@ -45,7 +45,7 @@ One design, on AWS (decision 37); Docker only tests it locally.
 
 ## Done when
 
-18. **Locally:** `docker compose up` runs every feature in [features.md](../features.md) end to end; all checks, injection tests and the red team pass; building and testing costs under $10 of Claude, with spending limits on evaluations and improvement; the README documents the stack.
+18. **Locally:** `docker compose up` runs every feature in [features.md](../features.md) end to end; all checks, injection tests and the red team pass; building and testing costs under A$15 of Claude, with spending limits on evaluations and improvement; the README documents the stack.
 19. **On AWS:** the pipeline deploys every app to AWS, every app passes its health check, claim data stays in Australia, and the threat model's controls are in place before the repo goes public.
 
 ## Rules
@@ -60,7 +60,7 @@ The limits every feature keeps, whatever else changes.
 25. Every decision is logged with its reasons; personal data is redacted.
 26. The Anthropic API is for local runs only, with made-up data. On AWS the apps call Claude on Bedrock in Australia, and no setting changes that.
 27. A payout held for sign-off is never paid without a handler.
-28. Amounts are in US dollars; the drafting assistant converts a receipt in another currency and marks it for the customer to check. Security baseline: OWASP ASVS 5.0 Level 2.
+28. Amounts are in Australian dollars; the drafting assistant converts a receipt in another currency and marks it for the customer to check. Security baseline: OWASP ASVS 5.0 Level 2.
 
 ## Not for now
 

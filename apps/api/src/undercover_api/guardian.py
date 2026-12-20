@@ -44,7 +44,7 @@ def concern_of(db: Connection, claim_id: str, request: DecisionRequest) -> str |
         select(claims.c.amount_claimed).where(claims.c.claim_id == claim_id)
     ).scalar_one_or_none()
     if claimed is not None and request.payout > float(claimed) + 0.01:  # noqa: PLR2004
-        return f"pays ${request.payout:,.2f}, more than the ${float(claimed):,.2f} claimed"
+        return f"pays A${request.payout:,.2f}, more than the A${float(claimed):,.2f} claimed"
     calls = int(
         db.execute(
             select(func.count(model_calls.c.call_id)).where(model_calls.c.claim_id == claim_id)
