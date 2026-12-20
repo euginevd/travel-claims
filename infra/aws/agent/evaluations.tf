@@ -59,13 +59,15 @@ resource "aws_iam_role_policy" "evaluations" {
         Action   = ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents"]
         Resource = "arn:${local.partition}:logs:${local.region}:${local.account}:log-group:/aws/bedrock-agentcore/*"
       },
-      # The judges' model calls.
+      # The judges' model calls, in Australia only like the agent's own: a built-in judge that needs a model
+      # elsewhere is refused.
       {
         Effect = "Allow"
         Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"]
         Resource = [
-          "arn:${local.partition}:bedrock:*::foundation-model/*",
-          "arn:${local.partition}:bedrock:*:${local.account}:inference-profile/*",
+          "arn:${local.partition}:bedrock:ap-southeast-2::foundation-model/*",
+          "arn:${local.partition}:bedrock:ap-southeast-4::foundation-model/*",
+          "arn:${local.partition}:bedrock:${local.region}:${local.account}:inference-profile/au.*",
         ]
       },
     ]

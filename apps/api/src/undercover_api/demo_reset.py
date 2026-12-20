@@ -8,6 +8,8 @@ clear. Served only where the demo sign-in is on (a laptop, or the AWS demo), nev
 - Red team: its reports and its attack claims.
 - Agent off: switched off first. Payouts off: paused. Each recorded like any switch.
 
+The audit log keeps everything, this reset included: each override has its own record there.
+
 Refused while the agent is on or anything is still being worked, so nothing is cut off halfway.
 Receipt files of removed rows stay in the store, unreachable.
 """
@@ -22,7 +24,6 @@ from undercover_api.agent_switch import agent_on, set_agent
 from undercover_api.auth import Database, SeniorHandler
 from undercover_api.claims import is_stalled
 from undercover_api.db import (
-    audit_seals,
     calculations,
     claim_drafts,
     claims,
@@ -278,9 +279,6 @@ def reset_demo(request: ResetRequest, handler: SeniorHandler, db: Database) -> R
             changed_at=now(),
         )
     )
-    # The reset removed records the audit log was sealed over: the chain starts again from here,
-    # this reset's own row its first seal.
-    db.execute(delete(audit_seals))
     log.warning(
         "demo reset by handler %s: %s",
         handler.handler_id,

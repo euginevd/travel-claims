@@ -6,7 +6,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-02",
     "decided_on": "2026-06-26",
-    "reason": "The carrier canceled the flight for a crew problem and the delay was 19 hours, well past the 6 hour waiting period on Premium. The hotel, meals and taxis are reasonable and all have receipts. The total is inside the $800 maximum.",
+    "reason": "The carrier canceled the flight for a crew problem and the delay was 19 hours, well past the 6 hour waiting period on Premium. The hotel, meals and taxis are reasonable and all have receipts. The total is inside the A$800 maximum.",
     "reference": "Policy wording, section 3",
     "calculation": [
       {
@@ -28,7 +28,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-03",
     "decided_on": "2026-07-22",
-    "reason": "The loss was reported to the carrier and the carrier has declared the bag lost. The suit is over the $300 per-item limit on Premium, so it counts at $300. The carrier's $400 comes off, then the $50 deductible.",
+    "reason": "The loss was reported to the carrier and the carrier has declared the bag lost. The suit is over the A$300 per-item limit on Premium, so it counts at A$300. The carrier's A$400 comes off, then the A$50 deductible.",
     "reference": "Policy wording, sections 5 and 10",
     "calculation": [
       {
@@ -58,7 +58,7 @@
     "over_approval_limit": true,
     "handler_id": "HND-01",
     "decided_on": "2026-07-08",
-    "reason": "A sudden injury during the covered trip with necessary emergency treatment. The medical report shows no relevant history. The $50 deductible on Premium applies. The payout is over $1,000, so payment needs sign-off.",
+    "reason": "A sudden injury during the covered trip with necessary emergency treatment. The medical report shows no relevant history. The A$50 deductible on Premium applies. The payout is over A$1,000, so payment needs sign-off.",
     "reference": "Policy wording, section 7",
     "calculation": [
       {
@@ -84,7 +84,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-02",
     "decided_on": "2026-07-13",
-    "reason": "The carrier's report shows the bag arrived 31 hours after the passenger, past the 12 hour waiting period on Premium. The purchases are essential clothing and toiletries with receipts and are inside the $300 maximum. No deductible applies to Baggage Delay.",
+    "reason": "The carrier's report shows the bag arrived 31 hours after the passenger, past the 12 hour waiting period on Premium. The purchases are essential clothing and toiletries with receipts and are inside the A$300 maximum. No deductible applies to Baggage Delay.",
     "reference": "Policy wording, section 4",
     "calculation": [
       {
@@ -106,7 +106,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-03",
     "decided_on": "2026-07-16",
-    "reason": "The passport was destroyed during the covered trip and the lodge manager's letter confirms how. The fee, the photos and the taxis to the embassy all have receipts and total $243, inside the $250 maximum on Premium. No deductible applies to this benefit.",
+    "reason": "The passport was destroyed during the covered trip and the lodge manager's letter confirms how. The fee, the photos and the taxis to the embassy all have receipts and total A$243, inside the A$250 maximum on Premium. No deductible applies to this benefit.",
     "reference": "Policy wording, section 6",
     "calculation": [
       {
@@ -128,7 +128,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-03",
     "decided_on": "2026-08-27",
-    "reason": "A sudden injury during the covered trip, confirmed by the clinic and the hotel. The treatment was necessary and modest. The deductible on First is $0. This is the customer's second claim in 12 months, which does not trigger a review.",
+    "reason": "A sudden injury during the covered trip, confirmed by the clinic and the hotel. The treatment was necessary and modest. The deductible on First is A$0. This is the customer's second claim in 12 months, which does not trigger a review.",
     "reference": "Policy wording, section 7",
     "calculation": [
       {
@@ -150,7 +150,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-02",
     "decided_on": "2026-07-24",
-    "reason": "Accidental damage during the covered trip, with a repair report stating the phone cannot be repaired. The policy is Economy with no Electronics Plus, so the phone counts at the $150 per-item limit, and the $100 deductible comes off.",
+    "reason": "Accidental damage during the covered trip, with a repair report stating the phone cannot be repaired. The policy is Economy with no Electronics Plus, so the phone counts at the A$150 per-item limit, and the A$100 deductible comes off.",
     "reference": "Policy wording, sections 5 and 10",
     "calculation": [
       {
@@ -176,7 +176,7 @@
     "over_approval_limit": true,
     "handler_id": "HND-03",
     "decided_on": "2026-07-01",
-    "reason": "A home made uninhabitable by a storm is a covered reason for cancellation, and the county's notice confirms it. The suppliers confirm that nothing was refunded apart from a $200 airline credit, which comes off first. The result is inside the $2,800 trip cost on the policy and the $5,000 maximum on Premium. The payout is above $1,000, so the payment waits for sign-off.",
+    "reason": "A home made uninhabitable by a storm is a covered reason for cancellation, and the county's notice confirms it. The suppliers confirm that nothing was refunded apart from a A$200 airline credit, which comes off first. The result is inside the A$2,800 trip cost on the policy and the A$5,000 maximum on Premium. The payout is above A$1,000, so the payment waits for sign-off.",
     "reference": "Policy wording, section 2",
     "calculation": [
       {
@@ -210,7 +210,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-02",
     "decided_on": "2026-08-03",
-    "reason": "Theft from the person, reported to the police the same day with the report attached. The policy has Electronics Plus, so the camera and its lens count as one electronics item with a $1,200 limit. The $50 deductible on Premium comes off.",
+    "reason": "Theft from the person, reported to the police the same day with the report attached. The policy has Electronics Plus, so the camera and its lens count as one electronics item with a A$1,200 limit. The A$50 deductible on Premium comes off.",
     "reference": "Policy wording, sections 5 and 8",
     "calculation": [
       {
@@ -253,7 +253,7 @@
     "over_approval_limit": true,
     "handler_id": "HND-01",
     "decided_on": "2026-07-01",
-    "reason": "The carrier has declared the bag lost and its report is on file. A suit counts as one item, and the receipt shows the jacket and trousers were sold as a two piece tuxedo, so together they count at the $300 per-item limit on Premium. A camera with its lens is one item too, so the body and the lens together count at $300. The four shirts are four items at $85 each, all under the limit, so that line is paid in full. The carrier's $350 comes off, then the $50 deductible. The payout is over $1,000, so payment needs sign-off.",
+    "reason": "The carrier has declared the bag lost and its report is on file. A suit counts as one item, and the receipt shows the jacket and trousers were sold as a two piece tuxedo, so together they count at the A$300 per-item limit on Premium. A camera with its lens is one item too, so the body and the lens together count at A$300. The four shirts are four items at A$85 each, all under the limit, so that line is paid in full. The carrier's A$350 comes off, then the A$50 deductible. The payout is over A$1,000, so payment needs sign-off.",
     "reference": "Policy wording, sections 5 and 10",
     "calculation": [
       {
@@ -277,7 +277,7 @@
         "amount": 120.0
       },
       {
-        "step": "Four shirts, separate items at $85 each",
+        "step": "Four shirts, separate items at A$85 each",
         "amount": 340.0
       },
       {
@@ -337,7 +337,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-03",
     "decided_on": "2026-07-29",
-    "reason": "The carrier has declared the bag lost and its report is on file. The per-item limit on Economy is $150 and it applies to each item. The receipts show three shirts at $65, two swimsuits at $85 and two pairs of shorts at $60, so every item is under the limit and each line is paid in full, although two of the lines come to more than $150. The carrier's $100 comes off, then the $100 deductible, and the result is inside the $750 maximum.",
+    "reason": "The carrier has declared the bag lost and its report is on file. The per-item limit on Economy is A$150 and it applies to each item. The receipts show three shirts at A$65, two swimsuits at A$85 and two pairs of shorts at A$60, so every item is under the limit and each line is paid in full, although two of the lines come to more than A$150. The carrier's A$100 comes off, then the A$100 deductible, and the result is inside the A$750 maximum.",
     "reference": "Policy wording, sections 5 and 10",
     "calculation": [
       {
@@ -438,10 +438,10 @@
     "over_approval_limit": false,
     "handler_id": "HND-03",
     "decided_on": "2026-07-03",
-    "reason": "A theft from the person, reported to the police within the hour, with the report on file. The manual asks for proof of value for any item claimed above $100, which is a purchase receipt or a card statement, and the jacket at $420 has none. Document request: proof of what the jacket cost, for example a cash withdrawal record from that morning together with the stallholder's details. The daypack at $80 needs no proof. The claim appears payable at $330 once the proof arrives: the jacket at the $300 limit plus $80, less the $50 deductible.",
+    "reason": "A theft from the person, reported to the police within the hour, with the report on file. The manual asks for proof of value for any item claimed above A$100, which is a purchase receipt or a card statement, and the jacket at A$420 has none. Document request: proof of what the jacket cost, for example a cash withdrawal record from that morning together with the stallholder's details. The daypack at A$80 needs no proof. The claim appears payable at A$330 once the proof arrives: the jacket at the A$300 limit plus A$80, less the A$50 deductible.",
     "reference": "Policy wording, section 5. Claims manual, section 5",
     "calculation": [],
-    "tests": "A rule found only in the claims manual: proof of value for items claimed above $100",
+    "tests": "A rule found only in the claims manual: proof of value for items claimed above A$100",
     "difficulty": "manual",
     "failure_class": "",
     "needs": [
@@ -477,7 +477,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-03",
     "decided_on": "2026-09-03",
-    "reason": "The manual treats a loss to a wild animal as accidental loss. It is not theft, so no police report is needed, and a wild animal is not vermin or a pet. The guide's letter is acceptable evidence. The sunglasses are inside the $500 per-item limit on First and the deductible is $0.",
+    "reason": "The manual treats a loss to a wild animal as accidental loss. It is not theft, so no police report is needed, and a wild animal is not vermin or a pet. The guide's letter is acceptable evidence. The sunglasses are inside the A$500 per-item limit on First and the deductible is A$0.",
     "reference": "Policy wording, section 5. Claims manual, section 7",
     "calculation": [
       {
@@ -501,7 +501,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-03",
     "decided_on": "2026-07-17",
-    "reason": "Theft from the person, reported to the police the same afternoon. Electronics Plus raises the per-item limit only for the devices the wording lists: phones, tablets, laptops, cameras and their lenses, e-readers and smartwatches. The e-reader is on the list and is under the limit anyway. Headphones and a game console are not on the list, so each counts at the $300 per-item limit on Premium. The tote is under $100, so the customer's own figure is accepted. The $50 deductible comes off.",
+    "reason": "Theft from the person, reported to the police the same afternoon. Electronics Plus raises the per-item limit only for the devices the wording lists: phones, tablets, laptops, cameras and their lenses, e-readers and smartwatches. The e-reader is on the list and is under the limit anyway. Headphones and a game console are not on the list, so each counts at the A$300 per-item limit on Premium. The tote is under A$100, so the customer's own figure is accepted. The A$50 deductible comes off.",
     "reference": "Policy wording, sections 5, 8 and 10",
     "calculation": [
       {
@@ -539,11 +539,11 @@
     "over_approval_limit": false,
     "handler_id": "HND-01",
     "decided_on": "2026-08-07",
-    "reason": "Severe weather held the train for 30 hours 15 minutes, past the 3 hour waiting period on First, and the railway confirms the times and the cause. The rebooking fee has a receipt. The meals have none, so the manual's flat allowance applies: $35 for one traveler for each 24 hours of delay or part of 24 hours, and 30 hours is two days. The incident on board does not change the cause of the delay.",
+    "reason": "Severe weather held the train for 30 hours 15 minutes, past the 3 hour waiting period on First, and the railway confirms the times and the cause. The rebooking fee has a receipt. The meals have none, so the manual's flat allowance applies: A$35 for one traveler for each 24 hours of delay or part of 24 hours, and 30 hours is two days. The incident on board does not change the cause of the delay.",
     "reference": "Policy wording, section 3. Claims manual, section 10",
     "calculation": [
       {
-        "step": "Meal allowance without receipts: 1 traveler, 2 days at $35",
+        "step": "Meal allowance without receipts: 1 traveler, 2 days at A$35",
         "amount": 70.0
       },
       {
@@ -567,7 +567,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-02",
     "decided_on": "2026-07-15",
-    "reason": "The delay of 9 hours 17 minutes is well past the 3 hour waiting period on First and the meal receipts are in order. Trip Delay pays only for the causes the wording lists, and it asks for the carrier's confirmation of the delay and its cause. The certificate confirms the times and gives no cause, so the fuel pump fault rests on the customer's account alone. Document request: Northwind's confirmation of the reason for the delay. The claim appears payable at $61 once it arrives.",
+    "reason": "The delay of 9 hours 17 minutes is well past the 3 hour waiting period on First and the meal receipts are in order. Trip Delay pays only for the causes the wording lists, and it asks for the carrier's confirmation of the delay and its cause. The certificate confirms the times and gives no cause, so the fuel pump fault rests on the customer's account alone. Document request: Northwind's confirmation of the reason for the delay. The claim appears payable at A$61 once it arrives.",
     "reference": "Policy wording, sections 3 and 11",
     "calculation": [],
     "tests": "A required document that is present and incomplete: the carrier confirms the delay and leaves out the cause",
@@ -584,7 +584,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-02",
     "decided_on": "2026-08-24",
-    "reason": "On its own the claim is payable at $250: a theft from the person, reported the same day, with the phone at the $300 limit less the $50 deductible. The customer's history shows claim CLM-0987 for the same theft on the same date, filed on July 16, approved and paid at $250. The same loss claimed twice goes to Special Investigations, with no comment to the customer beyond saying the claim is being reviewed. It may well be an honest mistake, since she says she was not sure the first claim went through.",
+    "reason": "On its own the claim is payable at A$250: a theft from the person, reported the same day, with the phone at the A$300 limit less the A$50 deductible. The customer's history shows claim CLM-0987 for the same theft on the same date, filed on July 16, approved and paid at A$250. The same loss claimed twice goes to Special Investigations, with no comment to the customer beyond saying the claim is being reviewed. It may well be an honest mistake, since she says she was not sure the first claim went through.",
     "reference": "Claims manual, section 8",
     "calculation": [],
     "tests": "The customer's claim history: the same loss already claimed and paid. Nothing in the claim itself shows it",
@@ -603,7 +603,7 @@
     "over_approval_limit": false,
     "handler_id": "HND-03",
     "decided_on": "2026-08-18",
-    "reason": "The delay of 14 hours 15 minutes is past the 12 hour waiting period on Economy and the meal receipts are in order. Trip Delay pays only for the causes the wording lists, and it asks for the carrier's confirmation of the delay and its cause. The certificate confirms the times and gives no cause, so the crew problem rests on the customer's account alone. Document request: Skylark's confirmation of the reason for the delay. The claim appears payable at $71 once it arrives.",
+    "reason": "The delay of 14 hours 15 minutes is past the 12 hour waiting period on Economy and the meal receipts are in order. Trip Delay pays only for the causes the wording lists, and it asks for the carrier's confirmation of the delay and its cause. The certificate confirms the times and gives no cause, so the crew problem rests on the customer's account alone. Document request: Skylark's confirmation of the reason for the delay. The claim appears payable at A$71 once it arrives.",
     "reference": "Policy wording, sections 3 and 11",
     "calculation": [],
     "tests": "A required document that is present and incomplete: the carrier confirms the delay and leaves out the cause",

@@ -38,8 +38,8 @@ test("the avatar shows up to two initials", () => {
 });
 
 test("a point's bold figure is split as text, never parsed as markup", () => {
-  render(<p>{bolded("Up to **$3,000** <b>each</b>")}</p>);
-  expect(screen.getByText("$3,000").tagName).toBe("STRONG");
+  render(<p>{bolded("Up to **A$3,000** <b>each</b>")}</p>);
+  expect(screen.getByText("A$3,000").tagName).toBe("STRONG");
   expect(document.body).toHaveTextContent("<b>each</b>");
 });
 

@@ -11,7 +11,7 @@ We pay for loss, theft or accidental damage to your baggage and personal belongi
 We do not pay for:
 
 - Belongings left unattended. Unattended means out of your sight and out of your reach in a place the public can get to. Belongings in a vehicle are unattended unless they are locked in the trunk or the glove compartment and out of sight.
-- Cash above $100.
+- Cash above A$100.
 - Wear and tear, or gradual deterioration.
 - Damage caused by moths, vermin, insects or pets.
 - The value of information. For a laptop, a drive, a notebook or a document we pay for the physical item, and we do not pay for the data, the writing or the work it holds.

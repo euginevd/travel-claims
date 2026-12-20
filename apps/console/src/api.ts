@@ -570,6 +570,15 @@ export type ExamGrowth = z.infer<typeof ExamGrowthSchema>;
 const GateStatusSchema = z.enum(["pass", "watch", "fail", "none"]);
 export type GateStatus = z.infer<typeof GateStatusSchema>;
 
+/** The agent's last 7 days. */
+const WeekFiguresSchema = z.object({
+  decided_by_agent: z.number(),
+  auto_paid: z.number(),
+  auto_paid_total: z.number(),
+  need_a_handler: z.number(),
+});
+export type WeekFigures = z.infer<typeof WeekFiguresSchema>;
+
 export const OverviewSchema = z.object({
   version: z.object({
     version: z.number().nullable(),
@@ -805,7 +814,7 @@ export type Controls = z.infer<typeof ControlsSchema>;
 export const AuditEntrySchema = z.object({
   ref: z.string().default(""),
   at: z.string(),
-  kind: z.enum(["switch", "setting", "decision", "version", "evaluation", "reset"]),
+  kind: z.enum(["switch", "setting", "decision", "payment", "version", "evaluation", "reset"]),
   label: z.string(),
   change: z.string(),
   before: z.string().nullable().default(null),
@@ -948,6 +957,7 @@ export interface Api {
   getDetections: (days: LivePeriod) => Promise<Detections>;
   getSuccessCriteria: () => Promise<SuccessCriteria>;
   getOverview: () => Promise<Overview>;
+  getWeek: () => Promise<WeekFigures>;
   getControls: () => Promise<Controls>;
   /** Stops only: turning either back on is a senior handler's, in the dashboard. */
   stopAgent: (reason: string) => Promise<unknown>;
@@ -1103,6 +1113,7 @@ export function createApi(
     getDetections: (days) => call(DetectionsSchema, "GET", `/detections?days=${String(days)}`),
     getSuccessCriteria: () => call(SuccessCriteriaSchema, "GET", "/success-criteria"),
     getOverview: () => call(OverviewSchema, "GET", "/overview"),
+    getWeek: () => call(WeekFiguresSchema, "GET", "/week"),
     getControls: () => call(ControlsSchema, "GET", "/controls"),
     stopAgent: (reason) => call(z.object({}), "POST", "/switches/agent/off", { body: { reason } }),
     pausePayouts: (reason) =>

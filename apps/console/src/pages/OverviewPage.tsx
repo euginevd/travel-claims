@@ -10,7 +10,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { Api, GateStatus, Overview } from "../api";
 import { RangeBar } from "../components/Charts";
 import { AgentTeam } from "../components/AgentTeam";
-import { AlertsList, KpiRow } from "../components/OverviewWidgets";
+import { AlertsList, KpiRow, WeekBox } from "../components/OverviewWidgets";
 import { WattleMark } from "../components/Wattle";
 import { when } from "../format";
 import { wilson } from "../stats";
@@ -97,13 +97,18 @@ export function OverviewPage({ api, name = "" }: { api: Api; name?: string }) {
   const needs = (overview?.attention.length ?? 0) + alertCount;
   return (
     <section className="page-in overview view fit no-tabs" aria-labelledby="overview-heading">
-      <p className="eyebrow">
-        {today.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}
-      </p>
-      <h1 id="overview-heading" ref={heading} tabIndex={-1}>
-        {greeting(today)}
-        {name ? `, ${name.split(/\s+/)[0] ?? name}` : ""}
-      </h1>
+      <div className="overview-head">
+        <div>
+          <p className="eyebrow">
+            {today.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+          <h1 id="overview-heading" ref={heading} tabIndex={-1}>
+            {greeting(today)}
+            {name ? `, ${name.split(/\s+/)[0] ?? name}` : ""}
+          </h1>
+        </div>
+        <WeekBox api={api} />
+      </div>
       {error && (
         <p className="error" role="alert">
           {error}

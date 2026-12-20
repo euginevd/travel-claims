@@ -31,7 +31,7 @@ HOLD_BEFORE = 0.45  # hold this far before the next caption, clear of a scene's 
 SAY = [
     (r"\bAWS\b", "Amazon Web Services"),
     (r"CLM-1048", "claim ten forty-eight"),
-    (r"\$174\.87", "a hundred and seventy-four dollars eighty-seven"),
+    (r"A\$174\.87", "a hundred and seventy-four dollars eighty-seven"),
     (r"\bOWASP's\b", "oh-wasp's"),
     (r"\bOWASP\b", "oh-wasp"),
     (r"\bR1\b", "R one"),

@@ -5,7 +5,15 @@
  * /api/customer; src/fixtures/ holds real responses from them that the tests parse.
  */
 import { z } from "zod";
-import { type CognitoConfig, cognitoConfig, cognitoSignIn } from "@undercover/web-core/cognito";
+import {
+  cognitoAnswer,
+  type CognitoChallenge,
+  type CognitoConfig,
+  cognitoConfig,
+  type CognitoResult,
+  cognitoSignIn,
+  SignInChallenge,
+} from "@undercover/web-core/cognito";
 
 const DecisionKindSchema = z.enum(["approve", "decline", "refer"]);
 
@@ -286,6 +294,8 @@ export class ApiError extends Error {
 
 export interface Api {
   signIn: (email: string, password: string) => Promise<string>;
+  /** The authenticator code every customer's account needs (decision 88). */
+  answerChallenge: (challenge: CognitoChallenge, code: string) => Promise<string>;
   myProfile: () => Promise<Customer>;
   myPolicies: () => Promise<Policy[]>;
   myClaims: () => Promise<CustomerClaimSummary[]>;
@@ -341,6 +351,13 @@ async function errorFrom(response: Response): Promise<ApiError> {
   return new ApiError(response.status, FALLBACK_ERROR);
 }
 
+// A Cognito answer as the api's sign-in would give it: a token, the next step, or an ApiError.
+function signedIn(result: CognitoResult): string {
+  if ("token" in result) return result.token;
+  if ("challenge" in result) throw new SignInChallenge(result.challenge);
+  throw new ApiError(result.status, result.message);
+}
+
 export function createApi(
   fetchFn: Fetch,
   getToken: () => string | null,
@@ -372,18 +389,16 @@ export function createApi(
   return {
     signIn: async (email, password) => {
       if (cognito) {
-        const result = await cognitoSignIn(fetchFn, cognito, email, password);
-        if ("token" in result) return result.token;
-        // Customers' pool asks for no second step: one it does ask for can't be answered here.
-        if ("challenge" in result) {
-          throw new ApiError(403, "This account needs a sign-in step the portal doesn't offer.");
-        }
-        throw new ApiError(result.status, result.message);
+        return signedIn(await cognitoSignIn(fetchFn, cognito, email, password));
       }
       const answer = await call(SignInSchema, "POST", "/dev/sign-in", {
         body: { email, password },
       });
       return answer.id_token;
+    },
+    answerChallenge: async (challenge, code) => {
+      if (!cognito) throw new ApiError(400, "This sign-in has no authenticator step.");
+      return signedIn(await cognitoAnswer(fetchFn, cognito, challenge, code));
     },
     testSignIn: async () => {
       const answer = await call(SignInSchema, "POST", "/dev/test-sign-in", {

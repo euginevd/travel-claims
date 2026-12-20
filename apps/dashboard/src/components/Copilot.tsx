@@ -350,10 +350,10 @@ function Bubble({
   );
 }
 
-/** What the last answer took, in a quiet line: "3 steps · 4.2 s · $0.012". */
-export function turnLine(turn: Pick<Conversation, "steps" | "seconds" | "cost_usd">): string {
+/** What the last answer took, in a quiet line: "3 steps · 4.2 s · A$0.012". */
+export function turnLine(turn: Pick<Conversation, "steps" | "seconds" | "cost">): string {
   const steps = `${String(turn.steps)} ${turn.steps === 1 ? "step" : "steps"}`;
-  return `${steps} · ${turn.seconds.toFixed(1)} s · $${turn.cost_usd.toFixed(3)}`;
+  return `${steps} · ${turn.seconds.toFixed(1)} s · A$${turn.cost.toFixed(3)}`;
 }
 
 /** What a card asks, what going ahead does, and the answer its button sends. */

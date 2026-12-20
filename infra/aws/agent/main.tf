@@ -3,20 +3,13 @@ data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 data "aws_region" "current" {}
 
-# Claude's Australian inference profiles, found in the region unless a variable names one.
-data "aws_bedrock_inference_profiles" "system" {
-  type = "SYSTEM_DEFINED"
-}
-
+# Claude on Bedrock, through Australia's inference profiles and nothing else (decision 78).
 locals {
-  profiles = data.aws_bedrock_inference_profiles.system.inference_profile_summaries[*].inference_profile_id
-  bedrock  = var.model_provider == "bedrock"
-  # The API takes plain names; Bedrock takes Australia's inference profiles.
-  sonnet = local.bedrock ? coalesce(var.sonnet_model, try(sort([for id in local.profiles : id if startswith(id, "au.anthropic.claude-sonnet-5-5")])[0], "none")) : "claude-sonnet-5-5"
-  haiku  = local.bedrock ? coalesce(var.haiku_model, try(sort([for id in local.profiles : id if startswith(id, "au.anthropic.claude-haiku-5-5")])[0], "none")) : "claude-haiku-5-5"
+  sonnet = module.vended.models["claude-sonnet-5-5"]
+  haiku  = module.vended.models["claude-haiku-5-5"]
   # Compare's dearer models, where Australia offers them: their profiles, or none.
-  opus  = local.bedrock ? try(sort([for id in local.profiles : id if startswith(id, "au.anthropic.claude-opus-5-5")])[0], "") : "claude-opus-5-5"
-  fable = local.bedrock ? try(sort([for id in local.profiles : id if startswith(id, "au.anthropic.claude-fable-5-2")])[0], "") : "claude-fable-5-2"
+  opus  = module.vended.models["claude-opus-5-5"]
+  fable = module.vended.models["claude-fable-5-2"]
 }
 
 locals {
@@ -24,7 +17,7 @@ locals {
   partition = data.aws_partition.current.partition
   region    = data.aws_region.current.region
   prefix    = "${var.project}-${var.environment}"
-  boundary  = "arn:${local.partition}:iam::${local.account}:policy/${var.project}-boundary"
+  boundary  = module.vended.boundary_arn
   # Runtime names allow letters, digits and underscores only.
   runtime_name = "${replace(var.project, "-", "_")}_${var.environment}_agent"
 }
@@ -87,8 +80,6 @@ locals {
 
 locals {
   discovery = { for name, pool in data.aws_cognito_user_pools.pool : name => "https://cognito-idp.${local.region}.amazonaws.com/${one(pool.ids)}/.well-known/openid-configuration" }
-  # The Anthropic key's provider in the token vault (secrets unit), when the apps use the API.
-  key_provider = local.bedrock ? "" : "${local.prefix}-anthropic"
 }
 
 resource "aws_iam_role" "agent" {
@@ -141,33 +132,16 @@ resource "aws_iam_role_policy" "agent" {
       {
         Effect = "Allow"
         Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:ApplyGuardrail"]
-        Resource = [
-          # Australia only (spec: customer data stays in Australia): the au. profiles, and the
-          # models in the two Australian regions those profiles route to.
+        Resource = concat(module.vended.model_profile_arns, [
+          # Australia only (spec: customer data stays in Australia): the au. profiles, the landing zone's copy
+          # of one, and the models in the two Australian regions those profiles route to.
           "arn:${local.partition}:bedrock:ap-southeast-2::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:ap-southeast-4::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:${local.region}:${local.account}:inference-profile/au.anthropic.claude-*",
           "arn:${local.partition}:bedrock:${local.region}:${local.account}:guardrail/*",
-        ]
+        ])
       },
       { Effect = "Allow", Action = "ssm:GetParameter", Resource = local.app_parameter_arn },
-      # The Anthropic key from the token vault, through the agent's workload identity.
-      {
-        Effect = "Allow"
-        Action = "bedrock-agentcore:GetResourceApiKey"
-        Resource = [
-          "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:token-vault/default",
-          "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:token-vault/default/apikeycredentialprovider/*",
-          # The directory too: AgentCore checks the call against it as well as the workload.
-          "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default",
-          "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default/workload-identity/${local.prefix}-agent",
-        ]
-      },
-      {
-        Effect   = "Allow"
-        Action   = "secretsmanager:GetSecretValue"
-        Resource = "arn:${local.partition}:secretsmanager:${local.region}:${local.account}:secret:bedrock-agentcore-identity!default/apikey/${local.prefix}-*"
-      },
       # A machine token for the agent's calls back to the api, from the vault (decision 38).
       {
         Effect = "Allow"
@@ -784,19 +758,22 @@ resource "aws_bedrockagentcore_agent_runtime" "agent" {
   }]
 
   environment_variables = {
-    ENVIRONMENT      = var.environment
-    APP_SECRET       = local.app_parameter
-    MODEL_PROVIDER   = var.model_provider
+    ENVIRONMENT = var.environment
+    APP_SECRET  = local.app_parameter
+    # Claude on Bedrock, always: no setting puts the Anthropic API on AWS (decision 78).
+    MODEL_PROVIDER   = "bedrock"
     CONTEXT_AWS_AUTH = "true"
     # The context layer through its gateway, signed for AgentCore, with Gateway's tool names.
-    CONTEXT_AWS_SERVICE         = "bedrock-agentcore"
-    CONTEXT_TOOL_PREFIX         = "${aws_bedrockagentcore_gateway_target.context.name}___"
-    AGENTCORE_RUNTIME           = "true"
-    CLAIM_MODEL                 = local.sonnet
-    IMPROVER_MODEL              = local.sonnet
-    SCREENING_MODEL             = local.haiku
-    SPECIALIST_MODEL            = local.haiku
-    DRAFTING_MODEL              = local.haiku
+    CONTEXT_AWS_SERVICE = "bedrock-agentcore"
+    CONTEXT_TOOL_PREFIX = "${aws_bedrockagentcore_gateway_target.context.name}___"
+    AGENTCORE_RUNTIME   = "true"
+    CLAIM_MODEL         = local.sonnet
+    IMPROVER_MODEL      = local.sonnet
+    SCREENING_MODEL     = local.haiku
+    SPECIALIST_MODEL    = local.haiku
+    DRAFTING_MODEL      = local.haiku
+    # The landing zone's own profile for a model, by the model's name; none when standalone.
+    MODEL_PROFILES              = module.vended.model_profiles
     EXTRA_MODELS                = join(",", compact([local.opus, local.fable]))
     UNDERCOVER_API              = local.api_endpoint
     UNDERCOVER_CONTEXT          = aws_bedrockagentcore_gateway.context.gateway_url
@@ -805,9 +782,7 @@ resource "aws_bedrockagentcore_agent_runtime" "agent" {
     RECEIPT_READER              = var.receipt_reader
     DATA_AUTOMATION_PROJECT_ARN = var.receipt_reader == "data-automation" ? awscc_bedrock_data_automation_project.receipts[0].project_arn : ""
     CODE_INTERPRETER_ID         = try(aws_bedrockagentcore_code_interpreter.programs[0].code_interpreter_id, "")
-    # The agent's workload identity, and the vaulted Anthropic key it fetches with it (none on Bedrock).
-    WORKLOAD_NAME          = "${local.prefix}-agent"
-    ANTHROPIC_KEY_PROVIDER = local.key_provider
+    WORKLOAD_NAME               = "${local.prefix}-agent"
     # Its machine token for the api, in place of the shared key (decision 38).
     API_TOKEN_PROVIDER = "${local.prefix}-api-access"
     #checkov:skip=CKV_SECRET_6: an OAuth scope name, not a secret
@@ -818,12 +793,6 @@ resource "aws_bedrockagentcore_agent_runtime" "agent" {
 
   depends_on = [aws_iam_role_policy.agent, aws_bedrockagentcore_gateway_target.context]
 
-  lifecycle {
-    precondition {
-      condition     = !local.bedrock || (local.sonnet != "none" && local.haiku != "none")
-      error_message = "No Australian inference profile for Claude Sonnet 5.5 or Haiku 5.5 here: turn on model access in the Bedrock console, or set sonnet_model and haiku_model."
-    }
-  }
 }
 
 # Tells the api where the agent runs, and the Copilot where its context gateway is, through the

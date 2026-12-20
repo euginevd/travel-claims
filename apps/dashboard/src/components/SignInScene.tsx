@@ -30,14 +30,14 @@ export const FRAMES: Frame[] = [
     say: "Sources attached to every check",
   },
   {
-    title: "Recommends approve $1,150",
+    title: "Recommends approve A$1,150",
     detail: "Item limits applied, less the excess",
     pill: "Needs sign-off",
     tone: "warn",
     say: "Over the limit, so a senior handler signs off",
   },
   {
-    title: "Recommends approve $1,150",
+    title: "Recommends approve A$1,150",
     detail: "Item limits applied, less the excess",
     pill: "Approved",
     tone: "good",
@@ -87,7 +87,7 @@ export function SignInScene() {
               <p className="scene-id">CLM-1011 · Owen Gallagher · Premium</p>
               <p className="scene-title">Best man&apos;s suitcase lost on the way to a wedding</p>
             </div>
-            <span className="scene-amount">$1,950</span>
+            <span className="scene-amount">A$1,950</span>
           </div>
           <div className="scene-rec">
             <WattleMark size={26} />

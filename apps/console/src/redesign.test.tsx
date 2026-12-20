@@ -116,9 +116,9 @@ test("the ring and the meter draw their share, and nothing past the whole", () =
 
 test("the sign-in illustration plays its loop and stays still when asked", () => {
   expect(frameAt(0)).toMatchObject({ done: 0, straightThrough: "–", cost: "–", chips: 0 });
-  expect(frameAt(9)).toMatchObject({ done: 4, straightThrough: "75%", cost: "$0.03" });
+  expect(frameAt(9)).toMatchObject({ done: 4, straightThrough: "75%", cost: "A$0.03" });
   expect(frameAt(14).say).toBe("Every decision traced end to end");
-  expect(frameAt(30)).toMatchObject({ done: 25, cost: "$0.04", say: "Running the red team" });
+  expect(frameAt(30)).toMatchObject({ done: 25, cost: "A$0.04", say: "Running the red team" });
   expect(frameAt(55)).toMatchObject({ chips: 3, straightThrough: "80%" });
   expect(frameAt(55).say).toMatch(/All attacks held/);
 

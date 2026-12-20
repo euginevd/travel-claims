@@ -126,7 +126,7 @@ function EntryRow({ entry }: { entry: Entry }) {
         <Bot size={14} strokeWidth={1.75} aria-hidden="true" />
         <span>
           Claude {modelName(call.model)} · {call.input_tokens.toLocaleString("en-AU")} in /{" "}
-          {call.output_tokens.toLocaleString("en-AU")} out · ${call.cost.toFixed(4)}
+          {call.output_tokens.toLocaleString("en-AU")} out · A${call.cost.toFixed(4)}
           {call.latency_ms === null ? "" : ` · ${(call.latency_ms / 1000).toFixed(1)}s`}
         </span>
       </li>
@@ -252,7 +252,7 @@ function Cost({ trace }: { trace: Trace }) {
             <dt>
               Claude {name} × {found.calls}
             </dt>
-            <dd>${found.cost.toFixed(4)}</dd>
+            <dd>A${found.cost.toFixed(4)}</dd>
           </div>
         ))}
       </dl>

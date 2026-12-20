@@ -1483,6 +1483,49 @@ main.signin-main {
   font-size: 13.5px;
 }
 
+/* The authenticator step: the setup key as text to type or paste into an authenticator app. */
+.mfa-key {
+  display: grid;
+  gap: 4px;
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--soft);
+  font-size: 13px;
+}
+
+.mfa-key dt {
+  color: var(--ink-2);
+}
+
+.mfa-key dd {
+  margin: 0 0 6px;
+}
+
+.mfa-key code {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.mfa-key .mfa-uri {
+  font-size: 12px;
+}
+
+.signin-meta .link-button {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 /* The sign-in button: a glass knob with the arrow, which widens and turns coral on hover. */
 .go {
   width: 100%;

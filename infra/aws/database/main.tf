@@ -5,9 +5,10 @@ locals {
 }
 
 # Serverless PostgreSQL with IAM sign-in, so no password exists; the platform's key with
-# ENCRYPTION_KEYS=platform (encryption.tf), an AWS-owned key otherwise.
+# ENCRYPTION_KEYS=platform (vended.tf), an AWS-owned key otherwise.
 resource "aws_dsql_cluster" "records" {
-  kms_encryption_key = local.data_key
+  kms_encryption_key          = local.data_key
+  deletion_protection_enabled = var.environment == "prod"
 
   # Backup=daily: the platform's backup plan selects it by this tag (decision 38).
   tags = { Name = "${local.prefix}-records", Backup = "daily" }
@@ -17,10 +18,11 @@ resource "aws_dsql_cluster" "records" {
 resource "aws_dynamodb_table" "checkpoints" {
   #checkov:skip=CKV_AWS_119: an AWS-owned key is enough for made-up data; a customer key is a setting (decision 45)
   #checkov:skip=CKV_AWS_28: point-in-time recovery costs and the data is made up; on before real data
-  name         = "${local.prefix}-checkpoints"
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "PK"
-  range_key    = "SK"
+  name                        = "${local.prefix}-checkpoints"
+  billing_mode                = "PAY_PER_REQUEST"
+  deletion_protection_enabled = var.environment == "prod"
+  hash_key                    = "PK"
+  range_key                   = "SK"
 
   attribute {
     name = "PK"
@@ -51,10 +53,11 @@ resource "aws_dynamodb_table" "checkpoints" {
 resource "aws_dynamodb_table" "copilot" {
   #checkov:skip=CKV_AWS_119: an AWS-owned key is enough for made-up data; a customer key is a setting (decision 45)
   #checkov:skip=CKV_AWS_28: point-in-time recovery costs and the data is made up; on before real data
-  name         = "${local.prefix}-copilot"
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "PK"
-  range_key    = "SK"
+  name                        = "${local.prefix}-copilot"
+  billing_mode                = "PAY_PER_REQUEST"
+  deletion_protection_enabled = var.environment == "prod"
+  hash_key                    = "PK"
+  range_key                   = "SK"
 
   attribute {
     name = "PK"

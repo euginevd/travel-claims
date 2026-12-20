@@ -533,7 +533,7 @@ class DecisionRequest(Strict):
     """A decision to record, which claims manual section 14 checks."""
 
     decision: DecisionKind
-    payout: Dollars = Field(ge=0, description="In US dollars, 0 for a decline or referral")
+    payout: Dollars = Field(ge=0, description="In Australian dollars, 0 for a decline or referral")
     section: str = Field(max_length=500, description="The sections relied on")
     reason: str = Field(max_length=4000, description="Two or three sentences for a colleague")
     maker: Literal["claim_agent", "hidden_instruction_check"] = Field(
@@ -548,7 +548,7 @@ class DecisionRequest(Strict):
 
 
 class PaymentRequest(Strict):
-    amount: Dollars = Field(gt=0, description="The approved payout in US dollars")
+    amount: Dollars = Field(gt=0, description="The approved payout in Australian dollars")
 
 
 class HoldRequest(Strict):
@@ -596,7 +596,7 @@ class ModelCallRequest(Strict):
     model: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
     input_tokens: int = Field(ge=0, le=MAX_INT)
     output_tokens: int = Field(ge=0, le=MAX_INT)
-    cost: float = Field(ge=0, le=MAX_COST, allow_inf_nan=False, description="In US dollars")
+    cost: float = Field(ge=0, le=MAX_COST, allow_inf_nan=False, description="In Australian dollars")
     latency_ms: int | None = Field(default=None, ge=0, le=MAX_INT)
 
 

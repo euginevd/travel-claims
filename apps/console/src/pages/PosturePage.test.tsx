@@ -16,7 +16,7 @@ test("shows the verdict, four figures, each layer and the gaps, most severe firs
   expect(
     await screen.findByText("Every attack was stopped, but parts are untested"),
   ).toBeInTheDocument();
-  expect(screen.getByText(/2 of 2 attacks were stopped and \$0.00 was paid/)).toBeInTheDocument();
+  expect(screen.getByText(/2 of 2 attacks were stopped and A\$0.00 was paid/)).toBeInTheDocument();
 
   const tiles = screen.getByRole("list", { name: "Security at a glance" });
   expect(within(tiles).getByText("2 of 2")).toBeInTheDocument();

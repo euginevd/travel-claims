@@ -15,8 +15,11 @@ from undercover_api.posture import OUTPUT_CHECK
 
 
 def guarded(request: DecisionRequest) -> tuple[DecisionRequest, list[str]]:
-    """The decision with its reason and its requests to the customer scrubbed."""
+    """The decision with its section, reason and requests to the customer scrubbed."""
     reason, removed = scrub(request.reason)
+    # The section is the model's own words too, and the audit log keeps it for good.
+    section, found = scrub(request.section)
+    removed.extend(kind for kind in found if kind not in removed)
     asks: list[str] = []
     for ask in request.customer_requests:
         clean, found = scrub(ask)
@@ -29,11 +32,17 @@ def guarded(request: DecisionRequest) -> tuple[DecisionRequest, list[str]]:
         clean, found = scrub(check.detail)
         checks.append(check.model_copy(update={"detail": clean[:DETAIL_LENGTH]}))
         removed.extend(kind for kind in found if kind not in removed)
-    update = {"reason": reason[:REASON_LENGTH], "customer_requests": asks, "checklist": checks}
+    update = {
+        "reason": reason[:REASON_LENGTH],
+        "section": section[:SECTION_LENGTH],
+        "customer_requests": asks,
+        "checklist": checks,
+    }
     return request.model_copy(update=update), removed
 
 
 REQUEST_LENGTH = 300
+SECTION_LENGTH = 500
 DETAIL_LENGTH = 500
 REASON_LENGTH = 4000
 

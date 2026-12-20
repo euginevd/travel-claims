@@ -22,7 +22,7 @@ const FOUND: Detections = {
       control: "Payout held",
       claim_id: "CLM-1896",
       at: "2026-11-09T14:22:00Z",
-      summary: "Approved $2,140.00, over the $1,000.00 approval limit",
+      summary: "Approved A$2,140.00, over the A$1,000.00 approval limit",
       outcome: "Held for a senior handler",
       after: "Waiting for sign-off",
     },

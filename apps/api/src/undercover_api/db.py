@@ -455,6 +455,34 @@ assistant_calls = Table(
     Column("created_at", String(32), nullable=False),
 )
 
+# Each time a handler decided over the agent, kept as it was said: the claim's decision holds only
+# the newest, and a demo reset clears that. Append-only, so the audit log can seal what it says.
+# nth counts a claim's overrides; 0 is one from before this table, whose seal says less.
+claim_overrides = Table(
+    "claim_overrides",
+    metadata,
+    Column("claim_id", String(20), primary_key=True),
+    Column("nth", Integer, primary_key=True, autoincrement=False),
+    Column("decision", String(10), nullable=False),
+    Column("payout", Money, nullable=False),
+    Column("override", JSON, nullable=False),
+    Column("created_at", String(32), nullable=False),
+)
+
+# Each decision the agent makes and each payment, kept as its own record for the audit log: a
+# handler's decision, a send-back or a demo reset changes the claim, never what's written here.
+claim_records = Table(
+    "claim_records",
+    metadata,
+    Column("claim_id", String(20), primary_key=True),
+    Column("nth", Integer, primary_key=True, autoincrement=False),
+    Column("kind", String(10), nullable=False),
+    Column("change", String(200), nullable=False),
+    Column("reason", Text),
+    Column("made_by", String(200), nullable=False),
+    Column("created_at", String(32), nullable=False),
+)
+
 # The audit log's seals: each entry's digest, chained to the one before (audit_chain.py).
 audit_seals = Table(
     "audit_seals",

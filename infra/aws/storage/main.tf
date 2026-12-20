@@ -1,15 +1,19 @@
 # Customers' receipts: private, encrypted, TLS-only, under the api's random names.
 data "aws_caller_identity" "current" {}
 
+locals {
+  prod = var.environment == "prod"
+}
+
 resource "aws_s3_bucket" "receipts" {
   #checkov:skip=CKV_AWS_18: access logs need a second bucket; CloudTrail data events cover who read what if audits ask
   #checkov:skip=CKV_AWS_144: one region is enough for a demo; real data would replicate within Australia
-  #checkov:skip=CKV_AWS_145: the platform's key with ENCRYPTION_KEYS=platform (encryption.tf), S3-managed otherwise
+  #checkov:skip=CKV_AWS_145: the platform's key with ENCRYPTION_KEYS=platform (vended.tf), S3-managed otherwise
   #checkov:skip=CKV2_AWS_62: nothing reacts to new receipts but the malware scan (malware.tf)
   #checkov:skip=CKV_AWS_19: always encrypted below, S3-managed or the platform's key; the check can't follow the condition
   bucket = "${var.project}-receipts-${var.environment}-${data.aws_caller_identity.current.account_id}"
   # Torn down with its receipts.
-  force_destroy = true
+  force_destroy = !local.prod
   # Backup=daily: the platform's backup policy selects it by this tag (decision 45).
   tags = { Backup = "daily" }
 }
@@ -29,7 +33,7 @@ resource "aws_s3_bucket_ownership_controls" "receipts" {
   }
 }
 
-# trivy:ignore:AWS-0132 the platform's key with ENCRYPTION_KEYS=platform (encryption.tf), S3-managed otherwise
+# trivy:ignore:AWS-0132 the platform's key with ENCRYPTION_KEYS=platform (vended.tf), S3-managed otherwise
 resource "aws_s3_bucket_server_side_encryption_configuration" "receipts" {
   bucket = aws_s3_bucket.receipts.id
   rule {

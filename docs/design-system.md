@@ -88,7 +88,7 @@ UnderCover's brand, "Canopy" (decision 21): white pages, faint glows, dark text 
 ## Words
 
 34. Australian English, sentence case, warm and plain; buttons say what happens, errors what to do next.
-35. Money in US dollars to 2 decimals; dates as `8 Nov 2026`.
+35. Money in Australian dollars, written `A$1,234.50`; dates as `8 Nov 2026`.
 
 ## This project
 
