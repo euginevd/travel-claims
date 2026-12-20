@@ -58,7 +58,7 @@ resource "aws_s3_bucket" "web" {
   for_each = local.apps
 
   bucket        = "${var.project}-web-${var.environment}-${each.key}-${local.account}"
-  force_destroy = true
+  force_destroy = var.environment != "prod"
 }
 
 resource "aws_s3_bucket_public_access_block" "web" {

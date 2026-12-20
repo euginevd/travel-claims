@@ -21,4 +21,4 @@ The network is the main fixed cost, and the landing zone carries it. Standalone 
 
 ## Status
 
-Accepted. Not built yet: [#168](https://github.com/euginevd/travel-claims/issues/168)
+Accepted. Built as code; nothing is deployed

@@ -1,35 +1,5 @@
-# Where this unit's code runs (decision 36). private: in the platform's private subnets, reaching AWS
-# through its VPC endpoints and anything else through its egress, found by the /platform/network/*
-# parameters it publishes. public: no VPC, to save the network's cost.
-variable "network" {
-  description = "private: the platform's private subnets; public: no VPC"
-  type        = string
-  default     = "public"
-  validation {
-    condition     = contains(["private", "public"], var.network)
-    error_message = "network is private or public."
-  }
-}
-
-data "aws_ssm_parameter" "vpc" {
-  count = var.network == "private" ? 1 : 0
-  name  = "/platform/network/vpc-id"
-}
-
-data "aws_ssm_parameter" "subnets" {
-  count = var.network == "private" ? 1 : 0
-  name  = "/platform/network/private-subnet-ids"
-}
-
-data "aws_vpc" "platform" {
-  count = var.network == "private" ? 1 : 0
-  id    = data.aws_ssm_parameter.vpc[0].insecure_value
-}
-
-locals {
-  private = var.network == "private"
-  subnets = local.private ? split(",", data.aws_ssm_parameter.subnets[0].insecure_value) : []
-}
+# Where this unit's code runs: the landing zone's private subnets, reaching AWS through VPC endpoints and
+# anything else through the platform's egress. A standalone account may have no VPC (decisions 36 and 80).
 
 # Nothing comes in; out, only HTTPS (through the endpoints or the egress) and PostgreSQL to DSQL's endpoint.
 # trivy:ignore:AWS-0104 out through the platform's egress, which an enterprise inspects centrally
@@ -39,7 +9,7 @@ resource "aws_security_group" "workload" {
 
   name        = "${var.project}-${var.environment}-functions"
   description = "Outbound HTTPS and PostgreSQL for the ${var.project} functions"
-  vpc_id      = data.aws_ssm_parameter.vpc[0].insecure_value
+  vpc_id      = module.vended.vpc_id
 
   egress {
     description = "HTTPS to AWS services and the app URLs"
@@ -54,6 +24,6 @@ resource "aws_security_group" "workload" {
     from_port   = 5432
     to_port     = 5432
     protocol    = "tcp"
-    cidr_blocks = [data.aws_vpc.platform[0].cidr_block]
+    cidr_blocks = [module.vended.vpc_cidr]
   }
 }

@@ -6,10 +6,7 @@ locals {
   sso_provider = "Okta"
   sso_pools    = var.staff_saml_metadata_url == "" ? toset([]) : toset(["staff", "engineering"])
   sso_urls     = [for url in split(",", var.staff_sign_in_urls) : trimspace(url) if trimspace(url) != ""]
-  boundary     = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project}-boundary"
 }
-
-data "aws_partition" "current" {}
 
 resource "aws_cognito_identity_provider" "sso" {
   for_each = local.sso_pools
@@ -51,8 +48,8 @@ data "archive_file" "sso_groups" {
 resource "aws_iam_role" "sso_groups" {
   count = length(local.sso_pools) > 0 ? 1 : 0
 
-  name                 = "${var.project}-identity-sso-groups-${var.environment}"
-  permissions_boundary = local.boundary
+  name                 = "${local.prefix}-sso-groups"
+  permissions_boundary = module.vended.boundary_arn
   assume_role_policy = jsonencode({
     Version   = "2012-10-17"
     Statement = [{ Effect = "Allow", Action = "sts:AssumeRole", Principal = { Service = "lambda.amazonaws.com" } }]
@@ -79,7 +76,7 @@ resource "aws_cloudwatch_log_group" "sso_groups" {
   #checkov:skip=CKV_AWS_158: AWS-owned encryption is enough for these logs
   for_each = local.sso_pools
 
-  name              = "/aws/lambda/${var.project}-identity-${each.key}-groups-${var.environment}"
+  name              = "/aws/lambda/${local.prefix}-${each.key}-groups"
   retention_in_days = 14
 }
 
@@ -92,7 +89,7 @@ resource "aws_lambda_function" "sso_groups" {
   #checkov:skip=CKV_AWS_50: a few lines with no calls out; nothing to trace
   for_each = local.sso_pools
 
-  function_name    = "${var.project}-identity-${each.key}-groups-${var.environment}"
+  function_name    = "${local.prefix}-${each.key}-groups"
   role             = aws_iam_role.sso_groups[0].arn
   runtime          = "python3.14"
   handler          = "sso_groups.handler"

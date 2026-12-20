@@ -689,7 +689,6 @@ Resources:
                   - apigateway:GET
                   - bedrock-agentcore:GetAgentRuntime
                   - bedrock-agentcore:GetAgentRuntimeEndpoint
-                  - bedrock-agentcore:GetApiKeyCredentialProvider
                   - bedrock-agentcore:GetCodeInterpreter
                   - bedrock-agentcore:GetGateway
                   - bedrock-agentcore:GetGatewayTarget
@@ -704,7 +703,6 @@ Resources:
                   - bedrock-agentcore:ListAgentRuntimeEndpoints
                   - bedrock-agentcore:ListAgentRuntimeVersions
                   - bedrock-agentcore:ListAgentRuntimes
-                  - bedrock-agentcore:ListApiKeyCredentialProviders
                   - bedrock-agentcore:ListCodeInterpreters
                   - bedrock-agentcore:ListGatewayTargets
                   - bedrock-agentcore:ListGateways
@@ -909,7 +907,6 @@ Resources:
               - bedrock-agentcore:AuthorizeAction
               - bedrock-agentcore:BatchCreateMemoryRecords
               - bedrock-agentcore:GetPolicyEngine
-              - bedrock-agentcore:GetResourceApiKey
               - bedrock-agentcore:GetResourceOauth2Token
               - bedrock-agentcore:GetWorkloadAccessToken
               - bedrock-agentcore:GetWorkloadAccessTokenForJWT

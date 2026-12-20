@@ -1,12 +1,18 @@
 name: aws
 
-# One Terraform root per deployable unit in infra/aws/<unit>/: plan with a read-only role, apply after approval
-# in the apply environment.
-# dev: a PR plans the units it changes, a merge to main plans every unit and applies the ones with
-# changes. dev is the only target: a prototype (decision 28).
-# Repository variables: PROJECT_NAME, and optionally AWS_REGION (default ap-southeast-2).
-# Environment variables, set on each aws-<target>-plan and aws-<target>-apply environment from that
-# account's bootstrap stack: AWS_PLAN_ROLE_ARN (plan), AWS_DEPLOY_ROLE_ARN (apply), TF_STATE_BUCKET (both).
+# One Terraform root per deployable unit in infra/aws/<unit>/, the same for every environment: plan with a
+# read-only role, then apply with the deploy role.
+# dev: a merge to main plans every unit and applies the ones with changes. Standalone, a PR also plans the units
+# it changes; on the landing zone it can't, as each environment there takes jobs from main only.
+# test: by hand, or from promote.yml. prod: only from promote.yml, whose prod jobs are switched off.
+#
+# Switched off until the repository variable PROJECT_NAME is set: tcla on the landing zone.
+# On the landing zone (decision 79) the GitHub environments are dev, test and prod, and the landing zone sets
+# their variables: AWS_PLAN_ROLE_ARN, AWS_DEPLOY_ROLE_ARN, AWS_REGION, STATE_BUCKET, PERMISSIONS_BOUNDARY_ARN,
+# VPC_ID, SUBNET_IDS_JSON and TAGS_JSON. Each has its own account, state and deploy role, and its settings are
+# in infra/aws/_settings/<environment>.json.
+# With the repository variable STANDALONE=true (decision 82) the environments are aws-<target>-plan and
+# aws-<target>-apply, from this repo's bootstrap stack, and the settings are the repository variables below.
 # Cost comment: secret INFRACOST_API_KEY; optional variables MONTHLY_COST_LIMIT (warns above it) and COST_CURRENCY (default USD).
 on:
   pull_request:
@@ -19,7 +25,7 @@ on:
       target:
         description: Environment to deploy to
         type: choice
-        options: [dev]
+        options: [dev, test]
         default: dev
       unit:
         description: Unit folder under infra/aws/, or all
@@ -29,6 +35,21 @@ on:
         type: choice
         options: [apply, destroy]
         default: apply
+  # From promote.yml, the only way to name prod.
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      unit:
+        type: string
+        default: all
+      action:
+        type: string
+        default: apply
+    secrets:
+      INFRACOST_API_KEY:
+        required: false
 
 permissions:
   contents: read
@@ -46,13 +67,8 @@ env:
   TF_VAR_project: ${{ vars.PROJECT_NAME }}
   TF_VAR_environment: ${{ inputs.target || 'dev' }}
   TF_VAR_region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
-  # Optional: Bedrock IDs for Claude; the agent and functions units find Australia's profiles when unset.
-  TF_VAR_sonnet_model: ${{ vars.SONNET_MODEL }}
-  TF_VAR_haiku_model: ${{ vars.HAIKU_MODEL }}
-  # Which Claude the apps call on AWS: anthropic (the ANTHROPIC_* secrets, dev only) or bedrock, the default.
-  TF_VAR_model_provider: ${{ vars.MODEL_PROVIDER || 'bedrock' }}
-  # Bump to write a new Anthropic key into the settings.
-  TF_VAR_anthropic_key_version: ${{ vars.ANTHROPIC_KEY_VERSION || '1' }}
+  # The settings below are for a standalone account: the plan job's Settings step replaces every one of them on
+  # the landing zone. None chooses Claude's provider: on AWS it's Bedrock in Australia, always (decision 78).
   # on: the platform's Firewall Manager applies its WAF policy to the sites; off: no WAF (decision 51).
   TF_VAR_cloudfront_waf: ${{ vars.CLOUDFRONT_WAF || 'off' }}
   # How receipts are read before any model sees them (decision 50).
@@ -94,7 +110,7 @@ jobs:
 
       # Manual run: the chosen unit, or all. Merge to main: every unit, so one an earlier run failed, or left
       # unapproved, is planned again; a unit with no changes uploads no plan and its apply skips.
-      # PR: every unit when the workflow changed, otherwise the units with changed files.
+      # PR: every unit when the workflow or a shared folder (infra/aws/_*) changed, otherwise the units with changed files.
       - id: units
         env:
           EVENT: ${{ github.event_name }}
@@ -111,7 +127,7 @@ jobs:
           else
             # A diff that can't be read plans every unit.
             changed=$(git diff --name-only "$BASE" "$GITHUB_SHA" 2>/dev/null) || changed=.github/workflows/aws.yml
-            if echo "$changed" | grep -qx '\.github/workflows/aws\.yml'; then
+            if echo "$changed" | grep -qE '^(\.github/workflows/aws\.yml$|infra/aws/_)'; then
               units="$all"
             else
               # The knowledge base's files live in data/knowledge; the agent unit ingests them.
@@ -123,10 +139,10 @@ jobs:
   # Skipped until the project is bootstrapped and PROJECT_NAME is set.
   plan:
     needs: detect
-    if: needs.detect.outputs.units != '[]' && vars.PROJECT_NAME != ''
+    if: needs.detect.outputs.units != '[]' && vars.PROJECT_NAME != '' && (github.event_name != 'pull_request' || vars.STANDALONE == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: aws-${{ inputs.target || 'dev' }}-plan
+    environment: ${{ vars.STANDALONE == 'true' && format('aws-{0}-plan', inputs.target || 'dev') || inputs.target || 'dev' }}
     permissions:
       contents: read
       id-token: write
@@ -150,24 +166,35 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
+      # The environment's reviewed settings and what the landing zone vended; standalone, the variables above stay.
+      - name: Settings
+        env:
+          STANDALONE: ${{ vars.STANDALONE }}
+          PERMISSIONS_BOUNDARY_ARN: ${{ vars.PERMISSIONS_BOUNDARY_ARN }}
+          VPC_ID: ${{ vars.VPC_ID }}
+          SUBNET_IDS_JSON: ${{ vars.SUBNET_IDS_JSON }}
+          TAGS_JSON: ${{ vars.TAGS_JSON }}
+        run: python3 ../../../scripts/aws-settings.py "$TARGET" >> "$GITHUB_ENV"
+
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 
       - run: terraform fmt -check -recursive
-      - run: terraform init -input=false -backend-config="region=$AWS_REGION" -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=$PROJECT_NAME/$UNIT.tfstate"
+      - run: terraform init -input=false -backend-config="region=$AWS_REGION" -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=$PROJECT_NAME/$TARGET/$UNIT.tfstate"
         env:
-          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_BUCKET: ${{ vars.STATE_BUCKET || vars.TF_STATE_BUCKET }}
       - run: terraform validate
 
-      # -detailed-exitcode: 0 no changes, 2 changes, 1 error.
+      # -detailed-exitcode: 0 no changes, 2 changes, 1 error. No lock: the landing zone's plan role is read-only, so
+      # it can't write one. Apply takes the lock, and refuses a plan made before the state changed.
       - name: Plan
         env:
           DESTROY: ${{ inputs.action == 'destroy' && '-destroy' || '' }}
         run: |
           ec=0
-          terraform plan -input=false ${DESTROY:+"$DESTROY"} -out=tfplan -detailed-exitcode || ec=$?
+          terraform plan -input=false -lock=false ${DESTROY:+"$DESTROY"} -out=tfplan -detailed-exitcode || ec=$?
           [ "$ec" -eq 1 ] && exit 1
           terraform show -json tfplan > plan.json
           # No changes: no plan and no zip are kept, so nothing is uploaded and no approval is asked for.
@@ -201,7 +228,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cost-${{ matrix.unit }}
+          name: cost-${{ env.TARGET }}-${{ matrix.unit }}
           path: infra/aws/${{ matrix.unit }}/cost-${{ matrix.unit }}.json
           if-no-files-found: ignore
           retention-days: 1
@@ -209,7 +236,7 @@ jobs:
       # Only units with changes upload a plan; apply runs for those alone. Zips built at plan time go with it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: tfplan-${{ matrix.unit }}
+          name: tfplan-${{ env.TARGET }}-${{ matrix.unit }}
           path: |
             infra/aws/${{ matrix.unit }}/tfplan
             infra/aws/${{ matrix.unit }}/*.zip
@@ -232,7 +259,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
-          pattern: cost-*
+          pattern: cost-${{ env.TARGET }}-*
           path: cost
           merge-multiple: true
       - name: Post the estimate on the PR
@@ -269,7 +296,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate --jq '.artifacts[].name | select(startswith("tfplan-")) | sub("^tfplan-"; "")')
+          # Only this environment's: a promotion's test and prod plans are in one run.
+          names=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --paginate --jq '.artifacts[].name' | sed -n "s/^tfplan-$TARGET-//p")
           echo "units=$(echo "$names" | sort -u | jq -R . | jq -sc 'map(select(length > 0))')" >> "$GITHUB_OUTPUT"
 
   apply:
@@ -279,7 +307,7 @@ jobs:
     if: always() && !cancelled() && needs.ready.result == 'success' && needs.ready.outputs.units != '[]' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: aws-${{ inputs.target || 'dev' }}-apply
+    environment: ${{ vars.STANDALONE == 'true' && format('aws-{0}-apply', inputs.target || 'dev') || inputs.target || 'dev' }}
     permissions:
       contents: read
       id-token: write
@@ -302,7 +330,7 @@ jobs:
       # late rerun, or a failed download) fails the job: it must never pass having applied nothing.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: tfplan-${{ matrix.unit }}
+          name: tfplan-${{ env.TARGET }}-${{ matrix.unit }}
           path: infra/aws/${{ matrix.unit }}
 
       - id: has_plan
@@ -322,15 +350,10 @@ jobs:
           aws-region: ${{ env.AWS_REGION }}
 
       - if: steps.has_plan.outputs.found == 'true'
-        run: terraform init -input=false -backend-config="region=$AWS_REGION" -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=$PROJECT_NAME/$UNIT.tfstate"
+        run: terraform init -input=false -backend-config="region=$AWS_REGION" -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=$PROJECT_NAME/$TARGET/$UNIT.tfstate"
         env:
-          TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          TF_STATE_BUCKET: ${{ vars.STATE_BUCKET || vars.TF_STATE_BUCKET }}
 
       # Applies the reviewed plan exactly; fails if state changed since.
-      # Only this step, and only for the secrets unit, gets the Anthropic key, which the unit's
-      # fill script reads from the environment into the settings: no other step or action sees it.
       - if: steps.has_plan.outputs.found == 'true'
         run: terraform apply -input=false tfplan
-        env:
-          ANTHROPIC_API_KEY: ${{ matrix.unit == 'secrets' && secrets.ANTHROPIC_API_KEY || '' }}
-          ANTHROPIC_WORKSPACE_ID: ${{ matrix.unit == 'secrets' && secrets.ANTHROPIC_WORKSPACE_ID || '' }}

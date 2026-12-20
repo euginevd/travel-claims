@@ -7,8 +7,8 @@ import pytest
 from anthropic.lib.bedrock import AnthropicBedrock
 from pydantic import ValidationError
 
-from undercover_copilot.claude import claude_client
-from undercover_copilot.settings import Settings, load_vaulted_key
+from undercover_copilot.claude import AnthropicClaude, claude_client
+from undercover_copilot.settings import Settings
 
 BASE = {"checkpoint_database_url": "postgresql://x"}
 
@@ -66,16 +66,28 @@ def test_an_unfilled_secret_placeholder_fails_at_start() -> None:
         Settings(anthropic_api_key="SET-ME: a key", anthropic_workspace_id="w", **BASE)  # pyright: ignore[reportArgumentType]
 
 
-def test_the_vaulted_key_is_fetched_only_with_a_provider_and_workload(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.delenv("ANTHROPIC_KEY_PROVIDER", raising=False)
-    monkeypatch.setenv("WORKLOAD_NAME", "travel-claims-dev-app")
-    load_vaulted_key(lambda workload, provider: "never")
-    assert "ANTHROPIC_API_KEY" not in os.environ
-    monkeypatch.setenv("ANTHROPIC_KEY_PROVIDER", "travel-claims-dev-anthropic")
-    asked: list[tuple[str, str]] = []
-    load_vaulted_key(lambda workload, provider: asked.append((workload, provider)) or "sk-vault")
-    assert os.environ["ANTHROPIC_API_KEY"] == "sk-vault"
-    assert asked == [("travel-claims-dev-app", "travel-claims-dev-anthropic")]
+def test_a_call_goes_to_the_landing_zones_profile_when_there_is_one() -> None:
+    arn = "arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/abc123"
+    settings = Settings(
+        model_provider="bedrock",
+        aws_region="ap-southeast-2",
+        copilot_model="au.anthropic.claude-sonnet-5-5-v1:0",
+        model_profiles=f"claude-sonnet-5-5={arn}",
+        **BASE,  # pyright: ignore[reportArgumentType]
+    )
+    called: list[str] = []
+
+    class Client:
+        @property
+        def messages(self) -> Client:
+            return self
+
+        def create(self, model: str, **_: object) -> None:
+            called.append(model)
+
+    claude = AnthropicClaude(settings)
+    claude._client = Client()  # pyright: ignore[reportAttributeAccessIssue, reportPrivateUsage]
+    claude.turn("system", [], [])
+    assert called == [arn]
+    with pytest.raises(ValidationError, match="MODEL_PROFILES"):
+        Settings(model_provider="bedrock", model_profiles="claude-sonnet-5-5=us.x", **BASE)  # pyright: ignore[reportArgumentType]

@@ -27,7 +27,7 @@
   aws bedrock-runtime invoke-model --region "$R" --model-id amazon.titan-embed-text-v2:0 \
     --body '{"inputText":"hello"}' --cli-binary-format raw-in-base64-out "$out" >/dev/null 2>"$out.err"
   result $? "Titan Text Embeddings V2"
-  # Australia's Claude profiles, and one short reply from each, needed only with MODEL_PROVIDER=bedrock (≈ $0.0001 each).
+  # Australia's Claude profiles, the only way the apps call Claude on AWS, and one short reply from each (≈ $0.0001 each).
   profiles=$(aws bedrock list-inference-profiles --region "$R" \
     --query "inferenceProfileSummaries[?starts_with(inferenceProfileId,'au.anthropic.claude')].inferenceProfileId" --output text)
   for model in claude-haiku-5-5 claude-sonnet-5-5; do

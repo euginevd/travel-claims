@@ -8,15 +8,18 @@ Claims come in through the apps, the api starts the claim agent on AgentCore, th
 
 | Vended by landing-zones | Used for | In repo today |
 | --- | --- | --- |
-| Dev, test and prod accounts | One account per environment | Change: one sandbox dev account ([#167](https://github.com/euginevd/travel-claims/issues/167)) |
-| GitHub deploy and plan roles over OIDC | The pipeline | Built in the repo's bootstrap: move to vended ([#168](https://github.com/euginevd/travel-claims/issues/168)) |
-| VPC with private subnets, VPC endpoints | Functions and the agent, no internet route | Built by setting (NETWORK_MODE=private) |
-| KMS keys, WAF, backups, Access Analyzer | Encryption and platform controls | Read from /platform/* parameters already |
-| Australian inference profile | Model calls | Change: per-app setting today ([#170](https://github.com/euginevd/travel-claims/issues/170)) |
+| Dev, test and prod accounts | One account per environment | Built as code: registered as the tenant `tcla`, and nothing is applied |
+| GitHub deploy and plan roles over OIDC, state bucket | The pipeline | Read from the GitHub environment's variables |
+| VPC with private subnets, VPC endpoints | Functions, the agent and the database's endpoint | Read from the GitHub environment's variables |
+| KMS key, permissions boundary | Encryption; the most any of the app's roles may do | The key found by its alias, the boundary from the environment's variables |
+| Australian inference profile, Bedrock invocation logging | Model calls | The profile found by its name; the logging setting is the landing zone's |
+| WAF for CloudFront, backups, Access Analyzer | Platform controls | Expected from the platform |
 | Entra ID for staff | Handlers and engineers | Change: Okta reference code today ([#176](https://github.com/euginevd/travel-claims/issues/176)) |
-| The team's GitHub repo | travel-claims itself | Change: register as a tenant ([#167](https://github.com/euginevd/travel-claims/issues/167)) |
+| The team's GitHub repo | travel-claims itself | Built as code, in the same tenant |
 
-When no landing zone is present, the standalone flag ([#169](https://github.com/euginevd/travel-claims/issues/169)) builds these pieces in one account, as the repo does now.
+One shared module, `infra/aws/_vended`, looks all of this up for every unit, and stops the plan by name when a piece is missing. With the repository variable `STANDALONE=true` the same module uses this repo's own bootstrap and settings instead, for an account with no landing zone. Test and prod can't be standalone.
+
+The app keeps its own AgentCore gateways, memory and identities (decision 91). The landing zone doesn't yet allow everything the app uses (services, key policy and network endpoints), so a deploy there would fail today: [landing-zones #273](https://github.com/euginevd/landing-zones/issues/273).
 
 ## 2. Services
 
@@ -56,7 +59,7 @@ A customer's token fails the staff api's signature and audience checks before an
 | Test | travel-claims-test | Synthetic | Full exam and red team; scores gate prod |
 | Prod | travel-claims-prod | Real claims; code only in this repo | Shadow, assisted, autonomous |
 
-The same Terraform deploys all three AWS accounts, each with its own settings file, state and deploy role. Settings decide what runs: network mode, keys, WAF, malware scanning, log masking and backups are on in test and prod.
+The same Terraform serves all three AWS accounts, each with its own settings file (`infra/aws/_settings/`), state and deploy role. The private network and the vended key are always on there, and so are malware scanning, log masking and API Gateway. Prod differs from test in three ways: no shared test accounts, WAF on the sites, and data that can't be deleted by a plan (audit seals are locked for seven years).
 
 ## 5. Pipeline
 
@@ -68,7 +71,7 @@ GitHub Actions, with the landing zone's deploy role per account:
 4. Deploy to dev, then test with the full exam and red team.
 5. Prod: wired but disabled in this repo; in an insurer it raises a change record, waits for approval, and starts in shadow.
 
-Today the workflows are apps, images, aws, quality, security and codeql. The two that deploy, aws and images, do nothing until a repository variable is set, and it isn't. Promotion through dev, test and prod is a change ([#170](https://github.com/euginevd/travel-claims/issues/170)).
+The workflows are apps, images, aws, quality, promote, security and codeql. The ones that deploy (images, aws and promote) do nothing until the repository variable `PROJECT_NAME` is set, and it isn't. `promote` takes a release through test, the whole exam and the red team, then prod. Its prod jobs are off in the file itself, and nothing else can name prod.
 
 ## 6. Repo
 
@@ -137,7 +140,7 @@ The design with every setting on, as an insurer would run it. The lettered badge
 
 ## 9. Settings
 
-The diagram shows the recommended settings. Every piece is in the code; a setting in `.env` decides whether it's deployed, and the defaults keep cost down. Costs in full: [costs.md](../costs.md).
+On the landing zone, each environment's settings are in `infra/aws/_settings/<environment>.json`, reviewed like any code. The table is for a standalone account: a setting in `.env` decides whether each piece is deployed, and the defaults keep cost down. The diagram shows the recommended settings. Costs in full: [costs.md](../costs.md).
 
 | Setting | Default | Recommended | What it adds | Cost |
 |---|---|---|---|---|
@@ -155,7 +158,7 @@ With the defaults, CloudFront calls the function URLs and the api checks every t
 
 ### 9.1 What the platform publishes
 
-The workload builds none of these and reads them when a setting needs one:
+A standalone account reads these when a setting needs one. On the landing zone the first two and the key are vended instead (section 1):
 
 | From the platform | Used for |
 |---|---|

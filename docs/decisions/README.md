@@ -137,11 +137,11 @@ The choices in force, by the question they answer.
 | 0075 | [Approval limit of A$1,000, changed by two people](0075-approval-limit-a1000-two-people.md) | Agents | Accepted, not built yet |
 | 0076 | [A person decides what matters](0076-human-decision.md) | Agents | Accepted |
 | 0077 | [Python, LangGraph, FastAPI and React](0077-code-and-frameworks.md) | Build | Accepted |
-| 0078 | [Claude through Bedrock's Australian inference profile](0078-australian-inference-profile.md) | Build | Accepted, not built yet |
-| 0079 | [Dev, test and prod from the landing zone](0079-environments-from-the-landing-zone.md) | Delivery | Accepted, not built yet |
-| 0080 | [Private network by default](0080-private-network-by-default.md) | Delivery | Accepted, not built yet |
+| 0078 | [Claude through Bedrock's Australian inference profile](0078-australian-inference-profile.md) | Build | Accepted |
+| 0079 | [Dev, test and prod from the landing zone](0079-environments-from-the-landing-zone.md) | Delivery | Accepted |
+| 0080 | [Private network by default](0080-private-network-by-default.md) | Delivery | Accepted |
 | 0081 | [Staff sign in with Entra ID](0081-entra-id-for-staff.md) | Delivery | Accepted, not built yet |
-| 0082 | [Standalone flag](0082-standalone-flag.md) | Flags | Accepted, not built yet |
+| 0082 | [Standalone flag](0082-standalone-flag.md) | Flags | Accepted |
 | 0083 | [Rollout stage](0083-rollout-stage.md) | Flags | Accepted, not built yet |
 | 0084 | [Logo](0084-logo.md) | Experience | Accepted |
 | 0085 | [Icons](0085-icons.md) | Experience | Accepted |
@@ -150,3 +150,4 @@ The choices in force, by the question they answer.
 | 0088 | [MFA for every customer](0088-customer-mfa.md) | Build | Accepted, not built yet |
 | 0089 | [Audit seals are written once, and every one is checked](0089-audit-seals-written-once.md) | Build | Accepted |
 | 0090 | [A deploy role that fits the Terraform](0090-narrow-deploy-role.md) | Platform | Accepted |
+| 0091 | [What the app takes from the landing zone, and what it keeps](0091-vended-and-kept.md) | Platform | Accepted |

@@ -5,7 +5,7 @@ variable "project" {
 }
 
 variable "environment" {
-  description = "Deployment target: dev"
+  description = "Deployment target: dev, test or prod"
   type        = string
 }
 
@@ -32,4 +32,15 @@ variable "staff_sso_group_ids" {
   description = "Comma-separated id=group pairs naming the identity provider's group IDs as the apps' groups (handlers, engineers); empty when it sends names, as Okta does"
   type        = string
   default     = ""
+}
+
+variable "test_sign_in" {
+  description = "true: the demo's shared test accounts and their sign-in buttons; never on prod"
+  type        = bool
+  default     = true
+
+  validation {
+    condition     = !var.test_sign_in || var.environment != "prod"
+    error_message = "test_sign_in must be false on prod: anyone could sign in as a claims handler."
+  }
 }

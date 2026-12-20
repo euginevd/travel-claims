@@ -101,19 +101,19 @@ Measured on the evaluation set before each release, and on live claims in shadow
 
 | Requirement | In repo |
 | --- | --- |
-| Claim data stays in Australia; models only through Bedrock in Australia | Built for dev, where a setting still allows the Anthropic API ([#170](https://github.com/euginevd/travel-claims/issues/170)); local runs use the Anthropic API with made-up data |
+| Claim data stays in Australia; models only through Bedrock in Australia | Built: no AWS setting allows the Anthropic API; local runs use it with made-up data |
 | Security baseline OWASP ASVS 5.0 Level 2 | Stated |
 | Each audience signs in through its own issuer, all with MFA | Built; customer MFA ([#174](https://github.com/euginevd/travel-claims/issues/174)) and staff on Entra ID ([#176](https://github.com/euginevd/travel-claims/issues/176)) are changes |
 | Every PR scanned (Gitleaks, Semgrep, CodeQL, Trivy, Checkov) | Built |
 | Recovery: claims wait safely if agents are down | Built (agent switch) |
 | Recovery: handlers decide those claims by hand | Not built yet: [#197](https://github.com/euginevd/travel-claims/issues/197) |
-| Dev, test and prod accounts from the landing zone | Change: one sandbox dev account today ([#170](https://github.com/euginevd/travel-claims/issues/170)) |
+| Dev, test and prod accounts from the landing zone | Built as code; nothing is deployed, and prod is switched off |
 
 ## 4. Dependencies
 
 ### 4.1 Landing zone
 
-The landing-zones repo vends, as for aml-agents: the dev, test and prod accounts; the GitHub deploy and plan roles over OIDC; a VPC with private subnets; agent identities; the tool gateway; the Australian inference profile; and the KMS keys. Today the repo builds all of this itself in one account (the bootstrap unit and 10 Terraform units), so the vended parts move to data sources ([#168](https://github.com/euginevd/travel-claims/issues/168)) and a standalone flag keeps the demo working without the landing zone ([#169](https://github.com/euginevd/travel-claims/issues/169)).
+The landing-zones repo vends, as for aml-agents: the dev, test and prod accounts; the GitHub deploy and plan roles over OIDC; a VPC with private subnets; agent identities; the tool gateway; the Australian inference profile; and the KMS keys. The app looks up the accounts' roles, network, boundary, key and inference profile, and keeps its own gateways and identities (decision 91). A standalone flag builds the same pieces in one account that has no landing zone.
 
 ### 4.2 Insurer systems
 

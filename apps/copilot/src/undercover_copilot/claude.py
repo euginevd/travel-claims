@@ -44,7 +44,7 @@ class AnthropicClaude:
     def turn(self, system: str, tools: list[Json], messages: list[Json]) -> Message:
         """One turn: the stable instructions and tools are cached."""
         return self._client.messages.create(
-            model=self._settings.copilot_model,
+            model=self._settings.called_as(self._settings.copilot_model),
             max_tokens=self._settings.copilot_max_tokens,
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             tools=tools,  # pyright: ignore[reportArgumentType] - plain dicts the API accepts

@@ -26,3 +26,8 @@ def security() -> ModuleType:
 @pytest.fixture(scope="session")
 def cost() -> ModuleType:
     return load("cost-report")
+
+
+@pytest.fixture(scope="session")
+def settings_script() -> ModuleType:
+    return load("aws-settings")

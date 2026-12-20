@@ -1,0 +1,15 @@
+{
+  "api_gateway": true,
+  "malware_scanning": true,
+  "log_masking": true,
+  "database_app_role": true,
+  "receipt_reader": "textract",
+  "cloudfront_waf": "off",
+  "domain_name": "",
+  "alert_email": "",
+  "staff_saml_metadata_url": "",
+  "staff_sign_in_urls": "",
+  "evaluation_sampling": 0,
+  "code_execution": false,
+  "test_sign_in": true
+}
