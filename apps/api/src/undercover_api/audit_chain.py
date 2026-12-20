@@ -28,6 +28,9 @@ if TYPE_CHECKING:
 
 # How many copies are read at once, the first time a process checks them.
 READERS = 16
+# The most sealed in one read, well under the 3,000 rows one Aurora DSQL transaction can change;
+# the next read carries on from there.
+MOST_SEALED = 1000
 # S3's answers when another read made the copy first, or is making it now.
 COPIED_ALREADY = {"PreconditionFailed", "ConditionalRequestConflict"}
 
@@ -121,9 +124,8 @@ def seal(db: Connection, entries: list[AuditEntry]) -> None:
         select(audit_seals.c.seq, audit_seals.c.chain).order_by(audit_seals.c.seq.desc()).limit(1)
     ).first()
     seq, chain = (int(last[0]), str(last[1])) if last else (0, "")
-    for entry in sorted(entries, key=lambda e: e.at):
-        if entry.ref in sealed:
-            continue
+    new = [entry for entry in sorted(entries, key=lambda e: e.at) if entry.ref not in sealed]
+    for entry in new[:MOST_SEALED]:
         digest = digest_of(entry)
         seq += 1
         chain = link(chain, digest)
@@ -138,7 +140,6 @@ def seal(db: Connection, entries: list[AuditEntry]) -> None:
             # Another read sealed at this place first: stop, and the next read carries on from
             # the chain as stored, never from one this loop made up.
             return
-        sealed.add(entry.ref)
 
 
 def code_of(error: Exception) -> str:

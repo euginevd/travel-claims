@@ -38,7 +38,7 @@ An agent can take on the routine claims: read the receipts, check the cover, loo
 | Faster payouts | A routine claim is checked and decided without waiting in the queue |
 | Handlers on the hard claims | They get the referred ones, each with a brief: the verdict, the failed checks and the policy sections behind them |
 | Money kept safe | Code pays, under a limit, once at most |
-| A record that holds up | Every decision keeps its reasons and versions, and every override, switch and setting is sealed in an audit log |
+| A record that holds up | Every decision keeps its reasons and versions, and every decision, payment, override, switch and setting is sealed in an audit log |
 
 The full case, the success measures and the rollout stages are in [the intent](docs/intent.md).
 
@@ -124,7 +124,7 @@ Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. P
 4. It records one decision: approve, decline or refer, with its reasons and a checklist.
 5. Code works out the payout. Under the approval limit, the guardian checks it and code pays it once.
 6. A claim that's over the limit, referred or held waits for a handler.
-7. Every step, reason and payment is recorded on the claim. Overrides, switches and settings are sealed in the audit log.
+7. Every step, reason and payment is recorded on the claim. The agent's decisions, payments, overrides, switches and settings are sealed in the audit log.
 
 One claim, followed through the [three-minute walkthrough](apps/home/media/walkthrough.mp4):
 
