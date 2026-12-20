@@ -52,7 +52,7 @@ A static project page links the three apps and the code.
 3. The claim agent checks cover, waiting rules, receipts, the flight's status and past claims, using its tools.
 4. It decides: pay, decline or refer, with its reasons.
 5. Code works out the payout. Under the approval limit, the guardian checks it and code pays it once; over it, or referred, it waits for a handler.
-6. Every step, reason and payment is sealed in the audit log.
+6. Every step, reason and payment is recorded on the claim. Overrides, switches and settings are sealed in the audit log.
 
 ### 1.5 Rules
 
@@ -95,7 +95,7 @@ Measured on the evaluation set before each release, and on live claims in shadow
 | Handlers work the queue with a case brief, letters and the Copilot | Built |
 | Seniors pause payouts, set the limit and switch the agent off | Built |
 | AI console: live claims, traces, evals, model compare, red team, cost, audit | Built |
-| Claims and steps sealed in an audit log | Built |
+| Claims and steps recorded, with overrides and switches sealed in an audit log | Built |
 
 ### 3.2 Non-functional
 

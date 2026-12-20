@@ -52,7 +52,7 @@ Security follows the four phases of the Australian Signals Directorate (ASD) gui
 | Governance | Approvals before deploying | Head of claims and security sign off each rollout stage |
 | Progressive rollout | Start small, widen with evidence | Shadow, assisted, autonomous |
 | Secure by default | Safe settings out of the box | Private network, Guardrails on, malware scanning and log masking on in test and prod ([#170](https://github.com/euginevd/travel-claims/issues/170)) |
-| Isolation | Separate agents and sessions | One AgentCore session per claim; one account per environment |
+| Isolation | Separate agents and sessions | Each run is tied to one claim and customer; one AgentCore session per claim isn't built yet ([#185](https://github.com/euginevd/travel-claims/issues/185)); one account per environment |
 
 ## 5. Operate
 
@@ -126,7 +126,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | MCP05 | Command injection and execution | No tool runs a command; lookups are read-only |
 | MCP06 | Prompt injection through contextual payloads | What a tool returns is data, never instructions; receipts are screened before a tool reads them |
 | MCP07 | Insufficient authentication and authorisation | Context is IAM-only on AWS; gateways check the caller |
-| MCP08 | Lack of audit and telemetry | Every tool call is a step in the trace, on the Overview's feed and in the sealed audit log |
+| MCP08 | Lack of audit and telemetry | Every tool call is a step in the trace and on the Overview's feed; overrides and switches are in the sealed audit log |
 | MCP09 | Shadow MCP servers | One server, declared in Terraform |
 | MCP10 | Context injection and over-sharing | Context per customer; tools return the customer's own data only |
 
