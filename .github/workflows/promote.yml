@@ -1,0 +1,80 @@
+name: promote
+
+# A release's way to production (decision 79): test, then the whole exam and red team there, then prod.
+# Run by hand, from main. Switched off twice over:
+#   - nothing runs until the repository variable PROJECT_NAME is set, and it isn't;
+#   - the prod jobs are off in this file, whatever the variables say, as this repo never deploys prod.
+# An insurer that runs its own copy switches prod on by removing `false &&` from both prod jobs, after adding
+# required reviewers to the prod GitHub environment, so the person who asks for a release can't approve it.
+# Each environment has its own account, so each builds its images from the same commit, scans them and keeps an SBOM.
+# The exam runs against the repository variable TEST_API_URL: the test functions unit's `urls.api` output, set once
+# after the first deploy to test. It isn't asked for at each release, where a dev URL could be typed by mistake.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote
+  cancel-in-progress: false
+
+jobs:
+  test-images:
+    # A standalone account is dev only (decision 82).
+    if: vars.PROJECT_NAME != '' && vars.STANDALONE != 'true' && vars.TEST_API_URL != '' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/images.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
+    permissions:
+      contents: read
+      id-token: write # OIDC to the environment's deploy role; no stored keys
+      actions: write # images.yml's own deploy job, which a promotion skips
+    with:
+      target: test
+      deploy: false
+
+  test:
+    needs: test-images
+    uses: ./.github/workflows/aws.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
+    permissions:
+      contents: read
+      id-token: write # OIDC to the environment's roles; no stored keys
+      actions: read
+      pull-requests: write # aws.yml's cost comment, which only a pull request posts
+    with:
+      target: test
+    secrets:
+      INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
+
+  # Any drop below the floors, or an attack that isn't held, stops the release here.
+  exam:
+    needs: test
+    uses: ./.github/workflows/quality.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
+    with:
+      api_url: ${{ vars.TEST_API_URL }}
+      size: whole
+
+  prod-images:
+    if: false && vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
+    needs: exam
+    uses: ./.github/workflows/images.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
+    permissions:
+      contents: read
+      id-token: write # OIDC to the environment's deploy role; no stored keys
+      actions: write # images.yml's own deploy job, which a promotion skips
+    with:
+      target: prod
+      deploy: false
+
+  prod:
+    if: false && vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
+    needs: prod-images
+    uses: ./.github/workflows/aws.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
+    permissions:
+      contents: read
+      id-token: write # OIDC to the environment's roles; no stored keys
+      actions: read
+      pull-requests: write # aws.yml's cost comment, which only a pull request posts
+    with:
+      target: prod
+    secrets:
+      INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}

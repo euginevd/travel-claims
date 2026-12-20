@@ -21,6 +21,8 @@ from undercover_api.budget import BUDGET_GUARD, WARN_SHARE, budget_of
 from undercover_api.business_settings import accuracy_objective, straight_through_objective
 from undercover_api.db import (
     assistant_calls,
+    claim_overrides,
+    claim_records,
     claims,
     configurations,
     decisions,
@@ -37,7 +39,7 @@ from undercover_api.db import (
 )
 from undercover_api.evaluations import EVALUATION, current_version
 from undercover_api.kill_switch import payout_switch
-from undercover_api.live import live
+from undercover_api.live import live, week
 from undercover_api.models import PayoutSwitch, Strict
 from undercover_api.pii import scrub
 from undercover_api.posture import (
@@ -407,7 +409,7 @@ def alerts_of(db: Connection, anchor: Anchor | None = None) -> list[Alert]:
         found.append(
             Alert(
                 severity="medium",
-                text=f"{round(budget.share * 100)}% of today's ${budget.limit:,.2f} budget spent",
+                text=f"{round(budget.share * 100)}% of today's A${budget.limit:,.2f} budget spent",
                 link="budgets",
             )
         )
@@ -458,8 +460,10 @@ def alerts_of(db: Connection, anchor: Anchor | None = None) -> list[Alert]:
         found.append(
             Alert(
                 severity="high",
-                text=f"The audit log changed after it was sealed: "
-                f"{len(chain.changed) + len(chain.missing)} records",
+                text=f"The audit log changed after it was sealed: {altered} "
+                f"{'record' if altered == 1 else 'records'}"
+                if (altered := len(chain.changed) + len(chain.missing))
+                else f"The audit log's seals were rewritten, from seal {chain.broken_at}",
                 link="audit",
             )
         )
@@ -502,7 +506,7 @@ def stop_run(run_id: int, engineer: SignedInEngineer, db: Database) -> dict[str,
 
 # --- Audit log ---
 
-AuditKind = Literal["switch", "setting", "decision", "version", "evaluation", "reset"]
+AuditKind = Literal["switch", "setting", "decision", "payment", "version", "evaluation", "reset"]
 KEY_KINDS: dict[str, AuditKind] = {
     "agent_switch": "switch",
     "payouts_paused": "switch",
@@ -515,6 +519,8 @@ KEY_LABELS = {
     "demo_reset": "Demo reset",
     "run_stopped": "Run stopped",
     "approval_limit": "Approval limit",
+    "approval_limit_proposed": "Approval limit proposed",
+    "approval_limit_declined": "Approval limit declined",
     "round_spend_limit": "Improvement budget",
     "accuracy_objective": "Accuracy target",
     "straight_through_objective": "Decided-alone target",
@@ -563,11 +569,23 @@ def _switch_words(key: str, value: object) -> str:
     return _said(value)
 
 
+MONEY_KEYS = {
+    "approval_limit",
+    "approval_limit_proposed",
+    "approval_limit_declined",
+    "round_spend_limit",
+    "agent_daily_budget",
+}
+
+
 def _words(kind: AuditKind, key: str, value: object) -> str:
+    if key in MONEY_KEYS and isinstance(value, int | float):
+        return f"A${value:,.2f}"
     return _said(value) if kind == "setting" else _switch_words(key, value)
 
 
-def audit(db: Connection, limit: int = 100) -> list[AuditEntry]:
+def audit(db: Connection, limit: int | None = 100) -> list[AuditEntry]:
+    """The newest entries of each kind of record, or every one with no limit, as the seals need."""
     found: list[AuditEntry] = []
     for row in db.execute(
         select(setting_changes).order_by(setting_changes.c.change_id.desc()).limit(limit)
@@ -593,16 +611,14 @@ def audit(db: Connection, limit: int = 100) -> list[AuditEntry]:
             )
         )
     for row in db.execute(
-        select(decisions.c.claim_id, decisions.c.decision, decisions.c.payout, decisions.c.override)
-        .where(decisions.c.override.is_not(None))
-        .limit(limit)
+        select(claim_overrides).order_by(claim_overrides.c.created_at.desc()).limit(limit)
     ).mappings():
         o: dict[str, Any] = row["override"]
         was = o.get("previous_decision")
-        now = row["decision"] + (f" ${row['payout']:,.2f}" if row["decision"] == "approve" else "")
+        now = row["decision"] + (f" A${row['payout']:,.2f}" if row["decision"] == "approve" else "")
         found.append(
             AuditEntry(
-                ref=f"override:{row['claim_id']}",
+                ref=f"override:{row['claim_id']}" + (f":{row['nth']}" if row["nth"] else ""),
                 at=str(o.get("at", "")),
                 kind="decision",
                 label=row["claim_id"],
@@ -643,20 +659,42 @@ def audit(db: Connection, limit: int = 100) -> list[AuditEntry]:
                 by=row["added_by"],
             )
         )
-    found.sort(key=lambda entry: entry.at, reverse=True)
-    return found[:limit]
+    # The agent's own work is most of the log, so it has its own allowance: a busy day never
+    # pushes a switch or a setting off the page.
+    people = sorted(found, key=lambda entry: entry.at, reverse=True)[:limit]
+    return sorted(people + agent_entries(db, limit), key=lambda entry: entry.at, reverse=True)
 
 
-# Enough to seal and check every entry, not just the page's newest.
-EVERY_ENTRY = 100_000
+def agent_entries(db: Connection, limit: int | None) -> list[AuditEntry]:
+    """What the agent decided and what was paid, each from its own record."""
+    return [
+        AuditEntry(
+            ref=f"{row['kind']}:{row['claim_id']}:{row['nth']}",
+            at=row["created_at"],
+            kind=row["kind"],
+            label=row["claim_id"],
+            change=row["change"],
+            reason=row["reason"],
+            by=row["made_by"],
+        )
+        for row in db.execute(
+            select(claim_records)
+            # Within a second, a payment is after its decision.
+            .order_by(claim_records.c.created_at.desc(), claim_records.c.nth.desc())
+            .limit(limit)
+        ).mappings()
+    ]
 
 
 def chain_status(db: Connection, anchor: Anchor | None = None) -> ChainStatus:
-    """Seal what's new, then check every seal against the records as they are now, and the
-    newest against its write-once copy when there is one."""
-    entries = audit(db, limit=EVERY_ENTRY)
-    seal(db, entries, anchor)
-    return verify(db, entries, anchor)
+    """Seal what's new, then check every seal against the records as they are now, and against
+    its write-once copy when there is one."""
+
+    def read() -> list[AuditEntry]:
+        return audit(db, limit=None)
+
+    seal(db, read())
+    return verify(db, read, anchor)
 
 
 def anchor_of(http: Request) -> Anchor | None:
@@ -664,9 +702,34 @@ def anchor_of(http: Request) -> Anchor | None:
     return found
 
 
+WEEK_DAYS = 7
+
+
+class WeekFigures(BaseModel):
+    decided_by_agent: int = Field(
+        description="Claims the agent finished with, its referrals included"
+    )
+    auto_paid: int
+    auto_paid_total: float = Field(description="Australian dollars paid with no sign-off")
+    need_a_handler: int = Field(description="Of those, left for a person to decide or sign off")
+
+
+@assurance_router.get("/week", operation_id="get_week")
+def get_week(_: SignedInEngineer, db: Database) -> WeekFigures:
+    """What the agent did in the last 7 days, counted from the records."""
+    handled, referred, paid, total = week(db, WEEK_DAYS)
+    return WeekFigures(
+        decided_by_agent=handled,
+        auto_paid=paid,
+        auto_paid_total=total,
+        need_a_handler=referred,
+    )
+
+
 @assurance_router.get("/audit", operation_id="get_audit_log")
 def get_audit(_: SignedInEngineer, db: Database) -> list[AuditEntry]:
-    """Every switch, setting, override, reset, version and evaluation-set addition, newest first."""
+    """Every decision, payment, switch, setting, reset, version and evaluation-set addition,
+    newest first."""
     return audit(db)
 
 
@@ -1064,7 +1127,7 @@ def get_agents(
             model="claude-sonnet-5-5",
             who="handler",
             calls=copilot[1],
-            detail=f"{copilot[0]} turns, ${copilot[2]:,.2f}; acts only after a confirm card",
+            detail=f"{copilot[0]} turns, A${copilot[2]:,.2f}; acts only after a confirm card",
         ),
         AgentNode(
             key="judge",

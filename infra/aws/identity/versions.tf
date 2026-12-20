@@ -24,11 +24,12 @@ provider "aws" {
   region = var.region
 
   default_tags {
-    tags = {
+    # One set or the other: IAM treats Environment and environment as the same tag.
+    tags = var.standalone ? {
       Project     = var.project
       Unit        = "identity"
       Environment = var.environment
       ManagedBy   = "Terraform"
-    }
+    } : merge(var.tags, { unit = "identity" })
   }
 }

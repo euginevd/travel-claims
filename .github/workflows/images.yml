@@ -13,17 +13,32 @@ on:
         description: Run the aws workflow for every unit after (scripts/deploy-aws.sh runs the units itself)
         type: boolean
         default: true
+      target:
+        description: Environment to build for
+        type: choice
+        options: [dev, test]
+        default: dev
+  # From promote.yml, the only way to name prod.
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        required: true
+      deploy:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: images
+  group: images-${{ inputs.target || 'dev' }}
   cancel-in-progress: false
 
 env:
   AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
   PROJECT_NAME: ${{ vars.PROJECT_NAME }}
+  TARGET: ${{ inputs.target || 'dev' }}
 
 jobs:
   build:
@@ -39,7 +54,7 @@ jobs:
           - { app: agent, runner: ubuntu-24.04-arm, platform: linux/arm64 }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
-    environment: aws-dev-apply
+    environment: ${{ vars.STANDALONE == 'true' && format('aws-{0}-apply', inputs.target || 'dev') || inputs.target || 'dev' }}
     permissions:
       contents: read
       id-token: write
@@ -52,7 +67,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -101,7 +116,7 @@ jobs:
       - if: steps.build.outputs.image != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: sbom-${{ matrix.app }}
+          name: sbom-${{ env.TARGET }}-${{ matrix.app }}
           path: sbom-${{ matrix.app }}.cdx.json
           retention-days: 90
 
@@ -115,7 +130,7 @@ jobs:
           docker push "$IMAGE"
           echo "Pushed \`$IMAGE\`, scanned, with its SBOM" >> "$GITHUB_STEP_SUMMARY"
 
-  # Each web app (its Cognito client, test buttons on) and the project page, into its bucket.
+  # Each web app (its Cognito client, and test buttons but on prod) and the project page, into its bucket.
   web:
     if: vars.PROJECT_NAME != ''
     strategy:
@@ -128,7 +143,7 @@ jobs:
           - { app: home, audience: none }
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    environment: aws-dev-apply
+    environment: ${{ vars.STANDALONE == 'true' && format('aws-{0}-apply', inputs.target || 'dev') || inputs.target || 'dev' }}
     permissions:
       contents: read
       id-token: write
@@ -141,7 +156,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -149,7 +164,7 @@ jobs:
       - name: Build, upload and refresh
         run: |
           account="$(aws sts get-caller-identity --query Account --output text)"
-          bucket="$PROJECT_NAME-web-dev-$APP-$account"
+          bucket="$PROJECT_NAME-web-$TARGET-$APP-$account"
           # Only a bucket that isn't there (404) skips the upload; anything else fails it.
           if ! found="$(aws s3api head-bucket --bucket "$bucket" 2>&1)"; then
             case "$found" in
@@ -157,7 +172,7 @@ jobs:
               *) echo "::error::Couldn't read the bucket $bucket: $found"; exit 1 ;;
             esac
           fi
-          site() { aws cloudfront list-distributions --query "DistributionList.Items[?Comment=='$PROJECT_NAME-dev-$1'].$2 | [0]" --output text; }
+          site() { aws cloudfront list-distributions --query "DistributionList.Items[?Comment=='$PROJECT_NAME-$TARGET-$1'].$2 | [0]" --output text; }
           # A site's address: the company's domain where DOMAIN_NAME gave it one, else CloudFront's own.
           address() { a="$(site "$1" 'Aliases.Items[0]')"; case "$a" in ""|None) site "$1" DomainName ;; *) echo "$a" ;; esac; }
           if [ "$APP" = home ]; then
@@ -165,7 +180,7 @@ jobs:
             mkdir dist && cp -r apps/home/index.html apps/home/styles.css apps/home/app.js apps/home/icon.svg apps/home/fonts apps/home/img apps/home/media dist/
             printf '{"portal":"https://%s/","dashboard":"https://%s/","console":"https://%s/"}\n' "$(address portal)" "$(address dashboard)" "$(address console)" > dist/links.json
           else
-            pool="$(aws cognito-idp list-user-pools --max-results 60 --query "UserPools[?Name=='$PROJECT_NAME-dev-$AUDIENCE'].Id | [0]" --output text)"
+            pool="$(aws cognito-idp list-user-pools --max-results 60 --query "UserPools[?Name=='$PROJECT_NAME-$TARGET-$AUDIENCE'].Id | [0]" --output text)"
             case "$pool" in ""|None) echo "::error::No user pool for $AUDIENCE: apply the identity unit first."; exit 1 ;; esac
             client="$(aws cognito-idp list-user-pool-clients --user-pool-id "$pool" --query 'UserPoolClients[0].ClientId' --output text)"
             case "$client" in ""|None) echo "::error::No app client in the $AUDIENCE pool."; exit 1 ;; esac
@@ -173,7 +188,9 @@ jobs:
             home="$(address home)"
             case "$home" in ""|None) echo "::error::No project page site: apply the web unit first."; exit 1 ;; esac
             project="https://$home/"
-            docker build --target build --build-arg VITE_COGNITO_CLIENT_ID="$client" --build-arg VITE_COGNITO_REGION="$AWS_REGION" --build-arg VITE_TEST_SIGN_IN=true --build-arg VITE_PROJECT_URL="$project" -f "apps/$APP/Dockerfile" -t "web-$APP" .
+            # The test accounts' buttons follow the environment's settings: never on prod.
+            buttons="$(jq -r .test_sign_in "infra/aws/_settings/$TARGET.json")"
+            docker build --target build --build-arg VITE_COGNITO_CLIENT_ID="$client" --build-arg VITE_COGNITO_REGION="$AWS_REGION" --build-arg VITE_TEST_SIGN_IN="$buttons" --build-arg VITE_PROJECT_URL="$project" -f "apps/$APP/Dockerfile" -t "web-$APP" .
             id="$(docker create "web-$APP")"
             docker cp "$id:/web/apps/$APP/dist" ./dist
           fi
@@ -195,4 +212,4 @@ jobs:
       - name: Ask the aws workflow to deploy
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run aws.yml -R "$GITHUB_REPOSITORY" -f target=dev -f unit=all -f action=apply
+        run: gh workflow run aws.yml -R "$GITHUB_REPOSITORY" -f target="$TARGET" -f unit=all -f action=apply

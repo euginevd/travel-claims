@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Any, Protocol, cast
 
+from undercover_agent.settings import AUD_PER_USD
+
 log = logging.getLogger(__name__)
 
 # US dollars per text unit (1,000 characters) for content filters, prompt attacks included.
@@ -68,7 +70,7 @@ class BedrockGuardrail:
     def _check_piece(self, text: str) -> Verdict:
         if not text.strip():
             return Verdict(blocked=False, reason="", cost=0.0)
-        cost = math.ceil(len(text) / 1000) * PRICE_PER_TEXT_UNIT
+        cost = math.ceil(len(text) / 1000) * PRICE_PER_TEXT_UNIT * AUD_PER_USD
         try:
             reply = self._client.apply_guardrail(
                 guardrailIdentifier=self._id,
@@ -128,7 +130,7 @@ class BedrockOutputGuardrail:
         except Exception as error:  # noqa: BLE001 - any failure fails closed, by design
             log.warning("output guardrail unavailable: %s", type(error).__name__)
             return Verdict(blocked=True, reason=UNCHECKED, cost=0.0)
-        cost = units * PRICE_PER_OUTPUT_UNIT
+        cost = units * PRICE_PER_OUTPUT_UNIT * AUD_PER_USD
         if reply.get("action") == "GUARDRAIL_INTERVENED":
             return Verdict(blocked=True, reason=output_reason(reply), cost=cost)
         return Verdict(blocked=False, reason="", cost=cost)

@@ -35,11 +35,11 @@ const pct = (share: number | null) =>
 /** Dollars a claim: tenths of a cent shown, as model calls cost that little. */
 export function perClaim(value: number | null): string {
   if (value === null) return "—";
-  return value < 0.01 ? `$${value.toFixed(3)}` : `$${value.toFixed(2)}`;
+  return value < 0.01 ? `A$${value.toFixed(3)}` : `A$${value.toFixed(2)}`;
 }
 
 function price(value: number): string {
-  return value < 1 ? `$${value.toFixed(2)}` : `$${String(value)}`;
+  return value < 1 ? `A$${value.toFixed(2)}` : `A$${String(value)}`;
 }
 
 /** What a comparison will cost: each model's estimate a claim, times the claims and runs. */
@@ -227,7 +227,7 @@ export function CostChart({
         </text>
         {ticks.map((power) => (
           <text key={power} x={x(10 ** power)} y={bottom + 17} textAnchor="middle">
-            ${10 ** power >= 1 ? String(10 ** power) : (10 ** power).toFixed(-power)}
+            A${10 ** power >= 1 ? String(10 ** power) : (10 ** power).toFixed(-power)}
           </text>
         ))}
         <text x={right} y={height - 2} textAnchor="end">
@@ -643,7 +643,7 @@ export function ComparePage({ api }: { api: Api }) {
               </div>
             </fieldset>
             <div className="compare-go">
-              <span className="hint">About ${cost.toFixed(2)}</span>
+              <span className="hint">About A${cost.toFixed(2)}</span>
               {running ? (
                 <button type="button" className="button secondary" onClick={() => void stop()}>
                   Stop
@@ -756,7 +756,7 @@ export function ComparePage({ api }: { api: Api }) {
                           </span>
                           <span className="claim-box-big">
                             {difference.handler_decision === "approve"
-                              ? `$${(difference.handler_payout ?? 0).toFixed(0)}`
+                              ? `A$${(difference.handler_payout ?? 0).toFixed(0)}`
                               : (difference.handler_decision ?? "—")}
                           </span>
                           <span className="claim-marks">
@@ -777,7 +777,7 @@ export function ComparePage({ api }: { api: Api }) {
                                 {mark.right
                                   ? "✓"
                                   : mark.decision === "approve"
-                                    ? `$${(mark.payout ?? 0).toFixed(0)}`
+                                    ? `A$${(mark.payout ?? 0).toFixed(0)}`
                                     : (mark.decision ?? "none")}
                               </span>
                             ))}

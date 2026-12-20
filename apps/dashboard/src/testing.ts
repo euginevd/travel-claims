@@ -107,7 +107,7 @@ export function claim(overrides: Partial<Claim> = {}): Claim {
     story: "My flight home from Rome was cancelled.",
     items: [{ description: "Airport hotel, one night", category: "accommodation", amount: 245 }],
     documents: [
-      { name: "Hotel receipt", type: "receipt", content: "Hotel Aurelia. Total paid: $245.00." },
+      { name: "Hotel receipt", type: "receipt", content: "Hotel Aurelia. Total paid: A$245.00." },
     ],
     policy: {
       policy_id: "POL-2001",

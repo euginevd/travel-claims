@@ -1,8 +1,8 @@
 """The models the claim agent may run on, in one list: their prices, efforts and what each is for.
 
 Compare offers each of them; the improver keeps to the cheaper three. Prices are the Anthropic
-API's per million tokens (Bedrock's are its own), used for estimates; what a call cost is worked
-out by the agent from its usage."""
+API's US dollars per million tokens (Bedrock's are its own), read here in Australian dollars and
+used for estimates; what a call cost is worked out by the agent from its usage."""
 
 from dataclasses import dataclass
 from typing import Literal
@@ -11,17 +11,28 @@ EFFORTS = ("low", "medium", "high", "xhigh", "max")
 Model = Literal["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2"]
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
+# The agent's rate too (decision 92).
+AUD_PER_USD = 1.5
+
 
 @dataclass(frozen=True)
 class ModelInfo:
     id: str
     label: str
-    input_price: float
-    output_price: float
+    input_usd: float
+    output_usd: float
     default_effort: str
     speed: str
     good_for: str
     may_decline: bool = False
+
+    @property
+    def input_price(self) -> float:
+        return round(self.input_usd * AUD_PER_USD, 4)
+
+    @property
+    def output_price(self) -> float:
+        return round(self.output_usd * AUD_PER_USD, 4)
 
 
 MODELS_INFO: tuple[ModelInfo, ...] = (

@@ -27,7 +27,7 @@ CHECKS = [
     {
         "label": "Item over the per-item limit",
         "result": "warn",
-        "detail": "Capped at $500.00",
+        "detail": "Capped at A$500.00",
         "source": "Policy wording 10",
     },
 ]

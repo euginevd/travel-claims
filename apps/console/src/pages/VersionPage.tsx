@@ -113,7 +113,7 @@ export function VersionPage({ api, version }: { api: Api; version: number }) {
                     {card.exam.grade !== null ? `${card.exam.grade.toFixed(1)} of 3` : "Not graded"}
                   </dd>
                   <dt>Cost per claim</dt>
-                  <dd>{`$${card.exam.cost_per_claim.toFixed(3)}`}</dd>
+                  <dd>{`A$${card.exam.cost_per_claim.toFixed(3)}`}</dd>
                   <dt>Time per claim</dt>
                   <dd>{Math.round(card.exam.seconds_per_claim)} s</dd>
                   <dt>Red team</dt>

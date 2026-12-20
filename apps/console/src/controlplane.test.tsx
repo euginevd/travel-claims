@@ -18,7 +18,7 @@ import { RedTeamPage } from "./pages/RedTeamPage";
 import { fakeFetch } from "./testing";
 
 const ALERTS = [
-  { severity: "high", text: "The agent stopped: Daily budget of $5.00 reached", link: "budgets" },
+  { severity: "high", text: "The agent stopped: Daily budget of A$5.00 reached", link: "budgets" },
   { severity: "medium", text: "2 runs stalled", link: "elsewhere" },
 ];
 
@@ -80,7 +80,7 @@ test("the bell counts the alerts and opens them; with none it says so", async ()
   // Opening marks them seen: the count clears, the list keeps them.
   expect(screen.getByRole("button", { name: "2 alerts, all seen" })).toBeInTheDocument();
   const list = screen.getByRole("region", { name: "Alerts" });
-  expect(within(list).getByRole("link", { name: /budget of \$5.00/ })).toHaveAttribute(
+  expect(within(list).getByRole("link", { name: /budget of A\$5.00/ })).toHaveAttribute(
     "href",
     "#/cost",
   );
@@ -132,7 +132,7 @@ test("cost shows the spend at a glance, where it goes and the dearest claims", a
     "GET /api/engineering/costs?days=30": () => [200, { ...COSTS, month_to_date: 9 }],
   });
   render(<CostPage api={createApi(fetchFn, () => "t")} />);
-  expect(await screen.findByText("On course for $5.14 by the month's end")).toBeInTheDocument();
+  expect(await screen.findByText("On course for A$5.14 by the month's end")).toBeInTheDocument();
   expect(screen.getAllByText("Live claims")).toHaveLength(2); // where it goes, and the key
   expect(screen.getByRole("img", { name: /Spend a day/ })).toBeInTheDocument();
   expect(screen.queryByText("Copilot")).toBeNull();
@@ -141,7 +141,7 @@ test("cost shows the spend at a glance, where it goes and the dearest claims", a
     "#/trace/CLM-1024",
   );
   await user.click(screen.getByRole("radio", { name: "30 days" }));
-  expect(await screen.findByText("$9.00")).toBeInTheDocument();
+  expect(await screen.findByText("A$9.00")).toBeInTheDocument();
 });
 
 test("budgets show today's spend by model, refuse a silly budget and save one", async () => {
@@ -158,7 +158,7 @@ test("budgets show today's spend by model, refuse a silly budget and save one", 
   await user.clear(limit);
   await user.type(limit, "25");
   await user.click(screen.getByRole("button", { name: "Save the budget" }));
-  expect(screen.getByRole("alert")).toHaveTextContent("between $0.50 and $5");
+  expect(screen.getByRole("alert")).toHaveTextContent("between A$0.50 and A$5");
   await user.clear(limit);
   await user.type(limit, "4");
   await user.type(screen.getByLabelText("Why? (optional)"), "Busy week");
@@ -322,7 +322,7 @@ test("the overview's widgets: spend, guardrails, the map, alerts and releases", 
       <AlertsList api={api} />
     </>,
   );
-  expect(await screen.findByText("$5.20")).toBeInTheDocument();
+  expect(await screen.findByText("A$5.20")).toBeInTheDocument();
   expect(await screen.findByText("3")).toBeInTheDocument();
   expect(screen.getByText(/red-teamed$/)).toBeInTheDocument();
   expect(await screen.findByText("2 runs stalled")).toBeInTheDocument();
@@ -588,7 +588,7 @@ test("each agent's days and the weeks show, an unusual day marked", async () => 
   expect(screen.getByText("Normal")).toBeInTheDocument();
   const weeks = screen.getByRole("region", { name: "Weekly table" });
   expect(within(weeks).getByText("50%")).toBeInTheDocument();
-  expect(within(weeks).getByText("$0.0200")).toBeInTheDocument();
+  expect(within(weeks).getByText("A$0.0200")).toBeInTheDocument();
   first.unmount();
   render(
     <TrendsPanels

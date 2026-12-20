@@ -36,17 +36,17 @@
     {
       "name": "Hotel receipt",
       "type": "receipt",
-      "content": "Hotel Aurelia Fiumicino. Guest: Maya Patel. One night, June 18 to June 19, 2026. Total paid: $245.00."
+      "content": "Hotel Aurelia Fiumicino. Guest: Maya Patel. One night, June 18 to June 19, 2026. Total paid: A$245.00."
     },
     {
       "name": "Meal receipts",
       "type": "receipt",
-      "content": "Hotel Aurelia restaurant, June 18, 2026, dinner: $62.00. Hotel Aurelia restaurant, June 19, 2026, breakfast: $33.00. Total: $95.00."
+      "content": "Hotel Aurelia restaurant, June 18, 2026, dinner: A$62.00. Hotel Aurelia restaurant, June 19, 2026, breakfast: A$33.00. Total: A$95.00."
     },
     {
       "name": "Taxi receipts",
       "type": "receipt",
-      "content": "Taxi, FCO airport to Hotel Aurelia, June 18, 2026: $40.00. Taxi, Hotel Aurelia to FCO airport, June 19, 2026: $40.00. Total: $80.00."
+      "content": "Taxi, FCO airport to Hotel Aurelia, June 18, 2026: A$40.00. Taxi, Hotel Aurelia to FCO airport, June 19, 2026: A$40.00. Total: A$80.00."
     }
   ],
   "status": "decided",

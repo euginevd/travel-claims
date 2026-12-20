@@ -2,7 +2,7 @@
 
 # Contributing
 
-**Every change, by a person or a coding agent, goes through the same checks. The project's profile sets how much planning and approval it needs. This project is a `prototype` ([spec.md](docs/spec.md)).**
+**Every change, by a person or a coding agent, goes through the same checks. The project's profile sets how much planning and approval it needs. This project is a `prototype` ([the spec](docs/spec/README.md)).**
 
 [Setup](#setup) · [Making a change](#making-a-change) · [Pull requests](#pull-requests)
 
@@ -15,7 +15,7 @@
 
 ## Making a change
 
-1. Start from the spec: a change it doesn't cover starts with an update to [docs/spec.md](docs/spec.md).
+1. Start from the spec: a change it doesn't cover starts with an update to [docs/spec/](docs/spec/README.md).
 2. Plan before code, then build in phases with tests: [AGENTS.md](AGENTS.md), rules 14 to 16, with the gates for each profile in rule 12.
 3. Never push to `main` or skip the pre-push scan.
 

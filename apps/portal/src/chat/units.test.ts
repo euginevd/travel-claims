@@ -58,14 +58,14 @@ test("every kind of trouble has a first question, a line on what to send and a p
     expect(coverLine(FIRST, chip)).toMatch(/First/);
   }
   expect(coverLine(FIRST, "lost_bag")).toBe(
-    "Your First plan covers lost bags up to $3,000, with nothing to pay first.",
+    "Your First plan covers lost bags up to A$3,000, with nothing to pay first.",
   );
   expect(coverLine({ ...FIRST, plan: { ...FIRST.plan, deductible: 50 } }, "other")).toBe(
-    "You're on First, with $50 to pay first.",
+    "You're on First, with A$50 to pay first.",
   );
   expect(planName(FIRST)).toBe("First");
   expect(payFirst(FIRST)).toBe("Nothing");
-  expect(coverRows(FIRST)[2]).toEqual(["Delays over 3 hours", "$1,500"]);
+  expect(coverRows(FIRST)[2]).toEqual(["Delays over 3 hours", "A$1,500"]);
 });
 
 test("each missing detail is asked in plain words, and the claim so far can be saved", () => {
@@ -76,7 +76,7 @@ test("each missing detail is asked in plain words, and the claim so far can be s
     "Which of these is it closest to?",
   ]);
   expect(missingText({ question: "Was it locked?" })).toBe("Was it locked?");
-  expect(missingText("items", true)).toMatch(/\$120 sunglasses/);
+  expect(missingText("items", true)).toMatch(/A\$120 sunglasses/);
   const filled = { ...fill(null, "other", ["Something odd."], "2026-06-12"), location: "Rome" };
   expect(filled.summary).toBe("Something else");
   expect(
@@ -112,7 +112,7 @@ test("every status reads as one line the customer could stop at", () => {
     claimHeadline(
       myClaim({ status: "paid", paid: 243, paid_to: "PayID", paid_at: "2026-11-12T10:00:00Z" }),
     ),
-  ).toBe("Paid $243.00 to your PayID on 12 Nov 2026.");
+  ).toBe("Paid A$243.00 to your PayID on 12 Nov 2026.");
   expect(claimHeadline(myClaim({ status: "paid", paid: null }))).toBe("Paid.");
   const asking = {
     request_id: 1,
@@ -187,7 +187,7 @@ test("a day counts only if it's real and inside the trip", () => {
 });
 
 test("the customer's own amounts are read in code, one line each", () => {
-  expect(amountsIn("The clinic $120 and medicine $45.50")).toEqual([
+  expect(amountsIn("The clinic A$120 and medicine A$45.50")).toEqual([
     { description: "The clinic", category: "other", amount: 120 },
     { description: "medicine", category: "other", amount: 45.5 },
   ]);
@@ -196,9 +196,9 @@ test("the customer's own amounts are read in code, one line each", () => {
   ]);
   expect(amountsIn("no idea")).toEqual([]);
   // With a $ anywhere, only numbers with one are money; dates aren't amounts.
-  expect(amountsIn("2 bags, $120").map((line) => line.amount)).toEqual([120]);
-  expect(amountsIn("on the 3rd, $60 shoes").map((line) => line.amount)).toEqual([60]);
-  expect(amountsIn("$80")[0]?.description).toBe("What I paid for");
+  expect(amountsIn("2 bags, A$120").map((line) => line.amount)).toEqual([120]);
+  expect(amountsIn("on the 3rd, A$60 shoes").map((line) => line.amount)).toEqual([60]);
+  expect(amountsIn("A$80")[0]?.description).toBe("What I paid for");
 });
 
 test("a saved claim comes back as far as it got", () => {

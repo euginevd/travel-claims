@@ -88,7 +88,7 @@ export function TrendsPanels({ api }: { api: Api }) {
                     <td className="num">{pct(week.straight_through_share)}</td>
                     <td className="num">{pct(week.disagreement_rate)}</td>
                     <td className="num">
-                      {week.cost_per_claim === null ? "—" : `$${week.cost_per_claim.toFixed(4)}`}
+                      {week.cost_per_claim === null ? "—" : `A$${week.cost_per_claim.toFixed(4)}`}
                     </td>
                   </tr>
                 ))}

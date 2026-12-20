@@ -19,8 +19,8 @@ from undercover_api.models import Strict
 BUDGET = "agent_daily_budget"
 DEFAULT_BUDGET = 5.0
 # The most a day can be set to: the default. Engineers, the shared test account included, can
-# lower it to stop the agent sooner but never raise it. A full $5 every day would still pass the
-# month's $20 for `dev` (costs.md), so the AWS budget alert stays the backstop for the month.
+# lower it to stop the agent sooner but never raise it. A full A$5 every day would still pass the
+# month's US$20 AWS budget for `dev` (costs.md), so that alert stays the backstop for the month.
 MAX_BUDGET = 5.0
 # Above this share of the budget, the control plane warns before the agent stops.
 WARN_SHARE = 0.8

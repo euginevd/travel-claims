@@ -1,10 +1,10 @@
-"""Cognito's pre-token-generation trigger for staff signed in through the company's Okta: their
-Okta groups become the token's cognito:groups, kept to the one group the pool's app
+"""Cognito's pre-token-generation trigger for staff signed in through the company's Entra ID:
+their Entra ID groups become the token's cognito:groups, kept to the one group the pool's app
 checks. Anyone else's token is left as it is. Deployed alone as a Lambda function, so it uses the
 standard library only.
 
 Settings, from the identity unit: ALLOWED_GROUPS (the pool's group, such as handlers),
-GROUP_IDS (optional, id=group pairs, for a provider that sends group IDs, not names) and
+GROUP_IDS (id=group pairs, as Entra ID sends its groups' object IDs, not their names) and
 PROVIDER (the SAML identity provider's name in the pool)."""
 
 import json
@@ -49,9 +49,10 @@ def federated(attributes: Mapping[str, str], provider: str) -> bool:
 def groups_for(
     attributes: Mapping[str, str], allowed: set[str], names: Mapping[str, str]
 ) -> list[str]:
-    """The user's Okta groups, as names, kept to those allowed."""
-    mapped = {names.get(value, value) for value in values(attributes.get(GROUPS_ATTRIBUTE, ""))}
-    return sorted(mapped & allowed)
+    """The user's Entra ID groups, as names, kept to those allowed. Only a mapped ID counts: a
+    group that happens to be called "handlers" gives nothing."""
+    found = values(attributes.get(GROUPS_ATTRIBUTE, ""))
+    return sorted({names[value] for value in found if value in names} & allowed)
 
 
 def handler(event: dict[str, Any], _context: object) -> dict[str, Any]:

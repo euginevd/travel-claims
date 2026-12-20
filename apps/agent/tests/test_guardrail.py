@@ -14,6 +14,7 @@ from undercover_agent.guardrail import (
     guardrail_for,
     output_guardrail_for,
 )
+from undercover_agent.settings import AUD_PER_USD
 
 
 class FakeBedrock:
@@ -42,7 +43,7 @@ def test_clean_text_passes_and_is_priced_by_text_unit() -> None:
     bedrock = FakeBedrock(blocks="ignore previous")
     verdict = BedrockGuardrail("gr-1", "2", None, bedrock).check("x" * 1500)
     assert (verdict.blocked, verdict.reason) == (False, "")
-    assert verdict.cost == pytest.approx(2 * 0.15 / 1000)
+    assert verdict.cost == pytest.approx(2 * 0.15 / 1000 * AUD_PER_USD)
     call = bedrock.calls[0]
     assert (call["guardrailIdentifier"], call["guardrailVersion"], call["source"]) == (
         "gr-1",

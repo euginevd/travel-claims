@@ -2,12 +2,21 @@
 
 import json
 import os
+import re
 from collections.abc import Callable
 from functools import lru_cache
 from typing import Annotated, Any, Literal, Self, cast
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# Claude and AWS charge in US dollars; every cost the apps show or cap is in Australian dollars, at
+# this planning rate (decision 92). The api and the Copilot keep the same one; a test compares them.
+AUD_PER_USD = 1.5
+# claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:<account>:application-inference-profile/<id>
+PROFILE_PAIR = re.compile(
+    r"claude-[a-z0-9-]+=arn:aws:bedrock:ap-southeast-2:\d{12}:application-inference-profile/[a-z0-9]+"
+)
 
 
 class Settings(BaseSettings):
@@ -81,6 +90,9 @@ class Settings(BaseSettings):
     # More models a version may name (Compare tries them): on Bedrock, their Australian
     # inference profiles, comma-separated; the API needs none.
     extra_models: str = ""
+    # On the landing zone: the inference profile vended for a model, as comma-separated name=ARN
+    # pairs. Calls go to it; prices and versions keep the model's own name.
+    model_profiles: str = ""
     improver_max_tokens: int = 16_000
     model_timeout_seconds: float = 60.0
     # Opus and Fable think for longer on a turn: they get this long instead.
@@ -113,6 +125,21 @@ class Settings(BaseSettings):
             )
         return self
 
+    @field_validator("model_profiles")
+    @classmethod
+    def profiles_are_pairs(cls, value: str) -> str:
+        """Each entry names a model and an inference profile's ARN in Sydney, so a typo, or a
+        profile that could leave Australia, stops the app at start."""
+        for pair in filter(None, (p.strip() for p in value.split(","))):
+            if not PROFILE_PAIR.fullmatch(pair):
+                raise ValueError(f"MODEL_PROFILES takes name=ARN pairs, not {pair}")
+        return value
+
+    def called_as(self, model: str) -> str:
+        """What a call names for this model: its vended profile when there is one."""
+        pairs = (p.strip().split("=", 1) for p in self.model_profiles.split(",") if p.strip())
+        return next((arn for name, arn in pairs if name in model), model)
+
 
 def load_app_secret(fetch: Callable[[str], str] | None = None) -> None:
     """On AWS, fill in settings from the JSON parameter named by APP_SECRET; what is
@@ -133,32 +160,8 @@ def fetch_secret(name: str) -> str:
     return str(client.get_parameter(Name=name, WithDecryption=True)["Parameter"]["Value"])
 
 
-def load_vaulted_key(fetch: Callable[[str, str], str] | None = None) -> None:
-    """On AWS with the Anthropic API, the key from AgentCore Identity's token vault,
-    fetched with this app's workload identity; it's in no shared settings. Off AWS, or on
-    Bedrock, ANTHROPIC_KEY_PROVIDER is unset and nothing happens."""
-    provider = os.environ.get("ANTHROPIC_KEY_PROVIDER")
-    workload = os.environ.get("WORKLOAD_NAME")
-    if not provider or not workload or os.environ.get("ANTHROPIC_API_KEY"):
-        return
-    os.environ["ANTHROPIC_API_KEY"] = (fetch or fetch_api_key)(workload, provider)
-
-
-def fetch_api_key(workload: str, provider: str) -> str:
-    """The provider's API key, through a workload access token for this app's identity."""
-    import boto3  # noqa: PLC0415  # pyright: ignore[reportMissingTypeStubs]
-
-    client = cast(Any, boto3).client("bedrock-agentcore")
-    token = client.get_workload_access_token(workloadName=workload)["workloadAccessToken"]
-    reply = client.get_resource_api_key(
-        workloadIdentityToken=token, resourceCredentialProviderName=provider
-    )
-    return str(reply["apiKey"])
-
-
 @lru_cache
 def get_settings() -> Settings:
     """The settings, read once."""
     load_app_secret()
-    load_vaulted_key()
     return Settings()  # pyright: ignore[reportCallIssue] - pydantic-settings fills them in

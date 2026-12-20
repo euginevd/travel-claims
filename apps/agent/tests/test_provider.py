@@ -5,10 +5,11 @@ import os
 import anthropic
 import pytest
 from anthropic.lib.bedrock import AnthropicBedrock
+from anthropic.types import Usage
 from pydantic import ValidationError
 
-from undercover_agent.models import AnthropicClaude, claude_client
-from undercover_agent.settings import Settings, load_vaulted_key
+from undercover_agent.models import PRICES, AnthropicClaude, claude_client
+from undercover_agent.settings import AUD_PER_USD, Settings
 
 BASE = {"undercover_api_key": "k" * 40, "checkpoint_database_url": "postgresql://x"}
 
@@ -76,7 +77,7 @@ def test_without_app_secret_nothing_is_fetched(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_bedrock_model_ids_are_priced_like_their_model() -> None:
-    from undercover_agent.models import PRICES, price_for  # noqa: PLC0415
+    from undercover_agent.models import price_for  # noqa: PLC0415
 
     assert price_for("au.anthropic.claude-sonnet-5-5-v1:0") == PRICES["claude-sonnet-5-5"]
     assert price_for("claude-haiku-5-5") == PRICES["claude-haiku-5-5"]
@@ -129,21 +130,6 @@ def test_the_first_configuration_holds_the_plain_name() -> None:
     assert plain_name("au.anthropic.claude-sonnet-4-5-20250929-v1:0") == "claude-sonnet-4-5"
 
 
-def test_the_vaulted_key_is_fetched_only_with_a_provider_and_workload(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.delenv("ANTHROPIC_KEY_PROVIDER", raising=False)
-    monkeypatch.setenv("WORKLOAD_NAME", "travel-claims-dev-app")
-    load_vaulted_key(lambda workload, provider: "never")
-    assert "ANTHROPIC_API_KEY" not in os.environ
-    monkeypatch.setenv("ANTHROPIC_KEY_PROVIDER", "travel-claims-dev-anthropic")
-    asked: list[tuple[str, str]] = []
-    load_vaulted_key(lambda workload, provider: asked.append((workload, provider)) or "sk-vault")
-    assert os.environ["ANTHROPIC_API_KEY"] == "sk-vault"
-    assert asked == [("travel-claims-dev-app", "travel-claims-dev-anthropic")]
-
-
 def test_compares_dearer_models_reach_bedrock_through_their_australian_profiles() -> None:
     from undercover_agent.models import price_for, provider_model  # noqa: PLC0415
 
@@ -156,3 +142,59 @@ def test_compares_dearer_models_reach_bedrock_through_their_australian_profiles(
     assert provider_model("claude-fable-5-2", bedrock) == "au.anthropic.claude-fable-5-2-v1:0"
     assert provider_model("claude-opus-5-5", bedrock) == "au.anthropic.claude-opus-5-5-v1:0"
     assert price_for("au.anthropic.claude-fable-5-2-v1:0")[:2] == (8.00, 40.00)
+
+
+SONNET_ARN = "arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/abc123"
+
+
+def vended(**more: str) -> Settings:
+    return Settings(
+        model_provider="bedrock",
+        aws_region="ap-southeast-2",
+        claim_model="au.anthropic.claude-sonnet-5-5-v1:0",
+        screening_model="au.anthropic.claude-haiku-5-5-v1:0",
+        model_profiles=f"claude-sonnet-5-5={SONNET_ARN}",
+        **BASE,  # pyright: ignore[reportArgumentType]
+        **more,  # pyright: ignore[reportArgumentType]
+    )
+
+
+def test_a_call_goes_to_the_vended_profile_and_is_priced_as_its_model() -> None:
+    settings = vended()
+    claude = AnthropicClaude(settings)
+    called: list[str] = []
+
+    class Reply:
+        usage = Usage(input_tokens=1_000_000, output_tokens=0)
+
+    class Client:
+        def with_options(self, **_: object) -> Client:
+            return self
+
+        @property
+        def messages(self) -> Client:
+            return self
+
+        def create(self, model: str, **_: object) -> Reply:
+            called.append(model)
+            return Reply()
+
+    claude._client = Client()  # pyright: ignore[reportAttributeAccessIssue, reportPrivateUsage]
+    _, call = claude.turn("system", [], [], model="claude-sonnet-5-5")
+    assert called == [SONNET_ARN]
+    # The daily budget counts this cost: an ARN names no model, so it would come to nothing.
+    assert call.cost == PRICES["claude-sonnet-5-5"][0] * AUD_PER_USD
+    assert settings.called_as(settings.screening_model) == settings.screening_model
+
+
+@pytest.mark.parametrize(
+    "pair",
+    [
+        "claude-sonnet-5-5",
+        "claude-sonnet-5-5=us.anthropic.claude-sonnet-5-5-v1:0",
+        f"claude-sonnet-5-5={SONNET_ARN.replace('ap-southeast-2', 'us-east-1')}",
+    ],
+)
+def test_a_profile_that_isnt_one_in_sydney_stops_the_app(pair: str) -> None:
+    with pytest.raises(ValidationError, match="MODEL_PROFILES"):
+        Settings(model_provider="bedrock", model_profiles=pair, **BASE)  # pyright: ignore[reportArgumentType]

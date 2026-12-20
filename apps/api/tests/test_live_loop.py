@@ -92,12 +92,12 @@ def test_a_decision_vote_is_on_the_customers_own_decided_claim(
     )
     first = vote(client, maya, subject="decision", claim_id="CLM-1001", helpful=True).json()
     second = vote(
-        client, maya, subject="decision", claim_id="CLM-1001", helpful=False, comment="Why $100?"
+        client, maya, subject="decision", claim_id="CLM-1001", helpful=False, comment="Why A$100?"
     ).json()
     assert second["feedback_id"] == first["feedback_id"]
     kept = client.get("/api/customer/claims/CLM-1001/feedback", headers=maya).json()
     assert kept["helpful"] is False
-    assert kept["comment"] == "Why $100?"
+    assert kept["comment"] == "Why A$100?"
     assert client.get("/api/customer/claims/CLM-1001/feedback", headers=oliver).status_code == 404
 
 
@@ -129,7 +129,7 @@ def test_similar_claims_are_decided_live_claims_of_the_same_type_closest_first(
     client.post("/api/staff/claims/CLM-1001/override", json=APPROVE, headers=dana)
     found = client.get("/api/staff/claims/CLM-1019/similar", headers=dana).json()  # claimed 210
     assert [c["claim_id"] for c in found["similar"]] == ["CLM-1022", "CLM-1013", "CLM-1001"]
-    assert found["summary"] == "2 of 3 similar claims were approved; typical payout $175"
+    assert found["summary"] == "2 of 3 similar claims were approved; typical payout A$175"
     overridden = found["similar"][2]
     assert overridden["overridden"] is True
     assert overridden["outcome"] == "approve"

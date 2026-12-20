@@ -76,7 +76,7 @@ FIRST_POINTS = {"first": 1.0, "tie": 0.5, "second": 0.0}
 
 def side_as_text(name: str, side: Side) -> str:
     return (
-        f"Explanation {name}: {side.decision}, paying ${side.payout:,.2f}, citing "
+        f"Explanation {name}: {side.decision}, paying A${side.payout:,.2f}, citing "
         f"{side.section or '(none)'}.\n"
         # nosemgrep: raw-html-format - markers around data for the model, not HTML
         f"<explanation_{name}>\n{side.reason}\n</explanation_{name}>"
@@ -86,7 +86,7 @@ def side_as_text(name: str, side: Side) -> str:
 def duel_as_text(duel: Duel, first: Side, second: Side) -> str:
     """What the judge reads: the handler's answer, then two explanations named only by order."""
     return (
-        f"Senior handler: {duel.handler_decision}, paying ${duel.handler_payout:,.2f}, citing "
+        f"Senior handler: {duel.handler_decision}, paying A${duel.handler_payout:,.2f}, citing "
         f"{duel.handler_section or '(none)'}.\n"
         # nosemgrep: raw-html-format - markers around data for the model, not HTML
         f"<handler_reason>\n{duel.handler_reason}\n</handler_reason>\n\n"
@@ -103,11 +103,11 @@ class JudgeRequest(BaseModel):
 def pair_as_text(pair: Pair) -> str:
     """What the judge reads, each explanation between markers as data."""
     return (
-        f"Senior handler: {pair.handler_decision}, paying ${pair.handler_payout:,.2f}, citing "
+        f"Senior handler: {pair.handler_decision}, paying A${pair.handler_payout:,.2f}, citing "
         f"{pair.handler_section or '(none)'}.\n"
         # nosemgrep: raw-html-format - markers around data for the model, not HTML
         f"<handler_reason>\n{pair.handler_reason}\n</handler_reason>\n\n"
-        f"Claim agent: {pair.agent_decision}, paying ${pair.agent_payout:,.2f}, citing "
+        f"Claim agent: {pair.agent_decision}, paying A${pair.agent_payout:,.2f}, citing "
         f"{pair.agent_section or '(none)'}.\n"
         # nosemgrep: raw-html-format - markers around data for the model, not HTML
         f"<agent_reason>\n{pair.agent_reason}\n</agent_reason>"

@@ -136,7 +136,7 @@ test("the answer, the chart, a card a model and the claims decided differently",
   render(<ComparePage api={createApi(fetchFn, () => "t")} />);
   expect(await screen.findByText(/Haiku 5.5 at medium is enough/)).toBeInTheDocument();
   expect(
-    screen.getByRole("img", { name: /Fable 5.2 high: 100% right at \$0.38/ }),
+    screen.getByRole("img", { name: /Fable 5.2 high: 100% right at A\$0.38/ }),
   ).toBeInTheDocument();
   expect(screen.getByText("Cheapest pass")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "CLM-1014" })).toHaveAttribute(
@@ -182,7 +182,7 @@ test("compare sends the picks with their efforts, the claims and the runs each",
   expect(screen.getByRole("checkbox", { name: "Compare Sonnet 5.5" })).toBeChecked();
   await user.click(screen.getByRole("checkbox", { name: "Compare Sonnet 5.5" }));
   await user.click(screen.getByRole("radio", { name: "2" }));
-  expect(screen.getByText("About $3.85")).toBeInTheDocument();
+  expect(screen.getByText("About A$3.85")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Compare" }));
   expect(fetchFn.calls.find((c) => c.method === "POST")?.body).toEqual({
     picks: [
@@ -198,8 +198,8 @@ test("compare sends the picks with their efforts, the claims and the runs each",
 
 test("an estimate is each pick's cost a claim times the claims and runs", () => {
   expect(estimate(MODELS, { "claude-haiku-5-5": "medium" }, 25, 2)).toBeCloseTo(0.25);
-  expect(perClaim(0.0048)).toBe("$0.005");
-  expect(perClaim(0.38)).toBe("$0.38");
+  expect(perClaim(0.0048)).toBe("A$0.005");
+  expect(perClaim(0.38)).toBe("A$0.38");
   expect(perClaim(null)).toBe("—");
 });
 
@@ -286,7 +286,7 @@ test("a running comparison shows each model's state, and stops; a failed start s
   expect(screen.getByText("Misses a target")).toBeInTheDocument();
   expect(screen.getByText("varies by run")).toBeInTheDocument();
   expect(screen.getByText("Run 1 of 2")).toBeInTheDocument();
-  expect(screen.getByText("$120")).toBeInTheDocument();
+  expect(screen.getByText("A$120")).toBeInTheDocument();
   expect(screen.getByText("none")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Stop" }));
   expect(await screen.findByRole("button", { name: "Compare" })).toBeInTheDocument();
@@ -335,7 +335,7 @@ test("the chart note says how much less the cheapest costs when all score the sa
       claims={5}
     />,
   );
-  const labels = screen.getAllByText(/· \$0\.00/);
+  const labels = screen.getAllByText(/· A\$0\.00/);
   expect(labels).toHaveLength(2);
   expect(labels[0]?.getAttribute("y")).not.toBe(labels[1]?.getAttribute("y"));
 });
