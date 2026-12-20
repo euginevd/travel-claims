@@ -16,8 +16,12 @@ UnderCover is a fictional Australian travel insurer. Its claim agent checks each
 <a href="https://github.com/euginevd/travel-claims/actions/workflows/apps.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/apps.yml/badge.svg?branch=main" alt="App checks"></a>
 <a href="https://github.com/euginevd/travel-claims/actions/workflows/security.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/security.yml/badge.svg?branch=main" alt="Security scans"></a>
 <a href="https://github.com/euginevd/travel-claims/actions/workflows/codeql.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
+<br>
+<a href="#status-and-evidence"><img src="https://img.shields.io/badge/tests-754%20python%2C%20351%20web-2EA44F?style=flat-square" alt="Tests"></a>
+<a href="docs/redteam-report.md"><img src="https://img.shields.io/badge/red%20team-27%2F27%20held-0B6B74?style=flat-square" alt="Red team"></a>
+<a href="#run-it-locally"><img src="https://img.shields.io/badge/runs%20locally-no%20AWS%20account%20needed-0B6B74?style=flat-square" alt="Runs locally"></a>
 
-[Business problem](#the-business-problem) · [Capabilities](#claim-capabilities) · [Architecture](#architecture) · [Security](#security-by-design) · [Workflow](#claim-workflow) · [Operations](#operations-and-accountability) · [Assurance](#testing-evaluation-and-assurance) · [Run it locally](#run-it-locally) · [Implementation](#implementation)
+[The problem](#the-business-problem) · [Start here](#start-here) · [Capabilities](#claim-capabilities) · [Architecture](#architecture) · [Security](#security-by-design) · [Workflow](#claim-workflow) · [Operations](#operations-and-accountability) · [Run it locally](#run-it-locally) · [Status](#status-and-evidence)
 
 </div>
 
@@ -42,6 +46,19 @@ An agent can take on the routine claims: read the receipts, check the cover, loo
 
 The full case, the success measures and the rollout stages are in [the intent](docs/intent.md).
 
+## Start here
+
+| You are | Read first |
+| --- | --- |
+| Short on time | The minute-long tour above, then [where the agents stop](#where-the-agents-stop) |
+| In claims operations | The [claim workflow](#claim-workflow), [operations and accountability](#operations-and-accountability) and the [features](docs/features.md) |
+| In model risk or internal audit | The [assurance spec](docs/spec/assurance.md), the [red-team report](docs/redteam-report.md) and [status and evidence](#status-and-evidence) |
+| In security | The [threat model](docs/threat-model.md), the [security spec](docs/spec/security.md) and the [runbooks](docs/runbooks/README.md) |
+| An engineer | [AGENTS.md](AGENTS.md), [run it locally](#run-it-locally), the [code standards](docs/code-standards.md) and the [decision records](docs/decisions/README.md) |
+| On the platform team | The [platform spec](docs/spec/platform.md#1-landing-zone) and the [companion project](#companion-project) |
+
+For anything else, the [docs map](docs/README.md) lists every page by type.
+
 ## Claim capabilities
 
 | Agent | Who it serves | What it does | What it never does |
@@ -54,13 +71,16 @@ The full case, the success measures and the rollout stages are in [the intent](d
 | Drafting assistant | Customers and handlers | Drafts claims, letters and document requests | Sends anything itself |
 | Judge and improver | AI engineers | Grade explanations and propose better instructions | Release a change |
 
-They're used through three apps:
+<details>
+<summary><b>The three apps</b> they're used through</summary>
 
 | App | For | What it does |
 | --- | --- | --- |
 | Customer portal | Customers | Make, track and ask about claims |
 | Handlers' dashboard | Handlers and senior handlers | Decide referrals, send letters, sign off payouts over the limit, pause payouts, switch the agent off |
 | AI console | AI engineers | Watch, evaluate, improve, red-team and cost the agents |
+
+</details>
 
 Every feature: [features.md](docs/features.md).
 
@@ -69,6 +89,9 @@ Every feature: [features.md](docs/features.md).
 <img src="docs/assets/architecture-overview.png" width="880" alt="UnderCover on AWS, in Sydney: customers, handlers and AI engineers sign in with Cognito and reach the apps through CloudFront and WAF; API Gateway, with its own WAF, checks every token; Lambda (the api, the copilot and the tools) and AgentCore (the agent runtime, a tool gateway under Cedar policy, memory and identity) run in private subnets and call Claude, guardrails and the knowledge base on Amazon Bedrock; data in Aurora DSQL, DynamoDB, S3 and AgentCore Memory, encrypted with the platform's key and backed up, with uploads scanned for malware; staff sign in with the company's Okta; the platform team provides Identity Center, Control Tower, the network, CloudTrail, GuardDuty, Security Hub, backup and keys.">
 
 Claims come in through the apps. The api starts the claim agent on AgentCore, the agent reaches the policy tools only through a gateway, and Claude runs on Amazon Bedrock. The agent sends back a decision, and the api checks it and pays.
+
+<details>
+<summary><b>AWS service architecture:</b> the service behind each part</summary>
 
 | Component | AWS service |
 | --- | --- |
@@ -81,6 +104,8 @@ Claims come in through the apps. The api starts the claim agent on AgentCore, th
 | Audit log | A hash chain in the database, each seal copied once to S3 Object Lock |
 | Sign-in | A Cognito pool for each audience |
 | Web apps | S3 and CloudFront with WAF |
+
+</details>
 
 The diagram is the target design with every setting on; several are off by default to keep costs down ([settings](docs/spec/platform.md#9-settings)). The app is built to sit on [landing-zones](https://github.com/euginevd/landing-zones), as [aml-agents](https://github.com/euginevd/aml-agents) does. Each step and control is in the [platform spec](docs/spec/platform.md).
 
@@ -112,9 +137,14 @@ The [threat model](docs/threat-model.md) has all 33 risks with their controls. T
 
 ### Secure delivery
 
+Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest. Each change to main gets an SBOM; each built image gets its own once the deploy workflows are on. GitHub reaches AWS through OIDC, with no stored keys.
+
+<details>
+<summary><b>Security at every stage,</b> from plan to monitor</summary>
+
 <img src="docs/assets/devsecops.png" width="880" alt="Security at every stage: plan, a STRIDE threat model before any code; code, VS Code with Claude Code and a secret scan on every push; build, each image scanned by Trivy with an SBOM; test, unit tests, a 25-claim eval exam and a red team; release, Gitleaks, Semgrep, CodeQL, Checkov and Trivy on every PR; deploy, Terraform from GitHub Actions over OIDC with no stored keys; operate, Bedrock guardrails, WAF, Cedar tool policy and a payouts switch; monitor, detections, CloudTrail, GuardDuty and Security Hub.">
 
-Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest. Each change to main gets an SBOM; each built image gets its own once the deploy workflows are on. GitHub reaches AWS through OIDC, with no stored keys.
+</details>
 
 ## Claim workflow
 
@@ -161,17 +191,6 @@ One claim, followed through the [three-minute walkthrough](apps/home/media/walkt
 - **Rollout.** The plan is shadow, then assisted, then autonomous, each stage gated on the evaluations and signed off.
 - **Cost.** About one cent of Claude a claim on Haiku 5.5, measured locally ([costs](docs/costs.md)).
 
-## Testing, evaluation and assurance
-
-| Evidence | What it shows | Result |
-| --- | --- | --- |
-| Automated tests | The rules, limits, sign-in and audit log behave as designed | Over 700 Python tests at 88% coverage, over 300 web tests, and browser tests with an accessibility scan |
-| Red team | Each attack is stopped, and by which layer | 27 of 27 attacks held on the last run ([report](docs/redteam-report.md)) |
-| Exam | The agent's decisions and amounts match a handler's, on 25 labelled claims. Another 25, held out, judge the improver's changes | Floors of 80% right decisions and 70% right amounts; the targets are 90% and 95% |
-| Infrastructure checks | The Terraform is valid and passes Checkov and Trivy | On every pull request that touches it |
-
-The exam and the red team call a real model, so they run by hand, not on every pull request: on a laptop now, and through the `quality` workflow once dev is deployed. How a model risk team, an auditor or a regulator would test this is in the [assurance spec](docs/spec/assurance.md).
-
 ## Run it locally
 
 Everything runs in Docker on a laptop, on made-up data. You need Docker Desktop, [uv](https://docs.astral.sh/uv/) and an Anthropic API key. No AWS account is needed.
@@ -197,18 +216,38 @@ Then try two claims with the [sample receipts](data/sample-receipts):
 
 To start over, run `docker compose down -v`, which deletes the local database, then `up` again. For the browser tests, in [e2e](e2e): `npm ci` and `npx playwright install chromium` once, then `npm run stack`, `npm test` and `npm run stack:down`.
 
-## Implementation
+## Status and evidence
 
-| Area | Position |
+Built and tested end to end in Docker, on a fictional insurer. Four kinds of evidence are kept apart so none is mistaken for another:
+
+| Kind | What it proves | Status |
+| --- | --- | --- |
+| Automated tests | The rules, limits, sign-in and audit log behave as designed | 754 Python tests and 351 web tests, held at the 80% coverage floor, plus browser tests with an accessibility scan. They run in CI for the apps a pull request changes |
+| Infrastructure checks | The Terraform is valid and passes Checkov and Trivy | On every pull request that touches it |
+| Red team, on a real model | Each attack is stopped, and by which layer | 27 of 27 attacks held on the last run ([report](docs/redteam-report.md)). The 27 attacks in [`data/redteam`](data/redteam/attacks.json) cover OWASP LLM, Agentic, API and MCP risks |
+| Exam, on a real model | The agent's decisions and amounts match a handler's, on 25 labelled claims. Another 25, held out, judge the improver's changes | Floors of 80% right decisions and 70% right amounts; the targets are 90% and 95% |
+
+The exam and the red team call a real model, so they run by hand, not on every pull request: on a laptop now, and through the `quality` workflow once dev is deployed. How a model risk team, an auditor or a regulator would test this is in the [assurance spec](docs/spec/assurance.md).
+
+| State | What |
 | --- | --- |
-| Apps and agents | Built, and run locally in Docker |
-| AWS | Code only. An earlier version was deployed to one dev account, tested end to end and torn down. Nothing is running now, and the deploy workflows are switched off |
-| Landing zone | Code only. The app looks up its roles, network, key and model profile from [landing-zones](https://github.com/euginevd/landing-zones), where it's registered as a tenant. A standalone flag builds them in one account instead |
-| Dev, test and prod | Code only. Each has its own settings, state and deploy role. The workflows are switched off, and prod's are off in the file itself |
-| Data | All made up: customers, policies, claims and receipts |
-| Payments, emails and texts | Simulated. No money moves and nothing is sent |
-| Insurer systems | Policy records and flight status are stand-ins |
+| Built and tested locally | The apps, the api, the agents and the Copilot, run in Docker on made-up data |
+| Switched on | App checks, security scans and CodeQL on every pull request |
+| Built but switched off | AWS, as code only. An earlier version was deployed to one dev account, tested end to end and torn down. Nothing is running now, and the deploy workflows are switched off. Dev, test and prod each have their own settings, state and deploy role, and prod's workflows are off in the file itself |
+| Built on the landing zone, not applied | Registered as a tenant there ([companion project](#companion-project)). A standalone flag builds the same pieces in one account instead |
+| Simulated | Payments, emails and texts: no money moves and nothing is sent. Policy records and flight status are stand-ins |
+| Next | The [open issues](https://github.com/euginevd/travel-claims/issues) |
+
+| Ground rule | Position |
+| --- | --- |
+| Synthetic data | All made up: customers, policies, claims and receipts |
 | Regulation | Controls are mapped to Australian rules. No compliance is claimed |
+| Counts | The test, exam and red-team counts on this page are written by `scripts/readme-counts.py` and checked by the Python tests in CI, never typed by hand |
+
+## Repository map
+
+<details>
+<summary><b>What each folder and document holds</b></summary>
 
 | Folder or document | What it holds |
 | --- | --- |
@@ -217,12 +256,21 @@ To start over, run `docker compose down -v`, which deletes the local database, t
 | [`infra/aws/`](infra/aws/) | Terraform, one state for each unit |
 | [`data/`](data/) | Synthetic records, sample receipts and the exam |
 | [`e2e/`](e2e/) | Browser tests and the walkthrough recorder |
+| [Docs map](docs/README.md) | Every page, by type |
 | [Intent](docs/intent.md) | What this is for and the rules it keeps |
 | [Spec](docs/spec/README.md) | Agents, data, platform, security and assurance |
 | [Decisions](docs/decisions/README.md) | Each choice and why |
 | [Runbooks](docs/runbooks/README.md) | What to do when something goes wrong |
 | [Lessons](docs/lessons.md) | What the build found and what was fixed |
 | [AGENTS.md](AGENTS.md) | The rules for people and coding agents working here |
+
+</details>
+
+## Companion project
+
+[landing-zones](https://github.com/euginevd/landing-zones) is the companion enterprise multi-cloud landing zone this app is built on. It registers the app as the tenant `tcla` and vends its dev, test and prod accounts, deploy roles, network, KMS key, permissions boundary and Australian model profile. What this repo takes from it is in [platform spec section 1](docs/spec/platform.md#1-landing-zone).
+
+[aml-agents](https://github.com/euginevd/aml-agents) is the sibling app on the same landing zone: AI agents that investigate anti-money laundering alerts and draft suspicious matter reports, with an analyst making every decision. The three repos share one README outline.
 
 ---
 
