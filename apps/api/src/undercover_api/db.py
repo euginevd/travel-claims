@@ -469,6 +469,20 @@ claim_overrides = Table(
     Column("created_at", String(32), nullable=False),
 )
 
+# Each decision the agent makes and each payment, kept as its own record for the audit log: a
+# handler's decision, a send-back or a demo reset changes the claim, never what's written here.
+claim_records = Table(
+    "claim_records",
+    metadata,
+    Column("claim_id", String(20), primary_key=True),
+    Column("nth", Integer, primary_key=True, autoincrement=False),
+    Column("kind", String(10), nullable=False),
+    Column("change", String(200), nullable=False),
+    Column("reason", Text),
+    Column("made_by", String(200), nullable=False),
+    Column("created_at", String(32), nullable=False),
+)
+
 # The audit log's seals: each entry's digest, chained to the one before (audit_chain.py).
 audit_seals = Table(
     "audit_seals",

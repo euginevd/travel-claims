@@ -153,3 +153,5 @@ The choices in force, by the question they answer.
 | 0090 | [A deploy role that fits the Terraform](0090-narrow-deploy-role.md) | Platform | Accepted |
 | 0091 | [What the app takes from the landing zone, and what it keeps](0091-vended-and-kept.md) | Platform | Accepted |
 | 0092 | [Every amount in Australian dollars, at one fixed rate](0092-australian-dollars.md) | Agents | Accepted |
+| 0093 | [The agent's decisions and payments are in the audit log](0093-agent-actions-in-audit-log.md) | Build | Accepted |
+| 0094 | [A second reviewer is designed, not required here](0094-second-reviewer-by-design.md) | Delivery | Accepted |

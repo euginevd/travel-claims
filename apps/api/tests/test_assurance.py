@@ -5,9 +5,10 @@ from typing import Any, cast
 from unittest.mock import patch
 
 import pytest
-from api_helpers import decide, start
+from api_helpers import AGENT, decide, start
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, delete, insert, select, update
+from test_flow import approve
 
 from undercover_api import assurance
 from undercover_api.assurance import title_of
@@ -16,6 +17,7 @@ from undercover_api.db import (
     assistant_calls,
     audit_seals,
     claim_overrides,
+    claim_records,
     make_engine,
     model_calls,
     now,
@@ -333,7 +335,7 @@ def test_every_override_of_a_claim_keeps_its_own_sealed_entry(
         done = client.post("/api/staff/claims/CLM-1001/override", json=body, headers=dana)
         assert done.status_code == 200, done.text
     entries = client.get("/api/engineering/audit", headers=sam).json()
-    mine = {e["ref"]: e["reason"] for e in entries if e["kind"] == "decision"}
+    mine = {e["ref"]: e["reason"] for e in entries if e["ref"].startswith("override:")}
     assert mine == {
         "override:CLM-1001:1": "evidence: Looking again",
         "override:CLM-1001:2": "evidence: Not covered",
@@ -363,6 +365,60 @@ def test_a_demo_reset_keeps_the_audit_log(
     after = chain(client, sam)
     assert after["sealed"] > before
     assert (after["intact"], after["anchored"]) == (True, True)
+
+
+def test_a_decision_and_a_payment_are_sealed_and_outlive_a_reset(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], database_url: str
+) -> None:
+    amount = approve(client, "CLM-1001", "trip_delay", 420, "expense")
+    path = "/api/agent/claims/CLM-1001/payment"
+    assert client.post(path, json={"amount": amount}, headers=AGENT).status_code == 200
+
+    def mine() -> list[tuple[str, str]]:
+        log = client.get("/api/engineering/audit", headers=sam).json()
+        return [(e["ref"], e["change"]) for e in log if e["label"] == "CLM-1001"]
+
+    entries = [
+        ("decision:CLM-1001:1", f"approve A${amount:,.2f}"),
+        ("payment:CLM-1001:2", f"paid A${amount:,.2f}"),
+    ]
+    assert sorted(mine()) == entries
+    assert chain(client, sam)["intact"] is True
+    done = client.post("/api/staff/demo/reset", json={"claims": True}, headers=dana)
+    assert done.status_code == 200, done.text
+    assert sorted(mine()) == entries
+    assert chain(client, sam)["intact"] is True
+
+    engine = make_engine(database_url)
+    with engine.begin() as db:
+        db.execute(update(claim_records).where(claim_records.c.nth == 2).values(change="paid A$1"))
+    engine.dispose()
+    assert chain(client, sam)["changed"] == ["payment:CLM-1001:2"]
+
+
+def test_the_audit_log_never_keeps_personal_data_the_agent_wrote(
+    client: TestClient, sam: dict[str, str]
+) -> None:
+    start(client, "CLM-1001")
+    body = {"decision": "refer", "payout": 0, "maker": "claim_agent", "reason": "r"}
+    section = "Claims manual 3, call 0412 345 678"
+    path = "/api/agent/claims/CLM-1001/decision"
+    made = client.post(path, json=body | {"section": section}, headers=AGENT)
+    assert made.status_code == 200, made.text
+    log = client.get("/api/engineering/audit", headers=sam).json()
+    entry = next(e for e in log if e["ref"] == "decision:CLM-1001:1")
+    assert entry["reason"].startswith("Claims manual 3")
+    assert "345" not in entry["reason"]
+
+
+def test_a_long_backlog_is_sealed_over_several_reads(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str]
+) -> None:
+    switch(client, dana, "One", "Two", "Three")
+    with patch("undercover_api.audit_chain.MOST_SEALED", 2):
+        first, second = chain(client, sam), chain(client, sam)
+    assert (first["sealed"], first["intact"]) == (2, True)
+    assert (second["sealed"], second["intact"]) == (3, True)
 
 
 def test_cost_splits_the_spend_by_what_spent_it(

@@ -4,6 +4,7 @@ the payments table's key means a claim is paid once at most."""
 from fastapi import HTTPException
 from sqlalchemy import Connection, select, update
 
+from undercover_api.claim_records import record
 from undercover_api.claims import (
     approval_limit,
     find_claim,
@@ -65,6 +66,15 @@ def record_payment(
     )
     if paid is None:
         raise HTTPException(409, f"Claim {claim_id} has already been paid")
+    decision = find_decision(db, claim_id)
+    record(
+        db,
+        claim,
+        "payment",
+        change=f"paid {dollars(amount)}",
+        by=signed_off_by or (decision.decided_by if decision else "Unknown"),
+        reason="signed off by a handler" if signed_off_by else "within the approval limit",
+    )
     announce(db, find_claim(db, claim_id))
 
 

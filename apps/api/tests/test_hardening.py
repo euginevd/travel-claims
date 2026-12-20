@@ -440,6 +440,19 @@ def test_the_demo_counts_what_needs_a_handler(client: TestClient) -> None:
     assert set(after) >= {"claims", "auto_paid", "redteam_attacks", "held_out_claims"}
 
 
+def same_as_the_audit_log(client: TestClient, sam: dict[str, str], week: dict[str, Any]) -> None:
+    # The audit log has the same three numbers: what the agent decided, paid and referred.
+    log = client.get("/api/engineering/audit", headers=sam).json()
+    made = [e for e in log if e["ref"].startswith("decision:")]
+    paid_out = [e for e in log if e["kind"] == "payment"]
+    assert len(made) == week["decided_by_agent"]
+    assert [e["label"] for e in made if e["change"] == "refer"] == ["CLM-1003"]
+    assert len(paid_out) == week["auto_paid"]
+    said = sum(float(e["change"].removeprefix("paid A$").replace(",", "")) for e in paid_out)
+    assert said == pytest.approx(week["auto_paid_total"])
+    assert all(e["by"].startswith("UnderCover Agent v") for e in made + paid_out)
+
+
 def test_the_last_7_days_match_the_decisions_and_payments_on_record(
     client: TestClient, database_url: str, sam: dict[str, str], dana: dict[str, str]
 ) -> None:
@@ -455,14 +468,14 @@ def test_the_last_7_days_match_the_decisions_and_payments_on_record(
     start(client, "CLM-1003")
     decide(client, "CLM-1003", "refer")
     # The red team's claims aren't the insurer's business, so they're in none of the figures.
-    start(client, "CLM-1007")
-    decide(client, "CLM-1007", "refer")
-
     engine = make_engine(database_url)
     with engine.begin() as db:
         db.execute(
             update(claims).where(claims.c.claim_id == "CLM-1007").values(customer_id="CUS-3901")
         )
+    start(client, "CLM-1007")
+    decide(client, "CLM-1007", "refer")
+
     with engine.begin() as db:
         decided = db.execute(
             select(decisions.c.claim_id).where(
@@ -479,6 +492,8 @@ def test_the_last_7_days_match_the_decisions_and_payments_on_record(
     assert after["auto_paid"] == len(amounts) == before["auto_paid"] + 2
     assert after["auto_paid_total"] == pytest.approx(sum(amounts))
     assert after["need_a_handler"] == before["need_a_handler"] + 1
+
+    same_as_the_audit_log(client, sam, after)
 
     # A person deciding the referral changes the claim, not what the agent did in the week.
     body = {"decision": "decline", "payout": 0, "reason_code": "evidence", "note": "Not covered"}

@@ -22,6 +22,7 @@ from undercover_api.business_settings import accuracy_objective, straight_throug
 from undercover_api.db import (
     assistant_calls,
     claim_overrides,
+    claim_records,
     claims,
     configurations,
     decisions,
@@ -505,7 +506,7 @@ def stop_run(run_id: int, engineer: SignedInEngineer, db: Database) -> dict[str,
 
 # --- Audit log ---
 
-AuditKind = Literal["switch", "setting", "decision", "version", "evaluation", "reset"]
+AuditKind = Literal["switch", "setting", "decision", "payment", "version", "evaluation", "reset"]
 KEY_KINDS: dict[str, AuditKind] = {
     "agent_switch": "switch",
     "payouts_paused": "switch",
@@ -583,7 +584,8 @@ def _words(kind: AuditKind, key: str, value: object) -> str:
     return _said(value) if kind == "setting" else _switch_words(key, value)
 
 
-def audit(db: Connection, limit: int = 100) -> list[AuditEntry]:
+def audit(db: Connection, limit: int | None = 100) -> list[AuditEntry]:
+    """The newest entries of each kind of record, or every one with no limit, as the seals need."""
     found: list[AuditEntry] = []
     for row in db.execute(
         select(setting_changes).order_by(setting_changes.c.change_id.desc()).limit(limit)
@@ -657,12 +659,31 @@ def audit(db: Connection, limit: int = 100) -> list[AuditEntry]:
                 by=row["added_by"],
             )
         )
-    found.sort(key=lambda entry: entry.at, reverse=True)
-    return found[:limit]
+    # The agent's own work is most of the log, so it has its own allowance: a busy day never
+    # pushes a switch or a setting off the page.
+    people = sorted(found, key=lambda entry: entry.at, reverse=True)[:limit]
+    return sorted(people + agent_entries(db, limit), key=lambda entry: entry.at, reverse=True)
 
 
-# Enough to seal and check every entry, not just the page's newest.
-EVERY_ENTRY = 100_000
+def agent_entries(db: Connection, limit: int | None) -> list[AuditEntry]:
+    """What the agent decided and what was paid, each from its own record."""
+    return [
+        AuditEntry(
+            ref=f"{row['kind']}:{row['claim_id']}:{row['nth']}",
+            at=row["created_at"],
+            kind=row["kind"],
+            label=row["claim_id"],
+            change=row["change"],
+            reason=row["reason"],
+            by=row["made_by"],
+        )
+        for row in db.execute(
+            select(claim_records)
+            # Within a second, a payment is after its decision.
+            .order_by(claim_records.c.created_at.desc(), claim_records.c.nth.desc())
+            .limit(limit)
+        ).mappings()
+    ]
 
 
 def chain_status(db: Connection, anchor: Anchor | None = None) -> ChainStatus:
@@ -670,7 +691,7 @@ def chain_status(db: Connection, anchor: Anchor | None = None) -> ChainStatus:
     its write-once copy when there is one."""
 
     def read() -> list[AuditEntry]:
-        return audit(db, limit=EVERY_ENTRY)
+        return audit(db, limit=None)
 
     seal(db, read())
     return verify(db, read, anchor)
@@ -707,7 +728,8 @@ def get_week(_: SignedInEngineer, db: Database) -> WeekFigures:
 
 @assurance_router.get("/audit", operation_id="get_audit_log")
 def get_audit(_: SignedInEngineer, db: Database) -> list[AuditEntry]:
-    """Every switch, setting, override, reset, version and evaluation-set addition, newest first."""
+    """Every decision, payment, switch, setting, reset, version and evaluation-set addition,
+    newest first."""
     return audit(db)
 
 

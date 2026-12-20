@@ -814,7 +814,7 @@ export type Controls = z.infer<typeof ControlsSchema>;
 export const AuditEntrySchema = z.object({
   ref: z.string().default(""),
   at: z.string(),
-  kind: z.enum(["switch", "setting", "decision", "version", "evaluation", "reset"]),
+  kind: z.enum(["switch", "setting", "decision", "payment", "version", "evaluation", "reset"]),
   label: z.string(),
   change: z.string(),
   before: z.string().nullable().default(null),
