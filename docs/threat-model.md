@@ -53,7 +53,7 @@ flowchart LR
   class browser,laptop,agentzone,third boundary
 ```
 
-Rectangles are external entities, circles processes, cylinders data stores, red dashed boxes trust boundaries. How each piece maps to AWS (Cognito, Aurora DSQL, Bedrock in Australia, AgentCore Gateway, private subnets) is in [the architecture guide](../guides/03-aws-architecture.md).
+Rectangles are external entities, circles processes, cylinders data stores, red dashed boxes trust boundaries. How each piece maps to AWS (Cognito, Aurora DSQL, Bedrock in Australia, AgentCore Gateway, private subnets) is in [the platform spec](spec/platform.md).
 
 | ID | Data | Class | Where |
 |:-:|------|-------|-------|
@@ -101,7 +101,7 @@ STRIDE: Spoofing, Tampering, Repudiation, Information disclosure, Denial of serv
 | R15 | A malicious receipt file attacks the app or a browser | T, E | A03, A08 | Medium | Type from magic bytes, 5 MB and five-file limits, random names. Served as attachments with `nosniff`, never on a public URL |
 | R16 | Instructions hidden in a receipt make the agent pay | T, E | LLM01, ASI01 | High | The hidden-instruction check reads every receipt first, and a file added later (answering a handler's request) is checked on the send-back before a specialist reads it; receipts delimited as customer data. Limits in code |
 | R17 | The drafting assistant inflates amounts or slips in instructions | T | LLM01, LLM10, LLM07 | Medium | Schema with amount limits, confirmed by the customer; the submitted claim is still screened. The payout is worked out in code |
-| R18 | A customer runs up model cost through drafts | D | LLM06, API4 | Low | Ten drafts an hour per customer, counted in each api process (so per instance on Lambda; a shared count is in `TODO.md`), a token cap per draft, the spend limit |
+| R18 | A customer runs up model cost through drafts | D | LLM06, API4 | Low | Ten drafts an hour per customer, counted in each api process (so per instance on Lambda; a shared count is [#187](https://github.com/euginevd/travel-claims/issues/187)), a token cap per draft, the spend limit |
 | R19 | A senior handler's override pays without a record of why | R | A09 | Medium | A reason code and note are required, with who and when. Nothing already paid can change |
 | R20 | A poisoned memory steers a later decision | T | ASI06, LLM05 | Medium | Memory holds only facts and decisions, never the customer's words, one namespace per customer. On AWS no extraction strategy, so no model writes memory |
 | R21 | Money keeps leaving during an incident | T, E | LLM03, ASI02 | High | The payouts kill switch: a senior handler, or an AI engineer from the console, pauses every payment, failing closed and audited; only a senior handler resumes |
@@ -116,7 +116,7 @@ STRIDE: Spoofing, Tampering, Repudiation, Information disclosure, Denial of serv
 | R30 | Ask UnderCover contradicts the policy wording on cover | T | LLM07 | Medium | On AWS a grounding guardrail and Automated Reasoning hold back an unsupported answer and offer a person. Only a claim's decision says what's paid |
 | R31 | A hidden instruction in a customer's message or receipt gets Wattle to change their PayID, send a claim or show another customer's claim | T, E, I | LLM01, LLM03 | High | Wattle has no tool that changes anything: it names one action from a fixed list, cards are filled from the customer's own records, a claim number that isn't theirs becomes their list, and only the customer's tap changes anything |
 | R32 | A handler without sign-off rights pays a large claim by deciding a referral, or a reset wipes a live demo | E, T | LLM03, API5 | Medium | A referral's decision checks the payout against the approval limit for that handler and records the reason code, who and when; only a senior handler resets, only where the demo sign-in runs, never while the agent is on or a claim is being worked; the agent switch and each reset are recorded |
-| R33 | Someone with database access rewrites an audit record (a switch's reason, an override) to cover a mistake | T, R | A09 | Medium | The audit log is a SHA-256 hash chain checked on every read, with an alert on a break (decision 60); on AWS each seal is also copied to write-once storage (S3 Object Lock, governance mode), and the newest is compared with its copy |
+| R33 | Someone with database access rewrites an audit record (a switch's reason, an override) to cover a mistake | T, R | A09 | Medium | The audit log is a SHA-256 hash chain checked on every read, with an alert on a break (decision 60); on AWS each seal is also copied to write-once storage (S3 Object Lock, governance mode), where only the deploy role can delete a copy and nobody can overwrite one, and every seal is compared with its copy (decision 89) |
 
 ## Compliance
 

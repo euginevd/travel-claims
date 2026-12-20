@@ -30,6 +30,11 @@ Parameters:
     Default: 20
     MinValue: 1
     Description: The account's monthly budget in US dollars (docs/costs.md); about 250 while the private network is up
+  HostedZoneId:
+    Type: String
+    Default: ''
+    AllowedPattern: '(Z[A-Z0-9]{1,31})?'
+    Description: The Route 53 zone DOMAIN_NAME uses; empty (the default) lets the pipeline change no DNS
   CreateOidcProvider:
     Type: String
     AllowedValues: ['true', 'false']
@@ -39,6 +44,7 @@ Parameters:
 Conditions:
   CreateOidc: !Equals [!Ref CreateOidcProvider, 'true']
   CreateBudget: !Not [!Equals [!Ref BudgetEmail, '']]
+  HasZone: !Not [!Equals [!Ref HostedZoneId, '']]
   ImmutableSubject: !Not [!Equals [!Ref GitHubIds, '']]
 
 Resources:
@@ -219,16 +225,6 @@ Resources:
                       - malware-protection-plan.guardduty.amazonaws.com
                       - bedrock-agentcore.amazonaws.com
                       - bedrock.amazonaws.com
-                      - cloudtrail.amazonaws.com
-                      - states.amazonaws.com
-                      - scheduler.amazonaws.com
-                      - events.amazonaws.com
-                      - apigateway.amazonaws.com
-                      - cognito-identity.amazonaws.com
-                      - comprehend.amazonaws.com
-                      - kendra.amazonaws.com
-                      - textract.amazonaws.com
-                      - transcribe.amazonaws.com
               # Services that make their own service-linked role on first use; only these.
               - Sid: IamServiceLinkedRoles
                 Effect: Allow
@@ -240,14 +236,7 @@ Resources:
                       - bedrock-agentcore.amazonaws.com
                       - '*.bedrock-agentcore.amazonaws.com'
                       - dsql.amazonaws.com
-                      - access-analyzer.amazonaws.com
-                      - guardduty.amazonaws.com
-                      - malware-protection.guardduty.amazonaws.com
-                      - securityhub.amazonaws.com
-                      - config.amazonaws.com
-                      - wafv2.amazonaws.com
                       - delivery.logs.amazonaws.com
-                      - observability.aoss.amazonaws.com
                       - ops.apigateway.amazonaws.com
               - Sid: DenyPipelineRoles
                 Effect: Deny
@@ -285,9 +274,7 @@ Resources:
           - Sid: LambdaProject
             Effect: Allow
             Action: lambda:*
-            Resource:
-              - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:layer:${ProjectName}-*'
+            Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${ProjectName}-*'
           # AgentCore ARNs use generated IDs, so it's limited to this region.
           - Sid: AgentCoreRegion
             Effect: Allow
@@ -315,13 +302,11 @@ Resources:
               - cloudfront:List*
               - cloudfront:Describe*
             Resource: '*'
-          # The web ACL for CloudFront lives in us-east-1; regional ones in this region.
+          # API Gateway's web ACL; CloudFront's is the platform's (decision 51).
           - Sid: WafProject
             Effect: Allow
             Action: wafv2:*
-            Resource:
-              - !Sub 'arn:${AWS::Partition}:wafv2:us-east-1:${AWS::AccountId}:global/*'
-              - !Sub 'arn:${AWS::Partition}:wafv2:${AWS::Region}:${AWS::AccountId}:regional/*'
+            Resource: !Sub 'arn:${AWS::Partition}:wafv2:${AWS::Region}:${AWS::AccountId}:regional/*'
           - Sid: WafList
             Effect: Allow
             Action:
@@ -329,16 +314,19 @@ Resources:
               - wafv2:Describe*
               - wafv2:List*
             Resource: '*'
+          # Updating the distribution reads the web ACL the platform attached to it (CLOUDFRONT_WAF).
+          - Sid: WafPlatformRead
+            Effect: Allow
+            Action: wafv2:GetWebACL
+            Resource: !Sub 'arn:${AWS::Partition}:wafv2:us-east-1:${AWS::AccountId}:global/webacl/*'
           - Sid: LogsProject
             Effect: Allow
             Action: logs:*
             Resource:
-              - !Sub 'arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:/aws/lambda/${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/*'
-              - !Sub 'arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:/aws/vendedlogs/*'
-              - !Sub 'arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:/aws/cloudtrail/${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:logs:*:${AWS::AccountId}:log-group:aws-waf-logs-${ProjectName}-*'
-          # Log delivery for WAF and AgentCore observability.
+              - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${ProjectName}-*'
+              - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/*'
+              - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/vendedlogs/${ProjectName}-*'
+          # Log delivery for API Gateway's access logs and AgentCore observability.
           - Sid: LogsDelivery
             Effect: Allow
             Action:
@@ -359,13 +347,17 @@ Resources:
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
+          # The kinds of bucket the units make, by name. The state bucket isn't one: the role reaches
+          # only its own folder there (terraform-state, above), and only this stack changes the bucket.
           - Sid: S3Project
             Effect: Allow
             Action: s3:*
             Resource:
-              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-*/*'
-          # The state bucket matches ${ProjectName}-*; only this stack changes it.
+              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-audit-*'
+              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-knowledge-*'
+              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-model-logs-*'
+              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-receipts-*'
+              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-web-*'
           - Sid: DenyStateBucketChanges
             Effect: Deny
             NotAction:
@@ -397,17 +389,17 @@ Resources:
           - Sid: SsmProject
             Effect: Allow
             Action: ssm:*
-            Resource:
-              - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ProjectName}/*'
-              # What the platform team publishes for the workload (decision 41): IDs, not secrets.
-              - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/*'
-          # The project's secrets, and AgentCore Identity's for its credential providers.
+            Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ProjectName}/*'
+          # What the platform team publishes for the workload (decision 41), to read and never change.
+          - Sid: SsmPlatformRead
+            Effect: Allow
+            Action: ssm:GetParameter
+            Resource: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/platform/*'
+          # AgentCore Identity keeps its credential providers' secrets here.
           - Sid: SecretsProject
             Effect: Allow
             Action: secretsmanager:*
-            Resource:
-              - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${ProjectName}/*'
-              - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:bedrock-agentcore*'
+            Resource: !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:bedrock-agentcore*'
           - Sid: ParametersAndSecretsList
             Effect: Allow
             Action:
@@ -434,12 +426,13 @@ Resources:
               StringEquals:
                 aws:RequestedRegion: !Ref AWS::Region
 
-  # Alarms, alerts, budgets and the audit and threat services, free or paid (decisions).
+  # Alarms, alerts and the malware scan of receipts. The account's budget, CloudTrail, GuardDuty,
+  # Security Hub, Config and Access Analyzer are the platform's (decision 41).
   DeployOpsPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
       ManagedPolicyName: !Sub '${ProjectName}-github-deploy-ops'
-      Description: !Sub 'CloudWatch, SNS, EventBridge, Budgets and the security services for the ${ProjectName} deploy role'
+      Description: !Sub 'CloudWatch, SNS and malware scanning for the ${ProjectName} deploy role'
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -447,9 +440,7 @@ Resources:
           - Sid: CloudWatchProject
             Effect: Allow
             Action: cloudwatch:*
-            Resource:
-              - !Sub 'arn:${AWS::Partition}:cloudwatch:*:${AWS::AccountId}:alarm:${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:cloudwatch::${AWS::AccountId}:dashboard/${ProjectName}-*'
+            Resource: !Sub 'arn:${AWS::Partition}:cloudwatch:*:${AWS::AccountId}:alarm:${ProjectName}-*'
           - Sid: CloudWatchRead
             Effect: Allow
             Action:
@@ -461,58 +452,40 @@ Resources:
             Effect: Allow
             Action: sns:*
             Resource: !Sub 'arn:${AWS::Partition}:sns:*:${AWS::AccountId}:${ProjectName}-*'
-          - Sid: EventsProject
+          - Sid: SnsList
             Effect: Allow
-            Action: events:*
-            Resource: !Sub 'arn:${AWS::Partition}:events:*:${AWS::AccountId}:rule/${ProjectName}-*'
-          - Sid: BudgetsProject
-            Effect: Allow
-            Action: budgets:*
-            Resource: !Sub 'arn:${AWS::Partition}:budgets::${AWS::AccountId}:budget/${ProjectName}-*'
-          - Sid: CloudTrailProject
-            Effect: Allow
-            Action: cloudtrail:*
-            Resource: !Sub 'arn:${AWS::Partition}:cloudtrail:${AWS::Region}:${AWS::AccountId}:trail/${ProjectName}-*'
-          - Sid: OpsList
-            Effect: Allow
-            Action:
-              - budgets:Describe*
-              - budgets:View*
-              - cloudtrail:Describe*
-              - cloudtrail:List*
-              - cloudtrail:LookupEvents
-              - events:Describe*
-              - events:List*
-              - sns:List*
+            Action: sns:List*
             Resource: '*'
-          # Account-wide services with generated IDs, so they're limited to this region.
-          - Sid: SecurityServicesRegion
+          # MALWARE_SCANNING (decision 45): plans have generated IDs, so they're limited to this region.
+          - Sid: MalwarePlans
             Effect: Allow
             Action:
-              - access-analyzer:*
-              - config:*
-              - guardduty:*
-              - securityhub:*
-              - xray:*
+              - guardduty:CreateMalwareProtectionPlan
+              - guardduty:DeleteMalwareProtectionPlan
+              - guardduty:GetMalwareProtectionPlan
+              - guardduty:ListMalwareProtectionPlans
+              - guardduty:ListTagsForResource
+              - guardduty:TagResource
+              - guardduty:UntagResource
+              - guardduty:UpdateMalwareProtectionPlan
             Resource: '*'
             Condition:
               StringEquals:
                 aws:RequestedRegion: !Ref AWS::Region
 
-  # All of Bedrock and AgentCore, AWS's AI services and the pieces agent workflows are built from.
+  # Bedrock, the knowledge base's vectors and the REST API.
   DeployAiPolicy:
     Type: AWS::IAM::ManagedPolicy
     Properties:
       ManagedPolicyName: !Sub '${ProjectName}-github-deploy-ai'
-      Description: !Sub 'Bedrock, AI services and workflow services for the ${ProjectName} deploy role'
+      Description: !Sub 'Bedrock, S3 Vectors and API Gateway for the ${ProjectName} deploy role'
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
-          # Guardrails, knowledge bases, evaluations, prompts, flows, agents, batch and custom models; IDs are generated.
+          # Guardrails, the knowledge base, reasoning policies and the logging setting; IDs are generated.
           - Sid: AiRegion
             Effect: Allow
             Action:
-              - aoss:*
               - bedrock:*
               # Terraform's awscc provider manages through Cloud Control (decision 50).
               - cloudformation:CreateResource
@@ -522,13 +495,6 @@ Resources:
               - cloudformation:ListResources
               - cloudformation:GetResourceRequestStatus
               - cloudformation:CancelResourceRequest
-              - comprehend:*
-              - kendra:*
-              - polly:*
-              - rekognition:*
-              - textract:*
-              - transcribe:*
-              - translate:*
             Resource: '*'
             Condition:
               StringEquals:
@@ -540,15 +506,9 @@ Resources:
               - aws-marketplace:Subscribe
               - bedrock:CreateProvisionedModelThroughput
               - bedrock:UpdateProvisionedModelThroughput
-              # Hundreds of dollars a month each, and nothing in the design uses them yet.
+              # Hundreds of dollars a month each, and nothing in the design uses them.
               - bedrock:CreateModelCustomizationJob
               - bedrock:CreateModelImportJob
-              - kendra:CreateIndex
-              - aoss:CreateCollection
-              - comprehend:CreateEndpoint
-              - comprehend:CreateDocumentClassifier
-              - comprehend:CreateEntityRecognizer
-              - rekognition:CreateProjectVersion
             Resource: '*'
           - Sid: S3VectorsProject
             Effect: Allow
@@ -556,33 +516,15 @@ Resources:
             Resource:
               - !Sub 'arn:${AWS::Partition}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/${ProjectName}-*'
               - !Sub 'arn:${AWS::Partition}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/${ProjectName}-*/index/*'
-          # Queues, state machines and schedules for agent workflows, by name.
-          - Sid: WorkflowProject
-            Effect: Allow
-            Action:
-              - scheduler:*
-              - sqs:*
-              - states:*
-            Resource:
-              - !Sub 'arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:*:${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/*/${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule-group/${ProjectName}-*'
-          # API Gateway and identity pools have generated IDs, so they're limited to this region.
+          # REST APIs have generated IDs, so they're limited to this region.
           - Sid: ApisRegion
             Effect: Allow
-            Action:
-              - apigateway:*
-              - cognito-identity:*
-              - scheduler:List*
-              - sqs:ListQueues
-              - states:List*
+            Action: apigateway:*
             Resource: '*'
             Condition:
               StringEquals:
                 aws:RequestedRegion: !Ref AWS::Region
 
-  # Read-only plan role; can't read secrets, parameters' values, objects or items.
   # The workload's side of the platform's network (decisions 36 and 41): its security groups and DSQL's
   # endpoint in the platform's VPC, in this region only. The VPC itself is the platform team's.
   DeployNetworkPolicy:
@@ -614,21 +556,18 @@ Resources:
             Condition:
               StringEquals:
                 aws:RequestedRegion: !Ref AWS::Region
-          # DOMAIN_NAME (decision 45): certificates for CloudFront (us-east-1) and records in the
-          # zone the platform delegates.
+          # DOMAIN_NAME (decision 45): certificates for CloudFront, which takes them from us-east-1
+          # only, and records in the one zone the platform delegates (HostedZoneId).
           - Sid: Certificates
             Effect: Allow
             Action: acm:*
             Resource: '*'
             Condition:
               StringEquals:
-                aws:RequestedRegion:
-                  - us-east-1
-                  - !Ref AWS::Region
-          - Sid: DnsRecords
+                aws:RequestedRegion: us-east-1
+          - Sid: DnsRead
             Effect: Allow
             Action:
-              - route53:ChangeResourceRecordSets
               - route53:GetChange
               - route53:GetHostedZone
               - route53:ListHostedZones
@@ -636,6 +575,13 @@ Resources:
               - route53:ListResourceRecordSets
               - route53:ListTagsForResource
             Resource: '*'
+          - !If
+            - HasZone
+            - Sid: DnsRecords
+              Effect: Allow
+              Action: route53:ChangeResourceRecordSets
+              Resource: !Sub 'arn:${AWS::Partition}:route53:::hostedzone/${HostedZoneId}'
+            - !Ref AWS::NoValue
           # ENCRYPTION_KEYS=platform (decision 45): the platform's data key, only through the services
           # that hold the workload's data.
           - Sid: PlatformKeyThroughServices
@@ -656,6 +602,7 @@ Resources:
                   - !Sub 'ssm.${AWS::Region}.amazonaws.com'
                   - !Sub 'logs.${AWS::Region}.amazonaws.com'
 
+  # Read-only plan role; can't read secrets, parameters' values, objects, items or agent memory.
   PlanRole:
     Type: AWS::IAM::Role
     Properties:
@@ -733,30 +680,48 @@ Resources:
                 Resource:
                   - !Sub 'arn:${AWS::Partition}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/${ProjectName}-*'
                   - !Sub 'arn:${AWS::Partition}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/${ProjectName}-*/index/*'
-              # Settings only: no GetSecretValue, GetParameter, GetItem or kms:Decrypt.
+              # Settings only: no GetSecretValue, GetParameter, GetItem or kms:Decrypt, and from AgentCore
+              # no tokens, keys, sessions or memory records (its Get* and List* include all four).
               - Effect: Allow
                 Action:
-                  - access-analyzer:Get*
-                  - aoss:BatchGet*
-                  - aoss:Get*
-                  - aoss:List*
+                  - acm:Describe*
+                  - acm:List*
                   - apigateway:GET
-                  - access-analyzer:List*
-                  - bedrock-agentcore:Get*
-                  - bedrock-agentcore:List*
+                  - bedrock-agentcore:GetAgentRuntime
+                  - bedrock-agentcore:GetAgentRuntimeEndpoint
+                  - bedrock-agentcore:GetApiKeyCredentialProvider
+                  - bedrock-agentcore:GetCodeInterpreter
+                  - bedrock-agentcore:GetGateway
+                  - bedrock-agentcore:GetGatewayTarget
+                  - bedrock-agentcore:GetMemory
+                  - bedrock-agentcore:GetOauth2CredentialProvider
+                  - bedrock-agentcore:GetOnlineEvaluationConfig
+                  - bedrock-agentcore:GetPolicy
+                  - bedrock-agentcore:GetPolicyEngine
+                  - bedrock-agentcore:GetResourcePolicy
+                  - bedrock-agentcore:GetTokenVault
+                  - bedrock-agentcore:GetWorkloadIdentity
+                  - bedrock-agentcore:ListAgentRuntimeEndpoints
+                  - bedrock-agentcore:ListAgentRuntimeVersions
+                  - bedrock-agentcore:ListAgentRuntimes
+                  - bedrock-agentcore:ListApiKeyCredentialProviders
+                  - bedrock-agentcore:ListCodeInterpreters
+                  - bedrock-agentcore:ListGatewayTargets
+                  - bedrock-agentcore:ListGateways
+                  - bedrock-agentcore:ListMemories
+                  - bedrock-agentcore:ListOauth2CredentialProviders
+                  - bedrock-agentcore:ListOnlineEvaluationConfigs
+                  - bedrock-agentcore:ListPolicies
+                  - bedrock-agentcore:ListPolicyEngines
+                  - bedrock-agentcore:ListTagsForResource
+                  - bedrock-agentcore:ListWorkloadIdentities
                   - bedrock:Get*
                   - bedrock:List*
                   - cloudformation:GetResource
                   - cloudformation:ListResources
-                  - budgets:Describe*
-                  - budgets:ListTagsForResource
-                  - budgets:View*
                   - cloudfront:Describe*
                   - cloudfront:Get*
                   - cloudfront:List*
-                  - cloudtrail:Describe*
-                  - cloudtrail:Get*
-                  - cloudtrail:List*
                   - cloudwatch:Describe*
                   - cloudwatch:Get*
                   - cloudwatch:List*
@@ -767,31 +732,18 @@ Resources:
                   - cognito-idp:GetLogDeliveryConfiguration
                   - cognito-idp:GetUserPoolMfaConfig
                   - cognito-idp:List*
-                  - cognito-identity:Describe*
-                  - cognito-identity:GetIdentityPoolRoles
-                  - cognito-identity:List*
-                  - comprehend:Describe*
-                  - comprehend:List*
-                  - config:Describe*
-                  - config:List*
                   - dsql:Get*
                   - dsql:List*
                   - dynamodb:Describe*
                   - dynamodb:List*
-                  - acm:Describe*
-                  - acm:List*
                   - ec2:Describe*
                   - ecr:Describe*
                   - ecr:GetLifecyclePolicy
                   - ecr:GetRepositoryPolicy
                   - ecr:List*
-                  - kendra:Describe*
-                  - kendra:List*
-                  - events:Describe*
-                  - events:List*
-                  - guardduty:Describe*
-                  - guardduty:Get*
-                  - guardduty:List*
+                  - guardduty:GetMalwareProtectionPlan
+                  - guardduty:ListMalwareProtectionPlans
+                  - guardduty:ListTagsForResource
                   - kms:Describe*
                   - kms:GetKeyPolicy
                   - kms:GetKeyRotationStatus
@@ -803,40 +755,18 @@ Resources:
                   - logs:GetDataProtectionPolicy
                   - logs:ListTagsForResource
                   - logs:ListTagsLogGroup
-                  - polly:GetLexicon
                   - route53:Get*
                   - route53:List*
-                  - polly:List*
-                  - rekognition:Describe*
-                  - rekognition:List*
-                  - scheduler:Get*
-                  - scheduler:List*
                   - secretsmanager:DescribeSecret
                   - secretsmanager:GetResourcePolicy
                   - secretsmanager:ListSecrets
-                  - securityhub:Describe*
-                  - securityhub:Get*
-                  - securityhub:List*
                   - sns:Get*
                   - sns:List*
-                  - sqs:GetQueueAttributes
-                  - sqs:ListQueue*
                   - ssm:DescribeParameters
                   - ssm:ListTagsForResource
-                  - states:DescribeStateMachine*
-                  - states:List*
-                  - textract:GetAdapter*
-                  - textract:List*
-                  - transcribe:Describe*
-                  - transcribe:Get*Vocabulary*
-                  - transcribe:List*
-                  - translate:GetTerminology
-                  - translate:List*
                   - wafv2:Describe*
                   - wafv2:Get*
                   - wafv2:List*
-                  - xray:Get*
-                  - xray:List*
                 Resource: '*'
               - Effect: Deny
                 Action: sts:AssumeRole
@@ -898,7 +828,7 @@ Resources:
           - id: CKV_AWS_111
             comment: A boundary grants nothing on its own; it caps roles whose own policies are scoped
           - id: CKV_AWS_109
-            comment: A boundary grants nothing on its own; wide for AI features while building, narrowed by the permissions audit (TODO)
+            comment: A boundary grants nothing on its own; it caps roles whose own policies are scoped
     Properties:
       ManagedPolicyName: !Sub '${ProjectName}-boundary'
       Description: !Sub 'Permissions boundary for roles made by ${ProjectName} Terraform'
@@ -915,7 +845,6 @@ Resources:
             Resource:
               - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${ProjectName}-*'
               - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/*'
-              - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/cloudtrail/${ProjectName}-*'
           # The runtime pulls the agent's image and reports metrics and traces.
           - Sid: ImageMetricsTraces
             Effect: Allow
@@ -973,10 +902,24 @@ Resources:
               - ec2:AssignPrivateIpAddresses
               - ec2:UnassignPrivateIpAddresses
             Resource: '*'
-          # Every AgentCore feature: Runtime, Gateway, Memory, Identity, Code Interpreter and Browser.
+          # What the agent, the Copilot, the api and the gateways do in AgentCore.
           - Sid: AgentCore
             Effect: Allow
-            Action: bedrock-agentcore:*
+            Action:
+              - bedrock-agentcore:AuthorizeAction
+              - bedrock-agentcore:BatchCreateMemoryRecords
+              - bedrock-agentcore:GetPolicyEngine
+              - bedrock-agentcore:GetResourceApiKey
+              - bedrock-agentcore:GetResourceOauth2Token
+              - bedrock-agentcore:GetWorkloadAccessToken
+              - bedrock-agentcore:GetWorkloadAccessTokenForJWT
+              - bedrock-agentcore:GetWorkloadAccessTokenForUserId
+              - bedrock-agentcore:InvokeCodeInterpreter
+              - bedrock-agentcore:InvokeGateway
+              - bedrock-agentcore:ListMemoryRecords
+              - bedrock-agentcore:PartiallyAuthorizeActions
+              - bedrock-agentcore:StartCodeInterpreterSession
+              - bedrock-agentcore:StopCodeInterpreterSession
             Resource: !Sub 'arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:${AWS::AccountId}:*'
           # The gateways invoke the context function by its ARN.
           - Sid: LambdaUrls
@@ -985,57 +928,19 @@ Resources:
               - lambda:InvokeFunction
               - lambda:InvokeFunctionUrl
             Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${ProjectName}-*'
-          # Bedrock's runtime calls (models, guardrails, knowledge bases, agents, flows, prompts, evaluations)
-          # and AWS's AI services; cross-region inference reaches models in other regions.
+          # Model calls, guardrails, the knowledge base and receipt reading; the Australian inference
+          # profile reaches models in two regions.
           - Sid: AiCalls
             Effect: Allow
             Action:
-              - aoss:APIAccessAll
-              - bedrock:*
-              - comprehend:*
-              - kendra:Query
-              - kendra:Retrieve
-              - polly:SynthesizeSpeech
-              - rekognition:*
-              - textract:*
-              - transcribe:*
-              - translate:*
+              - bedrock:ApplyGuardrail
+              - bedrock:InvokeAutomatedReasoningPolicy
+              - bedrock:InvokeDataAutomation
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+              - bedrock:Retrieve
+              - textract:AnalyzeExpense
             Resource: '*'
-          - Sid: DenyCommitments
-            Effect: Deny
-            Action:
-              - bedrock:CreateProvisionedModelThroughput
-              - bedrock:UpdateProvisionedModelThroughput
-              # Hundreds of dollars a month each, and nothing in the design uses them yet.
-              - bedrock:CreateModelCustomizationJob
-              - bedrock:CreateModelImportJob
-              - kendra:CreateIndex
-              - aoss:CreateCollection
-              - comprehend:CreateEndpoint
-              - comprehend:CreateDocumentClassifier
-              - comprehend:CreateEntityRecognizer
-              - rekognition:CreateProjectVersion
-            Resource: '*'
-          # Agent workflows: queues, state machines, events and alerts, by name.
-          - Sid: Workflows
-            Effect: Allow
-            Action:
-              - events:PutEvents
-              - sns:Publish
-              - sqs:ChangeMessageVisibility
-              - sqs:DeleteMessage
-              - sqs:GetQueueAttributes
-              - sqs:ReceiveMessage
-              - sqs:SendMessage
-              - states:Describe*
-              - states:SendTask*
-              - states:Start*
-              - states:StopExecution
-            Resource:
-              - !Sub 'arn:${AWS::Partition}:events:${AWS::Region}:${AWS::AccountId}:event-bus/*'
-              - !Sub 'arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${ProjectName}-*'
-              - !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:*:${ProjectName}-*'
           # The database by IAM token; admin runs the migrations (decisions).
           - Sid: Dsql
             Effect: Allow
@@ -1072,7 +977,6 @@ Resources:
               - ssm:GetParameters
               - ssm:GetParametersByPath
             Resource:
-              - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:${ProjectName}/*'
               - !Sub 'arn:${AWS::Partition}:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:bedrock-agentcore*'
               - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${ProjectName}/*'
           # Reads the policy wording; the vector store keeps its vectors.
@@ -1093,7 +997,7 @@ Resources:
               - s3vectors:PutVectors
               - s3vectors:QueryVectors
             Resource: !Sub 'arn:${AWS::Partition}:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/${ProjectName}-*/index/*'
-          # Receipts, and checkpoints too large for DynamoDB.
+          # Receipts.
           - Sid: AppBuckets
             Effect: Allow
             Action:
@@ -1104,10 +1008,8 @@ Resources:
             Resource:
               - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-receipts-*'
               - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-receipts-*/*'
-              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-checkpoints-*'
-              - !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-checkpoints-*/*'
-          # The audit seals' write-once copy (decision 60): the api adds and reads seals, and
-          # can't delete them. Without this the boundary refuses every copy.
+          # The audit seals' write-once copy (decision 89): the api adds and reads seals, and can't
+          # delete them; the bucket's policy refuses an overwrite. Without this the boundary refuses every copy.
           - Sid: AuditSeals
             Effect: Allow
             Action:

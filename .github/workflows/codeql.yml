@@ -5,7 +5,7 @@ name: codeql
 # Free on public repos; a private repo needs GitHub Advanced Security, so it is skipped there.
 on:
   pull_request:
-    paths-ignore: ["**/*.md", docs/**, guides/**, LICENSE]
+    paths-ignore: ["**/*.md", docs/**, LICENSE]
   push:
     branches: [main]
   # Operate: weekly (early Monday, Sydney time), so new CodeQL queries reach code that hasn't changed.

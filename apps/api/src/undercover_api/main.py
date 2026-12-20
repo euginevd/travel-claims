@@ -12,7 +12,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import Connection, Engine, RowMapping, delete, insert, select, update
+from sqlalchemy import Connection, Engine, RowMapping, delete, func, insert, select, update
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
 from undercover_api.account import account_router
@@ -68,6 +68,7 @@ from undercover_api.compare import compare_agent_router, compare_router
 from undercover_api.costs import costs_router
 from undercover_api.db import (
     calculations,
+    claim_overrides,
     claims,
     customers,
     decisions,
@@ -697,6 +698,19 @@ def put_handler_decision(
             signed_off_at=stamp if approve else None,
         )
     )
+    before = db.execute(
+        select(func.max(claim_overrides.c.nth)).where(claim_overrides.c.claim_id == claim_id)
+    ).scalar_one()
+    record = {"decision": request.decision, "payout": request.payout, "override": override}
+    if not insert_if_new(
+        db,
+        claim_overrides,
+        claim_id=claim_id,
+        nth=(before or 0) + 1,
+        created_at=stamp,
+        **record,
+    ):
+        raise HTTPException(409, f"Claim {claim_id} changed; reload and try again")
     if approve:
         record_payment(db, claim_id, request.payout, handler.name, handler.handler_id)
     add_step(
@@ -790,7 +804,7 @@ def make_anchor(settings: Settings) -> Anchor | None:
         return None
     from undercover_api.aws import aws_client  # noqa: PLC0415 - only AWS needs it
 
-    return S3Anchor(settings.audit_bucket, aws_client("s3"))
+    return S3Anchor(settings.audit_bucket, aws_client("s3", read_timeout=5))
 
 
 async def lost_race(_: Request, error: Exception) -> JSONResponse:

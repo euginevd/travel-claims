@@ -44,7 +44,7 @@ Deployed to AWS from the pipeline and tested end to end, then torn down to keep 
 
 <img src="docs/assets/architecture-overview.png" width="880" alt="UnderCover on AWS, in Sydney: customers, handlers and AI engineers sign in with Cognito and reach the apps through CloudFront and WAF; API Gateway, with its own WAF, checks every token; Lambda (the api, the copilot and the tools) and AgentCore (the agent runtime, a tool gateway under Cedar policy, memory and identity) run in private subnets and call Claude, guardrails and the knowledge base on Amazon Bedrock; data in Aurora DSQL, DynamoDB, S3 and AgentCore Memory, encrypted with the platform's key and backed up, with uploads scanned for malware; staff sign in with the company's Okta; the platform team provides Identity Center, Control Tower, the network, CloudTrail, GuardDuty, Security Hub, backup and keys.">
 
-One design, the one a regulated insurer would run, with the platform team's controls assumed in place. Every step and control: [the AWS architecture guide](guides/03-aws-architecture.md).
+One design, the one a regulated insurer would run, with the platform team's controls assumed in place. Every step and control: [the platform spec](docs/spec/platform.md).
 
 ## Security
 
@@ -58,7 +58,7 @@ One design, the one a regulated insurer would run, with the platform team's cont
 6. **Identity:** separate sign-ins per app, machine tokens between services, and GitHub to AWS over OIDC with no stored keys.
 7. **Pipeline:** Gitleaks, Semgrep, CodeQL, Trivy and Checkov on every PR; images shipped with an SBOM; packages at least 7 days old.
 
-Details: the [threat model](docs/threat-model.md), the [checklist](docs/checklist.md) and the [security trade-offs](guides/04-security-trade-offs.md) this prototype accepts.
+Details: the [threat model](docs/threat-model.md), the [checklist](docs/checklist.md) and the [security trade-offs](docs/spec/security.md#9-trade-offs) this prototype accepts.
 
 ## Walkthrough
 
@@ -72,7 +72,7 @@ The full three-minute walkthrough follows one claim end to end: the customer, th
 
 ## Quick start
 
-Docker runs every app on a laptop to try it or test a change. AWS is deployed by the pipeline ([the runbook](guides/02-aws-runbook.md)).
+Docker runs every app on a laptop to try it or test a change. AWS is deployed by the pipeline ([the runbook](docs/runbooks/deploy-and-tear-down.md)).
 
 1. Install Docker Desktop and [uv](https://docs.astral.sh/uv/), clone the repo and run `bash scripts/setup.sh`.
 2. Copy `.env.example` to `.env` and add an Anthropic API key with its workspace ID.
@@ -106,14 +106,14 @@ This is a `prototype`: made-up data, one `dev` account, one owner. Before real c
 4. Authenticated DAST (OWASP ZAP) and CloudWatch alarms, with GuardDuty findings routed to a person.
 5. The evaluation floors and red team run after every deploy, not by hand.
 
-Each is tracked in the [security trade-offs](guides/04-security-trade-offs.md) and [TODO.md](TODO.md).
+Each is tracked in the [security trade-offs](docs/spec/security.md#9-trade-offs) and the [open issues](https://github.com/euginevd/travel-claims/issues).
 
 ## Guides
 
-1. [Findings](guides/01-findings.md): what the build found, and what was fixed.
-2. [AWS runbook](guides/02-aws-runbook.md): deploy to `dev` and tear it down, step by step.
-3. [AWS architecture](guides/03-aws-architecture.md): the design layer by layer, and where the platform team takes over.
-4. [Security trade-offs](guides/04-security-trade-offs.md): the risks accepted, and the fix for production.
-5. [At scale](guides/05-at-scale.md): what 250,000 claims a day would need, and why people, not agents, are the bottleneck.
+1. [Lessons](docs/lessons.md): what the build found, and what was fixed.
+2. [AWS runbook](docs/runbooks/deploy-and-tear-down.md): deploy to `dev` and tear it down, step by step.
+3. [AWS architecture](docs/spec/platform.md): the design layer by layer, and where the platform team takes over.
+4. [Security trade-offs](docs/spec/security.md#9-trade-offs): the risks accepted, and the fix for production.
+5. [At scale](docs/spec/platform.md#10-at-scale): what 250,000 claims a day would need, and why people, not agents, are the bottleneck.
 
-Developers start with [AGENTS.md](AGENTS.md), then [spec.md](docs/spec.md) and [TODO.md](TODO.md). To contribute: [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability: [SECURITY.md](SECURITY.md).
+Developers start with [AGENTS.md](AGENTS.md), then [the spec](docs/spec/README.md) and the [open issues](https://github.com/euginevd/travel-claims/issues). To contribute: [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability: [SECURITY.md](SECURITY.md).

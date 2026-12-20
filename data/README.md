@@ -1,13 +1,13 @@
 # UnderCover seed data
 
-The data behind UnderCover Travel Insurance, a fictional insurer, copied from the sample data in Ed Donner's AI FDE course (credited in the [README](../README.md)). Everything is invented, including people, airlines and hotels. Amounts are in US dollars.
+The data behind UnderCover Travel Insurance, a fictional insurer. Everything is invented, including people, airlines and hotels. Amounts are in US dollars.
 
 ## In this repo
 
 1. Seeding (`uv run -m undercover_api.seed`) loads `records/`: `claims.json`, `policies.json`, `customers.json`, `handlers.json`, `engineers.json` and `company.json`, plus `security/` without its `decisions.json`.
-2. Plans and the two documents load from the context layer (`apps/context`). Files the original mentions but this repo leaves out: `plans.json`, the documents, `knowledge.json` and the harder eval sets.
+2. Plans and the two documents load from the context layer (`apps/context`). The files listed below that aren't here (`plans.json`, the documents) live in the context layer instead.
 3. `evals/` is the answer key: never loaded into the database, never in the api image.
-4. Limits and objectives change on the dashboard's Settings page, not in these files. `improvement.json` and `models.json` are the original's and aren't loaded.
+4. Limits and objectives change on the dashboard's Settings page, not in these files. `improvement.json` and `models.json` are kept for reference and aren't loaded.
 
 ## The insurer's systems
 
@@ -36,7 +36,6 @@ Set `MODEL_NAME` in `.env` before seeding if you're on a free model.
 2. `evals/held_out_claims.json` and `evals/held_out_decisions.json`: 25 more claims, the test set. Score them only after writing a prompt or rule.
 3. Tags: `difficulty` (`routine`, `hard`, `manual` with `needs`), `failure_class`, `tone`, and `tiny` (five claims per set, for free models).
 4. A decision scores on the decision and the payout. Over $1,000 is still an approve; `over_approval_limit` marks those waiting for sign-off.
-5. The labs' `get_sample_data(tiny=False, held_out=False)` returns either set with its decisions.
 
 ## The security claim
 

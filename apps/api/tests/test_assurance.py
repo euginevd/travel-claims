@@ -1,13 +1,21 @@
 """The console's overview, audit log, version card and agents map."""
 
+from io import BytesIO
+from typing import Any, cast
+from unittest.mock import patch
+
+import pytest
 from api_helpers import decide, start
 from fastapi.testclient import TestClient
-from sqlalchemy import insert, update
+from sqlalchemy import Connection, delete, insert, select, update
 
+from undercover_api import assurance
 from undercover_api.assurance import title_of
+from undercover_api.audit_chain import S3Anchor, link
 from undercover_api.db import (
     assistant_calls,
     audit_seals,
+    claim_overrides,
     make_engine,
     model_calls,
     now,
@@ -167,28 +175,194 @@ def test_the_guardian_stops_an_approval_that_doesnt_add_up(
     assert len(trends["weeks"]) <= 8
 
 
-def test_a_rewritten_seal_table_shows_against_its_write_once_copy(
-    client: TestClient, sam: dict[str, str], dana: dict[str, str], database_url: str
+class S3Error(Exception):
+    """S3's refusal, in the shape botocore gives it."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.response = {"Error": {"Code": code}}
+
+
+class FakeS3:
+    """An S3 bucket that, like the audit bucket, refuses to write a copy that's there already."""
+
+    def __init__(self) -> None:
+        self.files: dict[str, bytes] = {}
+        self.reads = 0
+
+    def put_object(self, **put: Any) -> None:
+        assert put["IfNoneMatch"] == "*", "the bucket's policy refuses a write without it"
+        if put["Key"] in self.files:
+            raise S3Error("PreconditionFailed")
+        self.files[put["Key"]] = put["Body"]
+
+    def get_object(self, **get: Any) -> dict[str, Any]:
+        self.reads += 1
+        return {"Body": BytesIO(self.files[get["Key"]])}
+
+
+@pytest.fixture
+def bucket(client: TestClient) -> FakeS3:
+    s3 = FakeS3()
+    cast(Any, client.app).state.audit_anchor = S3Anchor("audit", s3)
+    return s3
+
+
+def switch(client: TestClient, dana: dict[str, str], *reasons: str) -> None:
+    for reason in reasons:
+        done = client.put("/api/staff/agent", json={"on": False, "reason": reason}, headers=dana)
+        assert done.status_code == 200
+
+
+def chain(client: TestClient, sam: dict[str, str]) -> dict[str, Any]:
+    return client.get("/api/engineering/audit/chain", headers=sam).json()
+
+
+def rewritten(db: Connection, drop: int) -> None:
+    """Leave out one record and its seal, and seal the rest again as though it never was: the
+    chain adds up, so only the copies can show it."""
+    rows = db.execute(select(audit_seals).order_by(audit_seals.c.seq)).mappings().all()
+    ref = rows[drop - 1]["ref"]
+    db.execute(delete(setting_changes).where(setting_changes.c.change_id == int(ref.split(":")[1])))
+    db.execute(delete(audit_seals))
+    seq, previous = 0, ""
+    for row in rows:
+        if row["ref"] == ref:
+            continue
+        seq += 1
+        previous = link(previous, row["digest"])
+        db.execute(insert(audit_seals).values({**row, "seq": seq, "chain": previous}))
+
+
+def test_each_seal_is_copied_once_and_its_copy_is_read_once(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3
 ) -> None:
-    copies: dict[int, str] = {}
+    switch(client, dana, "One", "Two")
+    first = chain(client, sam)
+    assert (first["intact"], first["anchored"], first["sealed"]) == (True, True, len(bucket.files))
+    reads = bucket.reads
+    assert chain(client, sam)["anchored"] is True
+    # Only the one past the newest is asked for again.
+    assert bucket.reads == reads + 1
+    with pytest.raises(S3Error):
+        S3Anchor("audit", bucket).put(1, {"chain": "0"})
 
-    class Copy:
-        def put(self, seq: int, record: dict[str, object]) -> None:
-            copies[seq] = str(record["chain"])
 
-        def chain_at(self, seq: int) -> str | None:
-            return copies.get(seq)
-
-    client.app.state.audit_anchor = Copy()  # type: ignore[attr-defined]
-    client.put("/api/staff/agent", json={"on": True, "reason": "Demo"}, headers=dana)
-    first = client.get("/api/engineering/audit/chain", headers=sam).json()
-    assert first["intact"] is True
-    assert first["anchored"] is True
+def test_a_chain_rewritten_anywhere_shows_against_its_copies(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3, database_url: str
+) -> None:
+    switch(client, dana, "One", "Two", "Three", "Four")
+    sealed = chain(client, sam)["sealed"]
     engine = make_engine(database_url)
     with engine.begin() as db:
-        db.execute(update(audit_seals).values(chain="0" * 64))
+        rewritten(db, drop=sealed - 2)
     engine.dispose()
-    assert client.get("/api/engineering/audit/chain", headers=sam).json()["intact"] is False
+    # Sealing one more brings the count back to what it was: the newest isn't enough to compare.
+    switch(client, dana, "Five")
+    found = chain(client, sam)
+    assert found["sealed"] == sealed
+    assert (found["changed"], found["missing"]) == ([], [])
+    assert found["intact"] is False
+    assert found["broken_at"] == sealed - 2
+    alerts = client.get("/api/engineering/alerts", headers=sam).json()
+    assert any("seals were rewritten" in a["text"] for a in alerts)
+
+
+def test_seals_deleted_from_the_end_show_against_their_copies(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3, database_url: str
+) -> None:
+    switch(client, dana, "One", "Two")
+    sealed = chain(client, sam)["sealed"]
+    engine = make_engine(database_url)
+    with engine.begin() as db:
+        rewritten(db, drop=sealed)
+    engine.dispose()
+    found = chain(client, sam)
+    assert found["intact"] is False
+    assert found["broken_at"] == sealed
+
+
+def test_a_copy_that_failed_is_made_at_the_next_check(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3
+) -> None:
+    switch(client, dana, "One", "Two", "Three")
+    with patch.object(bucket, "put_object", side_effect=S3Error("AccessDenied")) as put:
+        refused = chain(client, sam)
+    assert (refused["intact"], refused["anchored"]) == (True, False)
+    # The rest would be refused too: one try, so the alerts aren't held up.
+    assert put.call_count == 1
+    assert chain(client, sam)["anchored"] is True
+
+
+def test_a_copy_another_read_made_first_doesnt_stop_the_rest(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3
+) -> None:
+    switch(client, dana, "One", "Two", "Three")
+    with patch.object(bucket, "put_object", side_effect=S3Error("PreconditionFailed")) as put:
+        sealed = chain(client, sam)["sealed"]
+    assert put.call_count == sealed
+
+
+def test_an_entry_sealed_by_another_read_meanwhile_isnt_called_missing(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3, database_url: str
+) -> None:
+    switch(client, dana, "One")
+    engine = make_engine(database_url)
+    stale: list[Any] = []
+    real = assurance.audit
+
+    def audit_once_stale(db: Connection, limit: int = 100) -> list[Any]:
+        # The entries read to compare with were read before another read sealed one more.
+        entries = real(db, limit)
+        stale.append(entries)
+        return entries[1:] if len(stale) == 2 else entries
+
+    with engine.connect() as db, patch.object(assurance, "audit", audit_once_stale):
+        found = assurance.chain_status(db, S3Anchor("audit", bucket))
+    engine.dispose()
+    assert (found.intact, found.missing, len(stale)) == (True, [], 3)
+
+
+def test_every_override_of_a_claim_keeps_its_own_sealed_entry(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], database_url: str
+) -> None:
+    start(client, "CLM-1001")
+    decide(client, "CLM-1001", "decline")
+    for decision, note in (("refer", "Looking again"), ("decline", "Not covered")):
+        body = {"decision": decision, "payout": 0, "reason_code": "evidence", "note": note}
+        done = client.post("/api/staff/claims/CLM-1001/override", json=body, headers=dana)
+        assert done.status_code == 200, done.text
+    entries = client.get("/api/engineering/audit", headers=sam).json()
+    mine = {e["ref"]: e["reason"] for e in entries if e["kind"] == "decision"}
+    assert mine == {
+        "override:CLM-1001:1": "evidence: Looking again",
+        "override:CLM-1001:2": "evidence: Not covered",
+    }
+    assert chain(client, sam)["intact"] is True
+    engine = make_engine(database_url)
+    with engine.begin() as db:
+        db.execute(update(claim_overrides).where(claim_overrides.c.nth == 1).values(payout=9))
+        changed = {"note": "Something else", "reason_code": "evidence"}
+        db.execute(
+            update(claim_overrides).where(claim_overrides.c.nth == 1).values(override=changed)
+        )
+    engine.dispose()
+    assert chain(client, sam)["changed"] == ["override:CLM-1001:1"]
+
+
+def test_a_demo_reset_keeps_the_audit_log(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3
+) -> None:
+    start(client, "CLM-1001")
+    decide(client, "CLM-1001", "decline")
+    body = {"decision": "refer", "payout": 0, "reason_code": "evidence", "note": "Looking again"}
+    client.post("/api/staff/claims/CLM-1001/override", json=body, headers=dana)
+    before = chain(client, sam)["sealed"]
+    done = client.post("/api/staff/demo/reset", json={"claims": True}, headers=dana)
+    assert done.status_code == 200, done.text
+    after = chain(client, sam)
+    assert after["sealed"] > before
+    assert (after["intact"], after["anchored"]) == (True, True)
 
 
 def test_cost_splits_the_spend_by_what_spent_it(

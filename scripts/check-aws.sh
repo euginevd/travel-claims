@@ -64,7 +64,7 @@
       aws iam get-role-policy --role-name "$P-${pair%%:*}" --policy-name "${pair#*:}" --query PolicyDocument --output json > "$out"
       validate "$P-${pair%%:*} (${pair#*:})"
     done
-    # SECURITY_WARNING on the wide statements is expected while building (decision 32); ERROR or an unknown action is not.
+    # SECURITY_WARNING on a service that cannot be limited to one project is expected (decision 90); ERROR or an unknown action is not.
   fi
 
   rm -f "$out" "$out.err"
