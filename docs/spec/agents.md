@@ -23,7 +23,7 @@ Only the claim agent and the Copilot loop through tools; the rest are single mod
 | Claim agent | Every claim | Checks cover, receipts, history and rules; decides with reasons | Claude Sonnet to start with; Compare picks the cheapest that meets the targets | Pays, or reads another customer's claim |
 | Documents specialist | The claim agent | Reviews receipts and documents for a claim | Claude Haiku | Decides the claim |
 | Medical specialist | The claim agent | Reviews medical claims and reports | Claude Haiku | Decides the claim |
-| Drafting assistant | Handlers | Drafts letters and document requests | Claude Haiku | Sends anything without a handler |
+| Drafting assistant | Customers and handlers | Drafts claims, letters and document requests | Claude Haiku | Sends anything itself |
 | Copilot | Handlers | Answers and acts as the handler who asked | Claude | Acts without a confirm card |
 | Judge | AI engineers | Grades explanations on the exam | Claude Haiku | Keeps a version or pays |
 | Improver | AI engineers | Proposes instruction changes from failed exam claims | Claude | Sees the held-out set |

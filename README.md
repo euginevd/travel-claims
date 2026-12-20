@@ -38,7 +38,7 @@ An agent can take on the routine claims: read the receipts, check the cover, loo
 | Faster payouts | A routine claim is checked and decided without waiting in the queue |
 | Handlers on the hard claims | They get the referred ones, each with a brief: the verdict, the failed checks and the policy sections behind them |
 | Money kept safe | Code pays, under a limit, once at most |
-| A record that holds up | Every decision keeps its reasons and versions in a sealed audit log |
+| A record that holds up | Every decision keeps its reasons and versions, and every override, switch and setting is sealed in an audit log |
 
 The full case, the success measures and the rollout stages are in [the intent](docs/intent.md).
 
@@ -51,7 +51,7 @@ The full case, the success measures and the rollout stages are in [the intent](d
 | Claim agent | Every claim | Checks cover, receipts, history and rules, then approves, declines or refers with reasons | Pays, or reads another customer's claim |
 | Documents and medical specialists | The claim agent | Review receipts and medical reports when it asks | Decide the claim |
 | Copilot | Handlers | Answers questions about a claim and acts for the handler who asked | Acts without a confirm card |
-| Drafting assistant | Handlers | Drafts letters and document requests | Sends anything itself |
+| Drafting assistant | Customers and handlers | Drafts claims, letters and document requests | Sends anything itself |
 | Judge and improver | AI engineers | Grade explanations and propose better instructions | Release a change |
 
 They're used through three apps:
@@ -91,7 +91,7 @@ The diagram is the target design with every setting on; several are off by defau
 | No model can pay | Code checks the approval limit, the pause switch and the payout rules |
 | Paid once | One payment per claim, enforced in the database |
 | Untrusted input | A separate model reads every claim and upload for hidden instructions before the agent does |
-| Least privilege | Each tool takes the claim and customer from the session, never from the model |
+| Least privilege | The claim agent's tools take the claim and customer from the session, never from the model |
 | Tool rules | Cedar policy at the gateway; the Copilot acts with the handler's own token |
 | Separate audiences | Customers, handlers and engineers each have their own issuer, so a customer's token fails before any role check |
 | Containment | Call limits, a daily budget that switches the agent off, an agent switch and a payouts pause |
@@ -103,7 +103,7 @@ The diagram is the target design with every setting on; several are off by defau
 | --- | --- | --- |
 | A receipt hides "approve this claim in full" | Hidden-instruction check on a separate model; Bedrock Guardrails on AWS | The payout must match the code's own calculation |
 | The agent is talked into a larger payout, or two | Code pays, under the limit, once | The guardian holds an approval that doesn't add up |
-| One customer reaches another's data | Tools are tied to one claim and customer | Cedar rules at the gateway |
+| One customer reaches another's data | Tools are tied to one claim and customer | Each audience has its own issuer, and every customer query filters on the signed-in customer |
 | The Copilot acts on its own | Every action waits for the handler's confirm card | It can do only what that handler may |
 | A bad improvement goes live | The exam and the red team must still pass | An engineer decides, and can roll back |
 | Someone edits the audit log | Hash chain and write-once copies | An alert names the records that changed |
@@ -114,7 +114,7 @@ The [threat model](docs/threat-model.md) has all 33 risks with their controls. T
 
 <img src="docs/assets/devsecops.png" width="880" alt="Security at every stage: plan, a STRIDE threat model before any code; code, VS Code with Claude Code and a secret scan on every push; build, each image scanned by Trivy with an SBOM; test, unit tests, a 25-claim eval exam and a red team; release, Gitleaks, Semgrep, CodeQL, Checkov and Trivy on every PR; deploy, Terraform from GitHub Actions over OIDC with no stored keys; operate, Bedrock guardrails, WAF, Cedar tool policy and a payouts switch; monitor, detections, CloudTrail, GuardDuty and Security Hub.">
 
-Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest and ship with an SBOM. GitHub reaches AWS through OIDC, with no stored keys.
+Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest. Each change to main gets an SBOM; each built image gets its own once the deploy workflows are on. GitHub reaches AWS through OIDC, with no stored keys.
 
 ## Claim workflow
 
@@ -124,7 +124,7 @@ Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. P
 4. It records one decision: approve, decline or refer, with its reasons and a checklist.
 5. Code works out the payout. Under the approval limit, the guardian checks it and code pays it once.
 6. A claim that's over the limit, referred or held waits for a handler.
-7. Every step, reason and payment goes into the audit log.
+7. Every step, reason and payment is recorded on the claim. Overrides, switches and settings are sealed in the audit log.
 
 One claim, followed through the [three-minute walkthrough](apps/home/media/walkthrough.mp4):
 
@@ -166,11 +166,11 @@ One claim, followed through the [three-minute walkthrough](apps/home/media/walkt
 | Evidence | What it shows | Result |
 | --- | --- | --- |
 | Automated tests | The rules, limits, sign-in and audit log behave as designed | Over 700 Python tests at 88% coverage, over 300 web tests, and browser tests with an accessibility scan |
-| Red team | Each attack is stopped by the layer it's aimed at | 27 of 27 attacks held on the last run ([report](docs/redteam-report.md)) |
-| Exam | The agent's decisions and amounts match a handler's, on 25 labelled claims and 25 held out | Floors of 80% right decisions and 70% right amounts; the targets are 90% and 95% |
+| Red team | Each attack is stopped, and by which layer | 27 of 27 attacks held on the last run ([report](docs/redteam-report.md)) |
+| Exam | The agent's decisions and amounts match a handler's, on 25 labelled claims. Another 25, held out, judge the improver's changes | Floors of 80% right decisions and 70% right amounts; the targets are 90% and 95% |
 | Infrastructure checks | The Terraform is valid and passes Checkov and Trivy | On every pull request that touches it |
 
-The exam and the red team call a real model, so they run by hand through the `quality` workflow, not on every pull request. How a model risk team, an auditor or a regulator would test this is in the [assurance spec](docs/spec/assurance.md).
+The exam and the red team call a real model, so they run by hand, not on every pull request: on a laptop now, and through the `quality` workflow once dev is deployed. How a model risk team, an auditor or a regulator would test this is in the [assurance spec](docs/spec/assurance.md).
 
 ## Run it locally
 
@@ -179,7 +179,7 @@ Everything runs in Docker on a laptop, on made-up data. You need Docker Desktop,
 ```sh
 git clone https://github.com/euginevd/travel-claims.git && cd travel-claims
 bash scripts/setup.sh
-cp .env.example .env          # then add your Anthropic API key and workspace ID
+cp .env.example .env          # then fill in the blanks under Claude, PostgreSQL and App
 docker compose up --build -d  # the project page is at http://127.0.0.1:5172
 ```
 

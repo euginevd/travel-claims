@@ -48,7 +48,8 @@ Amounts are in US dollars today and move to A$ ([#171](https://github.com/eugine
 | --- | --- | --- |
 | Customer, policy and claim records | Restricted | Stays in Australia; encrypted with the landing zone's keys; the agent reads only its own claim and customer |
 | Medical reports and receipts | Restricted, sensitive | Health information under the Privacy Act; read only for the claim; never in logs |
-| Decisions, payouts, audit log | Restricted | Hash-chained, each seal copied once to S3 Object Lock |
+| Decisions and payouts | Restricted | On the claim's record, with the versions that made them |
+| Audit log: overrides, switches, settings, versions | Restricted | Hash-chained, each seal copied once to S3 Object Lock |
 | Policy wording and claims manual | Internal | Context server only, owned by data governance |
 | Exam and held-out sets | Internal | Never loaded into the database or the api image |
 | Synthetic data | Public | Safe for the public repo and the sandbox |
@@ -80,4 +81,4 @@ Bedrock Guardrails screen customer text on the way in and check answers on the w
 
 ## 7. Lineage
 
-Every decision records the sections of the wording and manual it relied on, its checklist, and the agent, instruction and model versions that made it. From any payout, an auditor can trace the claim, the documents read, each check and the person or rule that paid it, in the sealed audit log.
+Every decision records the sections of the wording and manual it relied on, its checklist, and the agent, instruction and model versions that made it. From any payout, an auditor can trace the claim, the documents read, each check and the person or rule that paid it. A person's override is sealed in the audit log; the agent's own decisions aren't sealed yet.

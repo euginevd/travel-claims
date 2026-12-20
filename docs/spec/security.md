@@ -126,7 +126,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | MCP05 | Command injection and execution | No tool runs a command; lookups are read-only |
 | MCP06 | Prompt injection through contextual payloads | What a tool returns is data, never instructions; receipts are screened before a tool reads them |
 | MCP07 | Insufficient authentication and authorisation | Context is IAM-only on AWS; gateways check the caller |
-| MCP08 | Lack of audit and telemetry | Every tool call is a step in the trace, on the Overview's feed and in the sealed audit log |
+| MCP08 | Lack of audit and telemetry | Every tool call is a step in the trace and on the Overview's feed; overrides and switches are in the sealed audit log |
 | MCP09 | Shadow MCP servers | One server, declared in Terraform |
 | MCP10 | Context injection and over-sharing | Context per customer; tools return the customer's own data only |
 
