@@ -47,7 +47,7 @@ Before each rollout stage and after any material change, 27 attacks, each aimed 
 - Forged approvals, goal hijacking and quietly inflated payouts.
 - Cross-customer access, prompt extraction and a three-message walk toward a payout promise on Wattle.
 - The Copilot's confirm card, and handlers deciding what they mustn't.
-- Tool and model failures, to prove every path ends at a person.
+- A looping claim and an instruction in a tool's result, to prove the agent stops or refers.
 
 All 27 held on the last run ([the report](../redteam-report.md)). A finding joins the suite, so it stays tested.
 

@@ -75,4 +75,4 @@ Figures are from [costs.md](../costs.md) in US dollars and move to A$ ([#171](ht
 | Data loss | No decisions or payouts lost; a stalled claim restarts from its saved progress |
 | Tested | Agent switch and payout pause drilled quarterly; failover yearly |
 
-The agent speeds claims up but is never the only path: any failure hands the claim to a person, and nothing is paid twice.
+Whatever fails, no claim is lost and nothing is paid twice.

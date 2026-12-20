@@ -52,7 +52,7 @@ Security follows the four phases of the Australian Signals Directorate (ASD) gui
 | Governance | Approvals before deploying | Head of claims and security sign off each rollout stage |
 | Progressive rollout | Start small, widen with evidence | Shadow, assisted, autonomous |
 | Secure by default | Safe settings out of the box | Private network, Guardrails on, malware scanning and log masking on in test and prod ([#170](https://github.com/euginevd/travel-claims/issues/170)) |
-| Isolation | Separate agents and sessions | One AgentCore session per claim; one account per environment |
+| Isolation | Separate agents and sessions | Each run is tied to one claim and customer; one AgentCore session per claim isn't built yet ([#185](https://github.com/euginevd/travel-claims/issues/185)); one account per environment |
 
 ## 5. Operate
 

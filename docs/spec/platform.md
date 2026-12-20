@@ -22,7 +22,7 @@ When no landing zone is present, the standalone flag ([#169](https://github.com/
 
 | Need | Service | How it's used |
 | --- | --- | --- |
-| Agent runtime | AgentCore Runtime | The claim agent, one session per claim, accepting only the api's machine token |
+| Agent runtime | AgentCore Runtime | The claim agent, accepting only the api's machine token; one session per claim isn't built yet ([#185](https://github.com/euginevd/travel-claims/issues/185)) |
 | Tools | AgentCore Gateway with Cedar rules | Policy lookups behind one front door; each caller only its own tools |
 | Identity | AgentCore Identity | Workload identity per app; secrets in the token vault |
 | Memory | AgentCore Memory | One namespace per customer, no extraction |
