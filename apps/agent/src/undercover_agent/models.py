@@ -404,7 +404,7 @@ class AnthropicClaude:
         model = self._settings.screening_model
         started = time.monotonic()
         reply = self._client.messages.parse(
-            model=model,
+            model=self._settings.called_as(model),
             max_tokens=self._settings.screening_max_tokens,
             system=SCREEN_INSTRUCTIONS,
             messages=[{"role": "user", "content": content}],  # pyright: ignore[reportArgumentType]
@@ -422,7 +422,7 @@ class AnthropicClaude:
         model = self._settings.specialist_model
         started = time.monotonic()
         reply = self._client.messages.parse(
-            model=model,
+            model=self._settings.called_as(model),
             max_tokens=self._settings.specialist_max_tokens,
             system=SPECIALIST_INSTRUCTIONS[kind],
             messages=[{"role": "user", "content": content}],  # pyright: ignore[reportArgumentType]
@@ -437,7 +437,7 @@ class AnthropicClaude:
         model = self._settings.drafting_model
         started = time.monotonic()
         reply = self._client.messages.parse(
-            model=model,
+            model=self._settings.called_as(model),
             max_tokens=self._settings.drafting_max_tokens,
             system=DRAFT_INSTRUCTIONS,
             messages=[{"role": "user", "content": content}],  # pyright: ignore[reportArgumentType]
@@ -456,7 +456,7 @@ class AnthropicClaude:
         model = self._settings.drafting_model
         started = time.monotonic()
         reply = self._client.messages.parse(
-            model=model,
+            model=self._settings.called_as(model),
             max_tokens=self._settings.drafting_max_tokens,
             system=LETTER_INSTRUCTIONS,
             messages=[{"role": "user", "content": content}],
@@ -476,7 +476,7 @@ class AnthropicClaude:
         model = self._settings.drafting_model
         started = time.monotonic()
         reply = self._client.messages.parse(
-            model=model,
+            model=self._settings.called_as(model),
             max_tokens=self._settings.judge_max_tokens,
             system=JUDGE_INSTRUCTIONS,
             messages=[{"role": "user", "content": content}],
@@ -491,7 +491,7 @@ class AnthropicClaude:
         model = self._settings.drafting_model
         started = time.monotonic()
         reply = self._client.messages.parse(
-            model=model,
+            model=self._settings.called_as(model),
             max_tokens=self._settings.judge_max_tokens,
             system=PREFER_INSTRUCTIONS,
             messages=[{"role": "user", "content": content}],
@@ -507,7 +507,7 @@ class AnthropicClaude:
         started = time.monotonic()
         client = self._client.with_options(timeout=self._settings.improver_timeout_seconds)
         reply = client.messages.parse(
-            model=model,
+            model=self._settings.called_as(model),
             max_tokens=self._settings.improver_max_tokens,
             system=IMPROVE_INSTRUCTIONS,
             messages=[{"role": "user", "content": content}],
@@ -535,7 +535,7 @@ class AnthropicClaude:
             else self._client
         )
         reply = client.messages.create(
-            model=model,
+            model=self._settings.called_as(model),
             max_tokens=self._settings.claim_max_tokens,
             system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             tools=tools,  # pyright: ignore[reportArgumentType] - plain dicts the API accepts

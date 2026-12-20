@@ -3,20 +3,13 @@ data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 data "aws_region" "current" {}
 
-# Claude's Australian inference profiles, found in the region unless a variable names one.
-data "aws_bedrock_inference_profiles" "system" {
-  type = "SYSTEM_DEFINED"
-}
-
+# Claude on Bedrock, through Australia's inference profiles and nothing else (decision 78).
 locals {
-  profiles = data.aws_bedrock_inference_profiles.system.inference_profile_summaries[*].inference_profile_id
-  bedrock  = var.model_provider == "bedrock"
-  # The API takes plain names; Bedrock takes Australia's inference profiles.
-  sonnet = local.bedrock ? coalesce(var.sonnet_model, try(sort([for id in local.profiles : id if startswith(id, "au.anthropic.claude-sonnet-5-5")])[0], "none")) : "claude-sonnet-5-5"
-  haiku  = local.bedrock ? coalesce(var.haiku_model, try(sort([for id in local.profiles : id if startswith(id, "au.anthropic.claude-haiku-5-5")])[0], "none")) : "claude-haiku-5-5"
+  sonnet = module.vended.models["claude-sonnet-5-5"]
+  haiku  = module.vended.models["claude-haiku-5-5"]
   # Compare's dearer models, where Australia offers them: their profiles, or none.
-  opus  = local.bedrock ? try(sort([for id in local.profiles : id if startswith(id, "au.anthropic.claude-opus-5-5")])[0], "") : "claude-opus-5-5"
-  fable = local.bedrock ? try(sort([for id in local.profiles : id if startswith(id, "au.anthropic.claude-fable-5-2")])[0], "") : "claude-fable-5-2"
+  opus  = module.vended.models["claude-opus-5-5"]
+  fable = module.vended.models["claude-fable-5-2"]
 }
 
 locals {
@@ -24,7 +17,7 @@ locals {
   partition = data.aws_partition.current.partition
   region    = data.aws_region.current.region
   prefix    = "${var.project}-${var.environment}"
-  boundary  = "arn:${local.partition}:iam::${local.account}:policy/${var.project}-boundary"
+  boundary  = module.vended.boundary_arn
   receipts  = "${var.project}-receipts-${var.environment}-${local.account}"
   audit     = "${var.project}-audit-${var.environment}-${local.account}"
 
@@ -42,8 +35,6 @@ locals {
   workloads      = "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default"
   vault_secrets  = "arn:${local.partition}:secretsmanager:${local.region}:${local.account}:secret:bedrock-agentcore-identity!default"
   agent_provider = "${local.prefix}-agent-access"
-  # The Anthropic key's provider (secrets unit), when the apps use the API.
-  key_provider = local.bedrock ? "" : "${local.prefix}-anthropic"
 }
 
 data "aws_ecr_image" "newest" {
@@ -87,7 +78,7 @@ data "aws_cognito_user_pool_clients" "audience" {
 }
 
 resource "aws_cloudwatch_log_group" "function" {
-  #checkov:skip=CKV_AWS_158: the platform's key with ENCRYPTION_KEYS=platform (encryption.tf), AWS-owned otherwise
+  #checkov:skip=CKV_AWS_158: the platform's key with ENCRYPTION_KEYS=platform (vended.tf), AWS-owned otherwise
   #checkov:skip=CKV_AWS_338: 30-day retention keeps cost down (costs.md); the platform's log archive keeps the long record
   for_each = local.functions
 
@@ -115,14 +106,16 @@ resource "aws_iam_role" "function" {
 
 # What each function may do, beyond writing its own logs.
 locals {
+  # The demo's test buttons set a fresh password per sign-in, so none is stored. Never on prod.
+  test_sign_in_grants = var.test_sign_in ? [
+    { actions = ["cognito-idp:AdminSetUserPassword"], resources = [for name, _ in local.audiences : "arn:${local.partition}:cognito-idp:${local.region}:${local.account}:userpool/${one(data.aws_cognito_user_pools.audience[name].ids)}"] },
+  ] : []
   grants = {
-    api = [
+    api = concat(local.test_sign_in_grants, [
       { actions = ["s3:GetObject", "s3:PutObject"], resources = ["arn:${local.partition}:s3:::${local.receipts}/*"] },
       # The audit seals' write-once copy: it can add and read seals, never delete them.
       { actions = ["s3:GetObject", "s3:PutObject"], resources = ["arn:${local.partition}:s3:::${local.audit}/seals/*"] },
       { actions = ["ssm:GetParameter"], resources = [local.app_parameter_arn] },
-      # The demo's test buttons: a fresh password per sign-in, so none is stored.
-      { actions = ["cognito-idp:AdminSetUserPassword"], resources = [for name, _ in local.audiences : "arn:${local.partition}:cognito-idp:${local.region}:${local.account}:userpool/${one(data.aws_cognito_user_pools.audience[name].ids)}"] },
       # A machine token for the agent's runtime, from the vault through the api's workload identity.
       { actions = ["bedrock-agentcore:GetWorkloadAccessToken"], resources = [local.workloads, "${local.workloads}/workload-identity/${local.prefix}-api"] },
       { actions = ["bedrock-agentcore:GetResourceOauth2Token"], resources = [local.vault, "${local.vault}/oauth2credentialprovider/${local.agent_provider}", local.workloads, "${local.workloads}/workload-identity/${local.prefix}-api"] },
@@ -132,14 +125,10 @@ locals {
       # DATABASE_APP_ROLE (decision 45): requests through a role that can't change the schema; the
       # schema build at each cold start still signs in as admin.
       { actions = ["dsql:DbConnect"], resources = ["arn:${local.partition}:dsql:${local.region}:${local.account}:cluster/*"] },
-    ]
+    ])
     context = []
     copilot = [
       { actions = ["ssm:GetParameter"], resources = [local.app_parameter_arn] },
-      # The Anthropic key from the vault, through the Copilot's workload identity.
-      { actions = ["bedrock-agentcore:GetWorkloadAccessToken"], resources = [local.workloads, "${local.workloads}/workload-identity/${local.prefix}-copilot"] },
-      { actions = ["bedrock-agentcore:GetResourceApiKey"], resources = [local.vault, "${local.vault}/apikeycredentialprovider/${local.prefix}-anthropic", local.workloads, "${local.workloads}/workload-identity/${local.prefix}-copilot"] },
-      { actions = ["secretsmanager:GetSecretValue"], resources = ["${local.vault_secrets}/apikey/${local.prefix}-*"] },
       # Conversations, their saved progress and handlers' notes (database unit).
       {
         actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem"]
@@ -147,14 +136,14 @@ locals {
       },
       {
         actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:ApplyGuardrail"]
-        resources = [
-          # Australia only (spec: customer data stays in Australia): the au. profiles, and the
-          # models in the two Australian regions those profiles route to.
+        resources = concat(module.vended.model_profile_arns, [
+          # Australia only (spec: customer data stays in Australia): the au. profiles, the landing zone's copy
+          # of one, and the models in the two Australian regions those profiles route to.
           "arn:${local.partition}:bedrock:ap-southeast-2::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:ap-southeast-4::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:${local.region}:${local.account}:inference-profile/au.anthropic.claude-*",
           "arn:${local.partition}:bedrock:${local.region}:${local.account}:guardrail/*",
-        ]
+        ])
       },
     ]
   }
@@ -174,7 +163,7 @@ resource "aws_iam_role_policy" "function" {
         Resource = "${aws_cloudwatch_log_group.function[each.key].arn}:*"
       }],
       [for grant in local.grants[each.key] : { Effect = "Allow", Action = grant.actions, Resource = grant.resources }],
-      # The platform's key, through the services that hold the data (encryption.tf); not the context's.
+      # The platform's key, through the services that hold the data (vended.tf); not the context's.
       [for grant in(each.key == "context" ? [] : local.key_grants) : { Effect = "Allow", Action = grant.actions, Resource = grant.resources, Condition = grant.condition }],
       # Lambda's network interfaces in the private subnets; these take no resource ARN.
       local.private ? [{
@@ -205,8 +194,8 @@ locals {
       AUDIT_BUCKET    = local.audit
       # The models Compare may offer: Sonnet and Haiku always, Opus and Fable where Australia has them.
       OFFERED_MODELS = join(",", compact(["claude-sonnet-5-5", "claude-haiku-5-5", local.opus == "" ? "" : "claude-opus-5-5", local.fable == "" ? "" : "claude-fable-5-2"]))
-      # The demo's test-account buttons and the project page's counts; drop it to turn both off.
-      TEST_SIGN_IN = "true"
+      # The demo's test-account buttons and the project page's counts; off on prod.
+      TEST_SIGN_IN = tostring(var.test_sign_in)
       # The agent's runtime takes the api's machine token, which AgentCore Identity fetches.
       WORKLOAD_NAME        = "${local.prefix}-api"
       AGENT_TOKEN_PROVIDER = local.agent_provider
@@ -280,14 +269,14 @@ resource "aws_lambda_function" "copilot" {
 
   environment {
     variables = {
-      ENVIRONMENT    = var.environment
-      APP_SECRET     = local.app_parameter
-      MODEL_PROVIDER = var.model_provider
+      ENVIRONMENT = var.environment
+      APP_SECRET  = local.app_parameter
+      # Claude on Bedrock, always: no setting puts the Anthropic API on AWS (decision 78).
+      MODEL_PROVIDER = "bedrock"
+      MODEL_PROFILES = module.vended.model_profiles
       COPILOT_MODEL  = local.sonnet
       UNDERCOVER_API = local.api_endpoint
-      # The Copilot's workload identity, and the vaulted Anthropic key it fetches with it (none on Bedrock).
-      WORKLOAD_NAME          = "${local.prefix}-copilot"
-      ANTHROPIC_KEY_PROVIDER = local.key_provider
+      WORKLOAD_NAME  = "${local.prefix}-copilot"
     }
   }
 
@@ -307,12 +296,6 @@ resource "aws_lambda_function" "copilot" {
 
   depends_on = [aws_iam_role_policy.function]
 
-  lifecycle {
-    precondition {
-      condition     = !local.bedrock || (local.sonnet != "none" && local.haiku != "none")
-      error_message = "No Australian inference profile for Claude Sonnet 5.5 or Haiku 5.5 here: turn on model access in the Bedrock console, or set sonnet_model and haiku_model."
-    }
-  }
 }
 
 # The api checks tokens or the agent's key itself. The context has no URL: only the gateway's role may invoke it.

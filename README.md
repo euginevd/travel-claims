@@ -82,7 +82,7 @@ Claims come in through the apps. The api starts the claim agent on AgentCore, th
 | Sign-in | A Cognito pool for each audience |
 | Web apps | S3 and CloudFront with WAF |
 
-The diagram is the target design with every setting on; several are off by default to keep costs down ([settings](docs/spec/platform.md#9-settings)). The app will sit on [landing-zones](https://github.com/euginevd/landing-zones), as [aml-agents](https://github.com/euginevd/aml-agents) does. Each step and control is in the [platform spec](docs/spec/platform.md).
+The diagram is the target design with every setting on; several are off by default to keep costs down ([settings](docs/spec/platform.md#9-settings)). The app is built to sit on [landing-zones](https://github.com/euginevd/landing-zones), as [aml-agents](https://github.com/euginevd/aml-agents) does. Each step and control is in the [platform spec](docs/spec/platform.md).
 
 ## Security by design
 
@@ -203,8 +203,8 @@ To start over, run `docker compose down -v`, which deletes the local database, t
 | --- | --- |
 | Apps and agents | Built, and run locally in Docker |
 | AWS | Code only. An earlier version was deployed to one dev account, tested end to end and torn down. Nothing is running now, and the deploy workflows are switched off |
-| Landing zone | Being built. Today the repo makes its own roles, network and keys in one account ([#168](https://github.com/euginevd/travel-claims/issues/168)) |
-| Test and prod | Being built, as code only ([#170](https://github.com/euginevd/travel-claims/issues/170)) |
+| Landing zone | Code only. The app looks up its roles, network, key and model profile from [landing-zones](https://github.com/euginevd/landing-zones), where it's registered as a tenant. A standalone flag builds them in one account instead |
+| Dev, test and prod | Code only. Each has its own settings, state and deploy role. The workflows are switched off, and prod's are off in the file itself |
 | Data | All made up: customers, policies, claims and receipts |
 | Payments, emails and texts | Simulated. No money moves and nothing is sent |
 | Insurer systems | Policy records and flight status are stand-ins |

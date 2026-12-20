@@ -21,4 +21,4 @@ No AWS setting may allow the Anthropic API. It supersedes decisions 3 and 15.
 
 ## Status
 
-Accepted. Not built yet: [#170](https://github.com/euginevd/travel-claims/issues/170)
+Accepted. Built as code; nothing is deployed

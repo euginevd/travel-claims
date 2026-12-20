@@ -14,7 +14,7 @@ resource "aws_cognito_user_pool" "audience" {
   user_pool_tier           = "LITE"
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
-  deletion_protection      = "INACTIVE"
+  deletion_protection      = var.environment == "prod" ? "ACTIVE" : "INACTIVE"
 
   admin_create_user_config {
     allow_admin_create_user_only = true
@@ -102,13 +102,13 @@ resource "aws_cognito_user_group" "audience" {
 
 # The test accounts the local sign-in offers (STAFF_, CUSTOMER_, REDTEAM_ and ENGINEERING_TEST_ACCOUNTS in the api's main.py).
 locals {
-  test_accounts = {
+  test_accounts = { for email, pool in {
     "oliver.grant@example.com"           = "customers"
     "derek.vance@example.com"            = "customers" # the red team's attacker (REDTEAM_TEST_ACCOUNTS)
     "dana.whitfield@undercover.example"  = "staff"
     "marcus.oyelaran@undercover.example" = "staff"
     "sam.carter@undercover.example"      = "engineering"
-  }
+  } : email => pool if var.test_sign_in }
 }
 
 # No password here: the api sets a fresh one at each test sign-in, so none is stored or emailed.

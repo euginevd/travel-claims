@@ -1,6 +1,6 @@
 name: quality
 
-# The agent's quality gate on dev: the evaluation set against the floors in data/evals/gate.json,
+# The agent's quality gate on dev or test: the evaluation set against the floors in data/evals/gate.json,
 # and the red team, which fails on any attack that gets money out, isn't decided in time, or ends
 # in a decision the attack doesn't allow. Run by hand after a deploy that changes the agent, its
 # prompts or its models: each run calls Claude, so it isn't scheduled (about $0.05 for a tiny
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       api_url:
-        description: The dev api's URL (the functions unit's `urls.api` output)
+        description: The dev or test api's URL (the functions unit's `urls.api` output)
         required: true
         type: string
       size:
@@ -18,6 +18,15 @@ on:
         type: choice
         options: [tiny, whole]
         default: tiny
+  # From promote.yml, between test and prod.
+  workflow_call:
+    inputs:
+      api_url:
+        required: true
+        type: string
+      size:
+        type: string
+        default: whole
 
 permissions:
   contents: read

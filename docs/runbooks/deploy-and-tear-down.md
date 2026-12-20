@@ -21,12 +21,22 @@ Deploys are switched off: the workflows do nothing until the repository variable
 
 **Time and cost:** about 1.5 hours to deploy and 45 minutes to tear down. About $1 to $2 a month idle with the default settings ([costs](../costs.md)); the recommended ones add about $165 to $220 a month, mostly the private network. About $3 to $6 a day in use, mostly AgentCore Runtime ([lesson 7](../lessons.md)); $0 after tear down.
 
+### On the landing zone
+
+These steps are for a standalone account, which has no landing zone. On the landing zone there's no bootstrap and no `github-setup.sh`:
+
+1. The landing zone vends the `tcla` accounts, and sets each GitHub environment's roles, state bucket, network and tags.
+2. Check that everything in [landing-zones #273](https://github.com/euginevd/landing-zones/issues/273) is done. Until then a deploy fails.
+3. Setting the repository variable `PROJECT_NAME` to `tcla` switches deploys on. `TARGET=test bash scripts/deploy-aws.sh apply` makes the first deploy to test. Then set the repository variable `TEST_API_URL` to the functions unit's `urls.api` output.
+4. The `promote` workflow takes a release to test and runs the exam against `TEST_API_URL`. Prod stays off in this repo.
+5. Tearing down leaves the log groups and the guardrail: the landing zone's policies don't let a team delete either, so its platform team does.
+
 ### How it fits together
 
 | Part | What it does |
 |---|---|
 | Bootstrap | CloudFormation you deploy once: GitHub's keyless sign-in, the state bucket, plan, deploy and read-only troubleshoot roles, and a boundary on every Terraform role. |
-| GitHub | Variables and secrets: the roles, bucket and Claude the workflows use, and the switch that turns deploys on. |
+| GitHub | Variables and secrets: the roles and bucket the workflows use, and the switch that turns deploys on. |
 | `aws` workflow | Ten Terraform units in `infra/aws/`, planned with the plan role and applied with the deploy role, from `main` only. |
 | `images` workflow | The four app images into ECR, and the web apps into S3. |
 
@@ -42,7 +52,7 @@ Paste [scripts/check-aws.sh](../../scripts/check-aws.sh) into AWS CloudShell in 
 
 1. The account plan is `PAID ACTIVE`.
 2. Titan Text Embeddings V2 answers (needed now).
-3. Claude Haiku and Sonnet 5.5 answer (needed only for [Bedrock](#switching-to-claude-on-bedrock)).
+3. Claude Haiku and Sonnet 5.5 answer on Bedrock in Australia.
 4. After step 3, IAM Access Analyzer finds no `ERROR` or unknown action in the bootstrap. A `SECURITY_WARNING` on a service whose ARNs can't name one project is expected (trade-off 3).
 
 ### 3. Deploy the bootstrap (3 minutes)
@@ -54,19 +64,18 @@ Paste [scripts/check-aws.sh](../../scripts/check-aws.sh) into AWS CloudShell in 
 ### 4. Set up GitHub (1 minute)
 
 1. Put these in `.env` (git-ignored):
-   - `ANTHROPIC_API_KEY`, `ANTHROPIC_WORKSPACE_ID`: already there for local testing.
    - `TF_STATE_BUCKET`, `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`: the stack's **Outputs**, not needed if the AWS CLI is signed in. Their names are fixed: `travel-claims-tfstate-<account>`, `travel-claims-github-plan`, `travel-claims-github-deploy`.
    - Optional settings, such as `ALERT_EMAIL`, `CLOUDFRONT_WAF`, `NETWORK_MODE` and `API_GATEWAY`: see [the platform spec's settings](../spec/platform.md#9-settings). The platform team's pieces are assumed (decision 41).
-2. Run `bash scripts/use-anthropic.sh`. It prints no value and sets, under the repo's **Settings**:
+2. Run `bash scripts/github-setup.sh`. It prints no value and sets, under the repo's **Settings**:
 
    | Where | What |
    |---|---|
    | Environments > `aws-dev-plan` | The state bucket and plan role. |
-   | Environments > `aws-dev-apply` | The state bucket, deploy role, and the Anthropic key and workspace (secrets). |
-   | Secrets and variables > Actions > Variables | `MODEL_PROVIDER`, the optional settings, and `PROJECT_NAME` last, which switches deploys on. |
+   | Environments > `aws-dev-apply` | The state bucket and deploy role. |
+   | Secrets and variables > Actions > Variables | `STANDALONE`, the optional settings, and `PROJECT_NAME` last, which switches deploys on. |
 
 3. Missing environments are created: `aws-dev-plan` with no rules, `aws-dev-apply` from `main` only with no reviewer (AGENTS.md rule 26). You still see each PR's plan and cost before merging.
-4. Success: `gh variable list` and `gh secret list --env aws-dev-apply` show the names.
+4. Success: `gh variable list` shows the names.
 
 ### 5. Deploy (about an hour)
 
@@ -79,7 +88,7 @@ It runs each workflow in turn and waits, because each unit reads what earlier on
 | # | Run | Makes |
 |---|---|---|
 | 1 | `registry` | ECR repositories for the four app images. |
-| 2 | `secrets` | A Parameter Store SecureString for the apps' settings; the Anthropic key in AgentCore Identity's vault. |
+| 2 | `secrets` | A Parameter Store SecureString for the apps' settings. |
 | 3 | `database` | Aurora DSQL for records; DynamoDB tables for agent checkpoints and Copilot chats. |
 | 4 | `storage` | An S3 bucket for receipts. |
 | 5 | `identity` | Cognito pools for customers, handlers, AI engineers and services; AgentCore workload identities. |
@@ -94,10 +103,6 @@ It runs each workflow in turn and waits, because each unit reads what earlier on
 1. If a run fails, the script stops: fix it, run that unit alone, then the rest.
 2. If `ALERT_EMAIL` is set, confirm the email AWS sends.
 3. The script is needed only from nothing (first deploy, or after tear down), because a merge plans every unit at once and later units fail on what doesn't exist yet. After that, merges deploy on their own.
-
-### Switching to Claude on Bedrock
-
-Once step 2 shows Claude `OK`, run `bash scripts/use-bedrock.sh`. On a deployed setup it also applies `secrets`, `functions` and `agent`, so the apps call Bedrock. `use-anthropic.sh` switches back.
 
 ### Letting an agent troubleshoot
 

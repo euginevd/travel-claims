@@ -40,7 +40,7 @@ One design, on AWS (decision 37); Docker only tests it locally.
 
 6. `portal` (customers), `dashboard` (handlers) and `console` (the AI control plane for AI and security engineers): React, Vite and TypeScript, each with its own sign-in, token issuer and audience (decisions 10, 12). `home`: a static project page.
 7. `api` (claims, decisions, payments, notices; Python, FastAPI, PostgreSQL), `agent` (claim agent, hidden-instruction check, specialists, dispatcher, improver, judge, drafting assistant, red team; LangGraph), `copilot` (handlers' chat agent) and `context` (an MCP server over the policy wording, claims manual and reference data).
-8. Models: Claude Sonnet for the claim agent; Claude Haiku for the hidden-instruction check, specialists, judge and drafting assistant; one module per app chooses the Anthropic API or Bedrock.
+8. Models: Claude Sonnet for the claim agent; Claude Haiku for the hidden-instruction check, specialists, judge and drafting assistant; one module per app calls the Anthropic API locally and Bedrock on AWS.
 9. Locally: PostgreSQL and receipts in Docker, a sign-in stand-in issuing Cognito-shaped tokens, and a stand-in flight-status feed.
 
 ## Done when
@@ -58,7 +58,7 @@ The limits every feature keeps, whatever else changes.
 23. The agent acts only on its own claim and customer; customer memories are used only for that customer and never in evaluations. The Copilot's memory holds a handler's preferences only, never claim or customer data.
 24. The claim agent and the improver never see the held-out set's answers; only the judge reads a handler's reason, one claim at a time, and keeps nothing.
 25. Every decision is logged with its reasons; personal data is redacted.
-26. Locally, and on AWS while `MODEL_PROVIDER` is `anthropic`, the apps send only made-up data to the Anthropic API; real claim data would go only to Bedrock in Australia.
+26. The Anthropic API is for local runs only, with made-up data. On AWS the apps call Claude on Bedrock in Australia, and no setting changes that.
 27. A payout held for sign-off is never paid without a handler.
 28. Amounts are in US dollars; the drafting assistant converts a receipt in another currency and marks it for the customer to check. Security baseline: OWASP ASVS 5.0 Level 2.
 

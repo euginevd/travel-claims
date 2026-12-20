@@ -51,7 +51,7 @@ Security follows the four phases of the Australian Signals Directorate (ASD) gui
 | Threat modelling | Before go-live and on change | STRIDE model in the repo, reviewed on any new tool, agent or data flow |
 | Governance | Approvals before deploying | Head of claims and security sign off each rollout stage |
 | Progressive rollout | Start small, widen with evidence | Shadow, assisted, autonomous |
-| Secure by default | Safe settings out of the box | Private network, Guardrails on, malware scanning and log masking on in test and prod ([#170](https://github.com/euginevd/travel-claims/issues/170)) |
+| Secure by default | Safe settings out of the box | Private network, Guardrails on, malware scanning and log masking on for every landing-zone environment (code only) |
 | Isolation | Separate agents and sessions | Each run is tied to one claim and customer; one AgentCore session per claim isn't built yet ([#185](https://github.com/euginevd/travel-claims/issues/185)); one account per environment |
 
 ## 5. Operate
@@ -163,4 +163,4 @@ The profile decides what happens to them ([AGENTS.md](../../AGENTS.md) rules 11 
 | 11 | CodeQL needs a paid plan on private repos | On a private repo without Code Security, Semgrep is the only static analysis. | Buy GitHub Code Security, or record Semgrep alone as a decision. |
 | 12 | A prototype runs without human gates | Only the owner approves, and the agent settles unclear points itself (`AGENTS.md` rules 12 and 21). | The `production` profile, with the second reviewer in 1. |
 | 13 | A prototype is tested and reviewed lightly | Main-path tests and one review per branch, so edge cases surface late. | Abuse-case tests for every feature, a review per phase, the threat model re-approved. |
-| 14 | Machine clients' secrets are in Terraform state | The api's and agent's Cognito client secrets sit in the identity unit's state, readable by the plan and deploy roles. | Create the clients by a script that pipes each secret to the vault, as `api-key-provider.py` does. |
+| 14 | Machine clients' secrets are in Terraform state | The api's and agent's Cognito client secrets sit in the identity unit's state, readable by the plan and deploy roles. | Create the clients by a script that pipes each secret to the vault, so it never enters the state. |

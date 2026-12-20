@@ -91,7 +91,7 @@ STRIDE: Spoofing, Tampering, Repudiation, Information disclosure, Denial of serv
 | R5 | The local sign-in stand-in runs outside the laptop | S | A07 | High | The `api` refuses to start with it unless `ENVIRONMENT=local`; tokens need `email_verified` |
 | R6 | A decision can't be traced to who or what made it | R | A09 | Medium | Every decision records the maker, time and manual version (spec 25) |
 | R7 | Personal data leaks into logs | I | A09, LLM02 | Medium | Redaction at the source through one formatter; SQL parameters hidden |
-| R8 | Claim data goes to a model provider overseas | I | LLM02 | Medium | Made-up data only (spec 26). Bedrock's Australian profile with `MODEL_PROVIDER=bedrock` |
+| R8 | Claim data goes to a model provider overseas | I | LLM02 | Medium | On AWS, Bedrock's Australian profiles only: no setting allows the Anthropic API, and a test checks it (decision 78). Local runs use made-up data only (spec 26) |
 | R9 | Runaway model calls run up the bill | D | LLM06, API4 | Medium | Call limits and timeouts (code-standards 19), the workspace spend limit, a spending limit per round |
 | R10 | A bad configuration from the improver | T, E | ASI07 | Medium | An engineer approves each proposal, kept or rolled back on the held-out set. The improver can't change limits, models or sets |
 | R11 | The Copilot signs off without the handler | E | ASI02, ASI03 | Medium | It acts with the handler's own sign-in and pays only after a confirm card. Conversations are per handler |

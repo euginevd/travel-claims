@@ -21,4 +21,4 @@ Both paths have to validate on every change.
 
 ## Status
 
-Accepted. Not built yet: [#169](https://github.com/euginevd/travel-claims/issues/169)
+Accepted. Built as code; nothing is deployed

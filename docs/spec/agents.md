@@ -62,7 +62,7 @@ None of steps 2 to 5 could be scripted upfront: each check depends on the last a
 | --- | --- | --- |
 | Instructions | The agent's role, steps and what it must never do | [instructions.md](../../apps/agent/src/undercover_agent/instructions.md) |
 | Tools | Claim tools in the agent; policy lookups in the context MCP server behind Gateway | tools.py, apps/context |
-| Models | One model module picks Bedrock or the Anthropic API | models.py |
+| Models | One model module: the Anthropic API locally, Bedrock on AWS | models.py |
 | Card | What each agent is, its tools and limits, shown in the AI console | Agents map |
 
 The agents share one service, `apps/agent`, with one module for each job.

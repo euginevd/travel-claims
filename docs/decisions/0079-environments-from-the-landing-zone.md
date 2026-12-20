@@ -21,4 +21,4 @@ The same Terraform serves three environments, each with its own settings, state 
 
 ## Status
 
-Accepted. Not built yet: [#167](https://github.com/euginevd/travel-claims/issues/167), [#168](https://github.com/euginevd/travel-claims/issues/168) and [#170](https://github.com/euginevd/travel-claims/issues/170)
+Accepted. Built as code; nothing is deployed
