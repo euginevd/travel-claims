@@ -655,9 +655,12 @@ EVERY_ENTRY = 100_000
 def chain_status(db: Connection, anchor: Anchor | None = None) -> ChainStatus:
     """Seal what's new, then check every seal against the records as they are now, and against
     its write-once copy when there is one."""
-    entries = audit(db, limit=EVERY_ENTRY)
-    seal(db, entries)
-    return verify(db, entries, anchor)
+
+    def read() -> list[AuditEntry]:
+        return audit(db, limit=EVERY_ENTRY)
+
+    seal(db, read())
+    return verify(db, read, anchor)
 
 
 def anchor_of(http: Request) -> Anchor | None:

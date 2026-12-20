@@ -804,7 +804,7 @@ def make_anchor(settings: Settings) -> Anchor | None:
         return None
     from undercover_api.aws import aws_client  # noqa: PLC0415 - only AWS needs it
 
-    return S3Anchor(settings.audit_bucket, aws_client("s3"))
+    return S3Anchor(settings.audit_bucket, aws_client("s3", read_timeout=5))
 
 
 async def lost_race(_: Request, error: Exception) -> JSONResponse:

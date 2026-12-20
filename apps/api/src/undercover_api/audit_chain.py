@@ -14,7 +14,7 @@ compares every seal with its copy (decision 89)."""
 import hashlib
 import json
 import logging
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -28,6 +28,8 @@ if TYPE_CHECKING:
 
 # How many copies are read at once, the first time a process checks them.
 READERS = 16
+# S3's answers when another read made the copy first, or is making it now.
+COPIED_ALREADY = {"PreconditionFailed", "ConditionalRequestConflict"}
 
 
 def may_change(entry: AuditEntry) -> bool:
@@ -50,8 +52,9 @@ class Anchor(Protocol):
 
 class S3Anchor:
     """Seals in an S3 bucket. If-None-Match writes each copy once, the bucket's policy refuses a
-    write without it, and Object Lock keeps the copy from being deleted (governance mode, so a
-    teardown can still empty it). A copy never changes, so each process reads it once."""
+    write without it and any delete but the pipeline's, and Object Lock keeps every version
+    (governance mode, so a teardown can still empty it). A copy never changes, so each process
+    reads it once."""
 
     def __init__(self, bucket: str, client: Any) -> None:
         self._bucket = bucket
@@ -138,6 +141,12 @@ def seal(db: Connection, entries: list[AuditEntry]) -> None:
         sealed.add(entry.ref)
 
 
+def code_of(error: Exception) -> str:
+    """S3's own name for what went wrong, or the error's kind when S3 never answered."""
+    response: dict[str, Any] = getattr(error, "response", None) or {}
+    return str(response.get("Error", {}).get("Code") or type(error).__name__)
+
+
 def copy_seals(db: Connection, anchor: Anchor) -> dict[int, str]:
     """Copy every seal that has no copy yet, and return the chain each copy holds. Only
     committed seals are copied: a copy is written once, so one for a seal that was then rolled
@@ -149,8 +158,14 @@ def copy_seals(db: Connection, anchor: Anchor) -> dict[int, str]:
     for row in uncopied:
         try:
             anchor.put(int(row["seq"]), dict(row))
-        except Exception:  # noqa: BLE001 - another read copied it first, or it can't be written: the check below says which
-            log.warning("audit seal %s wasn't copied to write-once storage", row["seq"])
+        except Exception as error:  # noqa: BLE001 - whatever storage says, the alerts must still load
+            code = code_of(error)
+            if code in COPIED_ALREADY:
+                continue
+            # The rest would fail the same way, and each try holds up the alerts: the next check
+            # carries on from here.
+            log.warning("audit seal %s wasn't copied to write-once storage: %s", row["seq"], code)
+            break
     return copies | anchor.chains(int(row["seq"]) for row in uncopied)
 
 
@@ -164,11 +179,14 @@ def cut_short(db: Connection, anchor: Anchor, count: int) -> bool:
     return int(newest or 0) <= count
 
 
-def verify(db: Connection, entries: list[AuditEntry], anchor: Anchor | None = None) -> ChainStatus:
+def verify(
+    db: Connection, read: Callable[[], list[AuditEntry]], anchor: Anchor | None = None
+) -> ChainStatus:
     """Recompute the chain and each sealed entry's digest against the records as they are now,
-    and compare every seal with its write-once copy when there is one."""
+    and compare every seal with its write-once copy when there is one. Entries are read after the
+    copying, and again before one is called missing: another read may have just sealed it."""
     copies = copy_seals(db, anchor) if anchor is not None else {}
-    current = {entry.ref: digest_of(entry) for entry in entries}
+    current = {entry.ref: digest_of(entry) for entry in read()}
     changed: list[str] = []
     missing: list[str] = []
     broken_at: int | None = None
@@ -188,6 +206,10 @@ def verify(db: Connection, entries: list[AuditEntry], anchor: Anchor | None = No
             missing.append(str(ref))
         elif current[ref] != digest:
             changed.append(str(ref))
+    if missing:
+        db.commit()
+        there = {entry.ref for entry in read()}
+        missing = [ref for ref in missing if ref not in there]
     if anchor is not None and broken_at is None and cut_short(db, anchor, count):
         broken_at = count + 1
     return ChainStatus(

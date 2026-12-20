@@ -3,7 +3,8 @@
 from alembic import command
 from sqlalchemy import insert, select
 
-from undercover_api.assurance import audit, chain_status
+from undercover_api.assurance import AuditEntry, audit, chain_status
+from undercover_api.audit_chain import digest_of, link
 from undercover_api.db import audit_seals, claim_overrides, decisions, make_engine
 from undercover_api.migrate import alembic_config, upgrade
 
@@ -37,12 +38,23 @@ def test_an_override_from_before_keeps_its_place_in_the_log(database_url: str) -
             )
         )
         # As the old code sealed it: by claim, and only that the entry exists.
+        digest = digest_of(
+            AuditEntry(
+                ref="override:CLM-1001",
+                at=str(OVERRIDE["at"]),
+                kind="decision",
+                label="CLM-1001",
+                change="approve A$150.00",
+                reason="evidence: Receipt ok",
+                by="Dana Whitfield",
+            )
+        )
         db.execute(
             insert(audit_seals).values(
                 ref="override:CLM-1001",
                 seq=1,
-                digest="d",
-                chain="c",
+                digest=digest,
+                chain=link("", digest),
                 sealed_at=OVERRIDE["at"],
             )
         )
@@ -52,5 +64,6 @@ def test_an_override_from_before_keeps_its_place_in_the_log(database_url: str) -
         (entry,) = [e for e in audit(db) if e.kind == "decision"]
         assert (entry.ref, entry.before) == ("override:CLM-1001", "decline")
         assert entry.reason == "evidence: Receipt ok"
-        assert "override:CLM-1001" not in chain_status(db).missing
+        found = chain_status(db)
+        assert (found.intact, found.changed, found.missing) == (True, [], [])
     engine.dispose()

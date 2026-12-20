@@ -158,3 +158,29 @@ def test_the_boundary_covers_what_the_units_give_their_roles() -> None:
     actions = {a for a in named if not re.match(r"(aws|cognito|custom):", a)} - elsewhere - keys
     boundary = granted("ProjectBoundary")
     assert {a for a in actions if not any(fnmatchcase(a, g) for g in boundary)} == set()
+
+
+@pytest.mark.parametrize(
+    ("kind", "action"),
+    [
+        ("audit", "s3:GetObject"),
+        ("audit", "s3:PutObject"),
+        ("knowledge", "s3:GetObject"),
+        ("receipts", "s3:GetObject"),
+        ("receipts", "s3:PutObject"),
+    ],
+)
+def test_the_boundary_reaches_each_bucket_by_the_name_the_units_give_it(
+    kind: str, action: str
+) -> None:
+    (name,) = re.findall(
+        rf'^\s+bucket\s+= "(\$\{{var\.project\}}-{kind}-[^"]+)"', terraform(), re.M
+    )
+    made = name.replace("${var.project}", "${ProjectName}")
+    reached = [
+        resource.split(":::")[-1]
+        for s in statements("ProjectBoundary")
+        if any(fnmatchcase(action, g) for g in listed(s["Action"]))
+        for resource in listed(s["Resource"])
+    ]
+    assert any(fnmatchcase(f"{made}/seals/1.json", r) for r in reached), reached

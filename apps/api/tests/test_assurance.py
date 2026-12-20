@@ -9,6 +9,7 @@ from api_helpers import decide, start
 from fastapi.testclient import TestClient
 from sqlalchemy import Connection, delete, insert, select, update
 
+from undercover_api import assurance
 from undercover_api.assurance import title_of
 from undercover_api.audit_chain import S3Anchor, link
 from undercover_api.db import (
@@ -174,6 +175,14 @@ def test_the_guardian_stops_an_approval_that_doesnt_add_up(
     assert len(trends["weeks"]) <= 8
 
 
+class S3Error(Exception):
+    """S3's refusal, in the shape botocore gives it."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.response = {"Error": {"Code": code}}
+
+
 class FakeS3:
     """An S3 bucket that, like the audit bucket, refuses to write a copy that's there already."""
 
@@ -184,7 +193,7 @@ class FakeS3:
     def put_object(self, **put: Any) -> None:
         assert put["IfNoneMatch"] == "*", "the bucket's policy refuses a write without it"
         if put["Key"] in self.files:
-            raise RuntimeError("PreconditionFailed")
+            raise S3Error("PreconditionFailed")
         self.files[put["Key"]] = put["Body"]
 
     def get_object(self, **get: Any) -> dict[str, Any]:
@@ -235,7 +244,7 @@ def test_each_seal_is_copied_once_and_its_copy_is_read_once(
     assert chain(client, sam)["anchored"] is True
     # Only the one past the newest is asked for again.
     assert bucket.reads == reads + 1
-    with pytest.raises(RuntimeError):
+    with pytest.raises(S3Error):
         S3Anchor("audit", bucket).put(1, {"chain": "0"})
 
 
@@ -276,11 +285,42 @@ def test_seals_deleted_from_the_end_show_against_their_copies(
 def test_a_copy_that_failed_is_made_at_the_next_check(
     client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3
 ) -> None:
-    switch(client, dana, "One")
-    with patch.object(bucket, "put_object", side_effect=RuntimeError("AccessDenied")):
+    switch(client, dana, "One", "Two", "Three")
+    with patch.object(bucket, "put_object", side_effect=S3Error("AccessDenied")) as put:
         refused = chain(client, sam)
     assert (refused["intact"], refused["anchored"]) == (True, False)
+    # The rest would be refused too: one try, so the alerts aren't held up.
+    assert put.call_count == 1
     assert chain(client, sam)["anchored"] is True
+
+
+def test_a_copy_another_read_made_first_doesnt_stop_the_rest(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3
+) -> None:
+    switch(client, dana, "One", "Two", "Three")
+    with patch.object(bucket, "put_object", side_effect=S3Error("PreconditionFailed")) as put:
+        sealed = chain(client, sam)["sealed"]
+    assert put.call_count == sealed
+
+
+def test_an_entry_sealed_by_another_read_meanwhile_isnt_called_missing(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3, database_url: str
+) -> None:
+    switch(client, dana, "One")
+    engine = make_engine(database_url)
+    stale: list[Any] = []
+    real = assurance.audit
+
+    def audit_once_stale(db: Connection, limit: int = 100) -> list[Any]:
+        # The entries read to compare with were read before another read sealed one more.
+        entries = real(db, limit)
+        stale.append(entries)
+        return entries[1:] if len(stale) == 2 else entries
+
+    with engine.connect() as db, patch.object(assurance, "audit", audit_once_stale):
+        found = assurance.chain_status(db, S3Anchor("audit", bucket))
+    engine.dispose()
+    assert (found.intact, found.missing, len(stale)) == (True, [], 3)
 
 
 def test_every_override_of_a_claim_keeps_its_own_sealed_entry(

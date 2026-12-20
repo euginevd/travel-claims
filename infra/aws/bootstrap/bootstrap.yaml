@@ -314,6 +314,11 @@ Resources:
               - wafv2:Describe*
               - wafv2:List*
             Resource: '*'
+          # Updating the distribution reads the web ACL the platform attached to it (CLOUDFRONT_WAF).
+          - Sid: WafPlatformRead
+            Effect: Allow
+            Action: wafv2:GetWebACL
+            Resource: !Sub 'arn:${AWS::Partition}:wafv2:us-east-1:${AWS::AccountId}:global/webacl/*'
           - Sid: LogsProject
             Effect: Allow
             Action: logs:*

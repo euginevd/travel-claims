@@ -83,6 +83,16 @@ resource "aws_s3_bucket_policy" "audit" {
         Resource  = "${aws_s3_bucket.audit.arn}/*"
         Condition = { Null = { "s3:if-none-match" = "true" } }
       },
+      # A plain delete hides a copy behind a marker, and the name could then be written again. Only
+      # the pipeline may, so a teardown can empty the bucket.
+      {
+        Sid       = "NoDeletesButTearDown"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = ["s3:DeleteObject", "s3:DeleteObjectVersion", "s3:PutLifecycleConfiguration"]
+        Resource  = [aws_s3_bucket.audit.arn, "${aws_s3_bucket.audit.arn}/*"]
+        Condition = { ArnNotLike = { "aws:PrincipalArn" = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:role/${var.project}-github-deploy" } }
+      },
     ]
   })
 
