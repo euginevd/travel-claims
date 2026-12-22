@@ -1,0 +1,52 @@
+# The app on EKS (infra/aws/kubernetes, decision 97): the backend only. The web apps stay where AWS serves them
+# today, on S3 behind CloudFront, so their Deployments, Services and policy are left out. The api, the agent and
+# the Copilot each read their AWS settings (Cognito's issuers, Bedrock's models) from a parameter of their own in
+# Parameter Store (APP_SECRET), which the kubernetes unit writes, with a role of their own through EKS Pod
+# Identity; the agent and the Copilot call Claude on Bedrock with theirs. The database and the
+# receipts stay in the cluster, on encrypted EBS volumes (deploy/k8s/eks/policies/storage.yaml). The images have
+# no registry or digest here: the release step gives Argo CD each ECR digest that passed the release check, as
+# on kind. Implemented, not deployed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../app
+  - service-accounts.yaml
+  - aws.yaml
+patches:
+  - target: { kind: Deployment, name: "portal|dashboard|console|home" }
+    patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: unused }
+  - target: { kind: Service, name: "portal|dashboard|console|home" }
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Service
+      metadata: { name: unused }
+  - target: { kind: NetworkPolicy, name: web }
+    patch: |-
+      $patch: delete
+      apiVersion: networking.k8s.io/v1
+      kind: NetworkPolicy
+      metadata: { name: unused }
+  # Each runs as the service account its Pod Identity role trusts, and reads its settings from its parameter.
+  - target: { kind: Deployment, name: api }
+    patch: |-
+      - { op: add, path: /spec/template/spec/serviceAccountName, value: api }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: APP_SECRET, value: /tcla/dev/k8s/api }
+  - target: { kind: Deployment, name: agent }
+    patch: |-
+      - { op: add, path: /spec/template/spec/serviceAccountName, value: agent }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: APP_SECRET, value: /tcla/dev/k8s/agent }
+  - target: { kind: Deployment, name: copilot }
+    patch: |-
+      - { op: add, path: /spec/template/spec/serviceAccountName, value: copilot }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: APP_SECRET, value: /tcla/dev/k8s/copilot }

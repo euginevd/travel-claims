@@ -245,8 +245,9 @@ def test_the_app_project_cant_touch_its_own_rules() -> None:
 
 
 def test_argo_cd_prunes_and_self_heals() -> None:
-    for app in docs(ROOT / "deploy/argocd/kind/applications.yaml"):
-        assert app["spec"]["syncPolicy"]["automated"] == {"prune": True, "selfHeal": True}
+    for where in ("kind", "eks"):
+        for app in docs(ROOT / f"deploy/argocd/{where}/applications.yaml"):
+            assert app["spec"]["syncPolicy"]["automated"] == {"prune": True, "selfHeal": True}
 
 
 def test_pinned_downloads_carry_sums() -> None:
@@ -270,7 +271,7 @@ def test_the_workflow_builds_signs_and_releases_every_app() -> None:
     assert "attestations" not in jobs["build"]["permissions"]
     assert set(jobs["cluster"]["needs"]) == {"sign", "fixtures"}
     release = read(ROOT / "scripts/k8s-release.sh")
-    assert "apps=(" + " ".join(APPS) + ")" in release
+    assert 'known=" ' + " ".join(APPS) + ' "' in release
     assert "verify-release.sh" in release
 
 
@@ -290,3 +291,77 @@ def test_forks_build_nothing() -> None:
     jobs = workflow()["jobs"]
     for name in ("build", "fixtures"):
         assert "head.repo.full_name == github.repository" in jobs[name]["if"]
+
+
+EKS_APP = K8S / "eks/app"
+AWS_CALLERS = {"api", "agent", "copilot"}
+
+
+def test_eks_runs_the_backend_and_leaves_the_web_apps_on_cloudfront() -> None:
+    overlay = yaml.safe_load(read(EKS_APP / "kustomization.yaml"))
+    assert overlay["resources"][0] == "../../app"
+    deleted = {
+        (p["target"]["kind"], p["target"]["name"])
+        for p in overlay["patches"]
+        if "$patch: delete" in p["patch"]
+    }
+    assert deleted == {
+        ("Deployment", "portal|dashboard|console|home"),
+        ("Service", "portal|dashboard|console|home"),
+        ("NetworkPolicy", "web"),
+    }
+    assert "images" not in overlay
+
+
+def test_each_aws_caller_runs_as_the_account_its_pod_identity_role_trusts() -> None:
+    overlay = yaml.safe_load(read(EKS_APP / "kustomization.yaml"))
+    patched = {p["target"]["name"]: p["patch"] for p in overlay["patches"]}
+    accounts = {d["metadata"]["name"]: d for d in docs(EKS_APP / "service-accounts.yaml")}
+    assert set(accounts) == AWS_CALLERS
+    for name in AWS_CALLERS:
+        assert accounts[name]["automountServiceAccountToken"] is False
+        assert f"value: {name} }}" in patched[name]
+        assert f"/tcla/dev/k8s/{name}" in patched[name]
+    terraform = read(ROOT / "infra/aws/kubernetes/main.tf")
+    assert 'toset(["api", "agent", "copilot"])' in terraform
+    assert re.search(r'"aws:RequestTag/kubernetes-namespace"\s+= "undercover"', terraform)
+    assert re.search(r'"aws:RequestTag/kubernetes-service-account"\s+= each.key', terraform)
+    assert 'name  = "/${var.project}/${var.environment}/k8s/${each.key}"' in terraform
+
+
+def test_eks_reaches_aws_only_inside_the_vpc() -> None:
+    (policy,) = docs(EKS_APP / "aws.yaml")
+    selector = policy["spec"]["podSelector"]["matchExpressions"][0]
+    assert set(selector["values"]) == AWS_CALLERS
+    blocks = [to["ipBlock"]["cidr"] for rule in policy["spec"]["egress"] for to in rule["to"]]
+    assert blocks == ["169.254.170.23/32", "10.0.0.0/8"]
+
+
+def test_eks_volumes_are_encrypted() -> None:
+    storage = {d["kind"]: d for d in docs(K8S / "eks/policies/storage.yaml")}
+    klass = storage["StorageClass"]
+    assert klass["provisioner"] == "ebs.csi.eks.amazonaws.com"
+    assert klass["parameters"] == {"type": "gp3", "encrypted": "true"}
+    assert klass["metadata"]["annotations"]["storageclass.kubernetes.io/is-default-class"] == "true"
+    assert storage["ConfigMap"]["data"] == {"enable-network-policy-controller": "true"}
+
+
+def test_argo_cd_on_eks_syncs_the_backend_by_digest_only() -> None:
+    apps = {
+        a["metadata"]["name"]: a["spec"] for a in docs(ROOT / "deploy/argocd/eks/applications.yaml")
+    }
+    assert apps["undercover"]["project"] == "undercover"
+    assert apps["undercover"]["source"]["path"] == "deploy/k8s/eks/app"
+    assert apps["undercover"]["source"]["kustomize"] == {"images": []}
+    assert apps["undercover-policies"]["source"]["path"] == "deploy/k8s/eks/policies"
+    projects = {
+        p["metadata"]["name"]: p for p in docs(ROOT / "deploy/argocd/projects/projects.yaml")
+    }
+    kinds = {k["kind"] for k in projects["undercover"]["spec"]["namespaceResourceWhitelist"]}
+    assert "ServiceAccount" in kinds
+
+
+def test_the_release_step_takes_only_known_apps() -> None:
+    release = read(ROOT / "scripts/k8s-release.sh")
+    assert 'read -ra apps <<< "${APPS:-$known}"' in release
+    assert "No app called" in release

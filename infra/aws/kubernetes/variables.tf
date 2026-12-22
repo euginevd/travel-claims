@@ -49,3 +49,17 @@ variable "break_glass_role_arn" {
     error_message = "break_glass_role_arn is one of the project's IAM roles (<project>-...), as the deploy role may map only those, or empty."
   }
 }
+
+# The cluster and node roles run AWS's managed Auto Mode policies, which launch instances, volumes and load
+# balancers, so they carry the bootstrap's EKS boundary, not the project's (decision 97).
+variable "eks_permissions_boundary_arn" {
+  description = "The landing zone's boundary for the EKS cluster and node roles; unused when standalone, where the bootstrap's <project>-eks-boundary is"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.eks_permissions_boundary_arn == "" || can(regex("^arn:aws:iam::[0-9]{12}:policy/${var.project}-eks-boundary$", var.eks_permissions_boundary_arn))
+    error_message = "eks_permissions_boundary_arn is the <project>-eks-boundary policy, or empty when standalone."
+  }
+}
+

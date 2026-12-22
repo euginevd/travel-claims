@@ -1,5 +1,6 @@
 # Two Argo CD projects, so the app can't loosen its own rules (decision 97).
-#   platform:   the namespace, its admission policies and the break-glass binding (deploy/k8s/policies)
+#   platform:   the namespace, its admission policies and the break-glass binding (deploy/k8s/policies), and on
+#               EKS the cluster's storage class and network policy switch (deploy/k8s/eks/policies/storage.yaml)
 #   undercover: the app (deploy/k8s/app), in its namespace only, and only the kinds it's made of
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
@@ -13,13 +14,18 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: undercover
+    # EKS only: Auto Mode's network policy switch is a ConfigMap there.
+    - server: https://kubernetes.default.svc
+      namespace: kube-system
   clusterResourceWhitelist:
     - { group: "", kind: Namespace }
+    - { group: storage.k8s.io, kind: StorageClass }
     - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy }
     - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding }
     - { group: policies.kyverno.io, kind: ImageValidatingPolicy }
   namespaceResourceWhitelist:
     - { group: rbac.authorization.k8s.io, kind: RoleBinding }
+    - { group: "", kind: ConfigMap }
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
@@ -37,6 +43,7 @@ spec:
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - { group: "", kind: ConfigMap }
+    - { group: "", kind: ServiceAccount }
     - { group: "", kind: Service }
     - { group: "", kind: PersistentVolumeClaim }
     - { group: apps, kind: Deployment }

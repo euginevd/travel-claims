@@ -121,6 +121,24 @@ region = ap-southeast-2
 
 4. Check it with `aws sts get-caller-identity --profile travel-claims-troubleshoot`, then tell the agent the profile's name. Sessions last an hour; tear down deletes the key, the user and the role.
 
+### The backend on EKS (optional, switched off)
+
+Decision 97. Costs money while it exists (the control plane and at least one node), so it's off by default.
+
+1. Redeploy the bootstrap stack first, so the EKS boundary exists (`<project>-eks-boundary`). On the landing zone, it must vend that boundary as `EKS_PERMISSIONS_BOUNDARY_ARN`.
+2. Set `enabled = true` for the `kubernetes` unit, and apply it after `identity` and `registry`.
+3. From inside the VPC (the endpoint is private), install Kyverno and Argo CD: `bash scripts/cluster-platform.sh`, then `kubectl apply -k deploy/argocd/eks`.
+4. Make the backend's Secret once, with random values:
+   ```bash
+   kubectl -n undercover create secret generic undercover \
+     --from-literal=POSTGRES_USER=undercover --from-literal=POSTGRES_DB=undercover \
+     --from-literal=POSTGRES_PASSWORD="$(openssl rand -hex 24)" --from-literal=HANDLER_PASSWORD="$(openssl rand -hex 24)" \
+     --from-literal=UNDERCOVER_API_KEY="$(openssl rand -hex 32)" \
+     --from-literal=ANTHROPIC_API_KEY=unused --from-literal=ANTHROPIC_WORKSPACE_ID=unused
+   ```
+5. Release: `APPS="api context agent copilot" bash scripts/k8s-release.sh <account>.dkr.ecr.ap-southeast-2.amazonaws.com/tcla <commit> refs/heads/main`, and set its output as the `undercover` Application's `kustomize.images`.
+6. To remove it, set `enabled = false` and apply: the cluster, its volumes and its roles go.
+
 ## How to confirm it worked
 
 1. List the sites:

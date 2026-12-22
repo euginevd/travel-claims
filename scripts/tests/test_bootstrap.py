@@ -1,6 +1,7 @@
 """The bootstrap's roles fit the Terraform: they grant no AWS service the units don't use, and the
 boundary covers what the units give their own roles (decision 90)."""
 
+import json
 import re
 from fnmatch import fnmatchcase
 from pathlib import Path
@@ -187,3 +188,52 @@ def test_the_boundary_reaches_each_bucket_by_the_name_the_units_give_it(
         for resource in listed(s["Resource"])
     ]
     assert any(fnmatchcase(f"{made}/seals/1.json", r) for r in reached), reached
+
+
+EKS_MANAGED = {
+    "AmazonEKSClusterPolicy",
+    "AmazonEKSComputePolicy",
+    "AmazonEKSBlockStoragePolicy",
+    "AmazonEKSLoadBalancingPolicy",
+    "AmazonEKSNetworkingPolicy",
+    "AmazonEKSWorkerNodeMinimalPolicy",
+    "AmazonEC2ContainerRegistryPullOnly",
+}
+
+
+def test_managed_policies_go_only_on_the_eks_roles_and_only_by_name() -> None:
+    attaching = [s for s in statements(*DEPLOY) if "iam:AttachRolePolicy" in listed(s["Action"])]
+    assert len(attaching) == 1
+    (statement,) = attaching
+    assert all(r.endswith(("-eks-cluster", "-eks-node")) for r in listed(statement["Resource"]))
+    allowed = {
+        arn.rsplit("/", 1)[-1] for arn in statement["Condition"]["ArnEquals"]["iam:PolicyARN"]
+    }
+    assert allowed == EKS_MANAGED
+    assert statement["Condition"]["StringEquals"]["iam:PermissionsBoundary"] == "EksBoundary"
+    attached = set(
+        re.findall(r'"(Amazon[A-Za-z0-9]+Policy|AmazonEC2ContainerRegistryPullOnly)"', terraform())
+    )
+    assert attached <= EKS_MANAGED
+
+
+def test_the_eks_boundary_reaches_iam_only_for_its_own_profiles_and_nodes() -> None:
+    for statement in statements("EksBoundary"):
+        actions = listed(statement["Action"])
+        if any(a.startswith("iam:") for a in actions):
+            resources = listed(statement["Resource"])
+            assert all(
+                r.endswith(("instance-profile/eks*", "-eks-node", "aws-service-role/*"))
+                for r in resources
+            ), resources
+        else:
+            assert not any(
+                a == "*" or a.startswith(("iam:", "sts:", "s3:", "secretsmanager:", "bedrock"))
+                for a in actions
+            )
+
+
+def test_the_boundaries_fit_iams_size_limit() -> None:
+    for name in ("ProjectBoundary", "EksBoundary"):
+        document = RESOURCES[name]["Properties"]["PolicyDocument"]
+        assert len(json.dumps(document, separators=(",", ":"))) < 6144, name

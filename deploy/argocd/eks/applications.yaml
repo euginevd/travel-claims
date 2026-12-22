@@ -18,3 +18,30 @@ spec:
     automated:
       prune: true
       selfHeal: true
+---
+# The backend (deploy/k8s/eks/app), once the policies are in: the ECR digests that passed the release check are
+# its only override, set at release (scripts/k8s-release.sh with the ECR path).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: undercover
+  namespace: argocd
+spec:
+  project: undercover
+  source:
+    repoURL: https://github.com/euginevd/travel-claims.git
+    targetRevision: main
+    path: deploy/k8s/eks/app
+    kustomize:
+      # Set at release, each "undercover/<app>=<account>.dkr.ecr.ap-southeast-2.amazonaws.com/tcla/<app>@sha256:<digest>".
+      images: []
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: undercover
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # The namespace is the platform's (deploy/k8s/policies), never the app's.
+      - CreateNamespace=false

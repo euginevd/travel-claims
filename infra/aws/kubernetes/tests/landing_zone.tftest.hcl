@@ -25,8 +25,9 @@ run "the_cluster_is_private_and_signs_in_by_iam" {
   command = plan
 
   variables {
-    enabled              = true
-    break_glass_role_arn = "arn:aws:iam::111122223333:role/tcla-break-glass"
+    enabled                      = true
+    break_glass_role_arn         = "arn:aws:iam::111122223333:role/tcla-break-glass"
+    eks_permissions_boundary_arn = "arn:aws:iam::111122223333:policy/tcla-eks-boundary"
   }
 
   assert {
@@ -55,8 +56,28 @@ run "the_cluster_is_private_and_signs_in_by_iam" {
   }
 
   assert {
-    condition     = aws_iam_role.cluster[0].permissions_boundary == var.permissions_boundary_arn && aws_iam_role.node[0].permissions_boundary == var.permissions_boundary_arn
-    error_message = "Both roles have the vended boundary."
+    condition     = aws_iam_role.cluster[0].permissions_boundary == var.eks_permissions_boundary_arn && aws_iam_role.node[0].permissions_boundary == var.eks_permissions_boundary_arn
+    error_message = "The cluster and node roles have the EKS boundary, which allows what Auto Mode's managed policies do."
+  }
+
+  assert {
+    condition     = toset(keys(aws_eks_pod_identity_association.model_caller)) == toset(["api", "agent", "copilot"]) && alltrue([for r in aws_iam_role.model_caller : r.permissions_boundary == var.permissions_boundary_arn])
+    error_message = "Only the api, the agent and the Copilot get an AWS role, each under the project's boundary."
+  }
+
+  assert {
+    condition     = !strcontains(aws_iam_role_policy.model_caller["api"].policy, "bedrock:") && strcontains(aws_iam_role_policy.model_caller["agent"].policy, "bedrock:InvokeModel")
+    error_message = "Only the model callers may call Bedrock; the api reads its settings and nothing more."
+  }
+
+  assert {
+    condition     = alltrue([for name, r in aws_iam_role.model_caller : jsondecode(r.assume_role_policy).Statement[0].Condition.StringEquals["aws:RequestTag/kubernetes-service-account"] == name && jsondecode(r.assume_role_policy).Statement[0].Condition.StringEquals["aws:RequestTag/kubernetes-namespace"] == "undercover"])
+    error_message = "Each role trusts only its own service account in the undercover namespace."
+  }
+
+  assert {
+    condition     = jsondecode(aws_ssm_parameter.models["agent"].value).MODEL_PROVIDER == "bedrock" && aws_ssm_parameter.models["agent"].name == "/tcla/test/k8s/agent"
+    error_message = "The agent reads Bedrock's model settings from its own parameter."
   }
 
   assert {
@@ -86,4 +107,14 @@ run "a_public_standalone_account_cant_have_a_cluster" {
   }
 
   expect_failures = [var.enabled]
+}
+
+run "the_landing_zone_must_name_the_eks_boundary" {
+  command = plan
+
+  variables {
+    enabled = true
+  }
+
+  expect_failures = [check.eks_boundary]
 }

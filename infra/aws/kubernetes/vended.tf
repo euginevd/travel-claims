@@ -55,7 +55,7 @@ module "vended" {
   project                  = var.project
   environment              = var.environment
   standalone               = var.standalone
-  needs                    = ["boundary", "key", "network"]
+  needs                    = ["boundary", "key", "network", "models"]
   permissions_boundary_arn = var.permissions_boundary_arn
   vpc_id                   = var.vpc_id
   subnet_ids               = var.subnet_ids
@@ -64,6 +64,9 @@ module "vended" {
 }
 
 locals {
+  eks_boundary = (var.standalone
+    ? "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.project}-eks-boundary"
+  : var.eks_permissions_boundary_arn)
   boundary = module.vended.boundary_arn
   data_key = module.vended.data_key
   subnets  = module.vended.subnet_ids

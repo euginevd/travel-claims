@@ -73,7 +73,7 @@ GitHub Actions, with the landing zone's deploy role per account:
 
 Each deploy runs only the digests that pass the release check (`scripts/verify-release.sh`): signed by the sign workflow on main, at the commit they were built from, with their build record and SBOM, and not revoked.
 
-Kubernetes is a second runtime (decision 97): the app as Kustomize in `deploy/k8s`, deployed by Argo CD from Git. The namespace admits only images signed by the sign workflow, by digest and hardened, and changes only through Git or break-glass. It's proved on a kind cluster in CI; the EKS unit (`infra/aws/kubernetes`) is built but off.
+Kubernetes is a second runtime (decision 97): the app as Kustomize in `deploy/k8s`, deployed by Argo CD from Git. The namespace admits only images signed by the sign workflow, by digest and hardened, and changes only through Git or break-glass. It's proved on a kind cluster in CI. On AWS, the EKS unit (`infra/aws/kubernetes`) runs the backend on Auto Mode, with Pod Identity roles for the api, the agent and the Copilot and the web apps left on CloudFront; it's built but off.
 
 The workflows are apps, images, sign, supply-chain, kubernetes, aws, quality, promote, security, codeql, agent-approval, ai-review and model-evals. The ones that deploy (images, aws and promote) do nothing until the repository variable `PROJECT_NAME` is set, and it isn't. `promote` takes a release through test, the whole exam and the red team, then prod. Its prod jobs run only past the prod gate, which needs a reviewer who can't approve their own release (decision 96), and nothing else can name prod. `supply-chain` proves the signing and the release check on GHCR, with no AWS; `kubernetes` proves the app on kind, deployed by Argo CD and admitted only if signed.
 
