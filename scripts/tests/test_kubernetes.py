@@ -205,7 +205,8 @@ def test_gitops_only_covers_every_kind() -> None:
     (rule,) = policies()["undercover-gitops-only"]["spec"]["matchConstraints"]["resourceRules"]
     assert rule["apiGroups"] == ["*"]
     assert "*" in rule["resources"]
-    # Cluster-wide kinds ignore the binding's namespace selector: "*" without this blocks the API server itself.
+    # Cluster-wide kinds ignore the binding's namespace selector: without this, "*" blocks the
+    # API server itself.
     assert rule["scope"] == "Namespaced"
     allowed = policies()["undercover-gitops-only"]["spec"]["variables"][3]["expression"]
     # Kubernetes' controllers by name, never every service account in kube-system.
