@@ -90,8 +90,8 @@ class Settings(BaseSettings):
     # More models a version may name (Compare tries them): on Bedrock, their Australian
     # inference profiles, comma-separated; the API needs none.
     extra_models: str = ""
-    # On the landing zone: the inference profile vended for a model, as comma-separated name=ARN
-    # pairs. Calls go to it; prices and versions keep the model's own name.
+    # On the landing zone: the app's own inference profile for each model, as comma-separated
+    # name=ARN pairs. Calls go to it; prices and versions keep the model's own name.
     model_profiles: str = ""
     improver_max_tokens: int = 16_000
     model_timeout_seconds: float = 60.0
@@ -136,7 +136,7 @@ class Settings(BaseSettings):
         return value
 
     def called_as(self, model: str) -> str:
-        """What a call names for this model: its vended profile when there is one."""
+        """What a call names for this model: the app's own profile when there is one."""
         pairs = (p.strip().split("=", 1) for p in self.model_profiles.split(",") if p.strip())
         return next((arn for name, arn in pairs if name in model), model)
 

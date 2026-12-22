@@ -130,8 +130,8 @@ locals {
       {
         actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:ApplyGuardrail"]
         resources = concat(module.vended.model_profile_arns, [
-          # Australia only (spec: customer data stays in Australia): the au. profiles, the landing zone's copy
-          # of one, and the models in the two Australian regions those profiles route to.
+          # Australia only (spec: customer data stays in Australia): the au. profiles, our own copies
+          # of them, and the models in the two Australian regions those profiles route to.
           "arn:${local.partition}:bedrock:ap-southeast-2::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:ap-southeast-4::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:${local.region}:${local.account}:inference-profile/au.anthropic.claude-*",

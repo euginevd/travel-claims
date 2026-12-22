@@ -129,8 +129,8 @@ resource "aws_iam_role_policy" "agent" {
         Effect = "Allow"
         Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:ApplyGuardrail"]
         Resource = concat(module.vended.model_profile_arns, [
-          # Australia only (spec: customer data stays in Australia): the au. profiles, the landing zone's copy
-          # of one, and the models in the two Australian regions those profiles route to.
+          # Australia only (spec: customer data stays in Australia): the au. profiles, our own copies
+          # of them, and the models in the two Australian regions those profiles route to.
           "arn:${local.partition}:bedrock:ap-southeast-2::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:ap-southeast-4::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:${local.region}:${local.account}:inference-profile/au.anthropic.claude-*",
@@ -768,7 +768,7 @@ resource "aws_bedrockagentcore_agent_runtime" "agent" {
     SCREENING_MODEL     = local.haiku
     SPECIALIST_MODEL    = local.haiku
     DRAFTING_MODEL      = local.haiku
-    # The landing zone's own profile for a model, by the model's name; none when standalone.
+    # Our own profile for each model, by the model's name (decision 100); none when standalone.
     MODEL_PROFILES              = module.vended.model_profiles
     EXTRA_MODELS                = join(",", compact([local.opus, local.fable]))
     UNDERCOVER_API              = local.api_endpoint

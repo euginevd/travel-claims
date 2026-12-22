@@ -34,7 +34,7 @@ run "landing_zone_uses_vended_parts" {
   }
 
   assert {
-    condition     = aws_bedrockagentcore_agent_runtime.agent.environment_variables["MODEL_PROFILES"] == "claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/vendedtest"
+    condition     = aws_bedrockagentcore_agent_runtime.agent.environment_variables["MODEL_PROFILES"] == "claude-haiku-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testhaiku,claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testsonnet"
     error_message = "The agent calls the landing zone's profile."
   }
 }
