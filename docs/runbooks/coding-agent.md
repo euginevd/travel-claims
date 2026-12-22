@@ -9,6 +9,8 @@ last-reviewed: 2026-12-22
 
 ## When to use
 
+Not run on travel-claims itself: the repo is a reference, and these steps are left off on purpose (decision 98, Status). Run them on a repo that adopts the practice.
+
 Once per repo, before the coding agent opens pull requests as itself (decision 98), and again when its App key is rotated or the App must be revoked.
 
 ## Who runs it
