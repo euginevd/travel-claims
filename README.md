@@ -235,8 +235,8 @@ The exam and the red team call a real model, so they run by hand, not on every p
 | --- | --- |
 | Built and tested locally | The apps, the api, the agents and the Copilot, run in Docker on made-up data |
 | Switched on | App checks, security scans and CodeQL on every pull request; the signing proof on GHCR and the app on a kind cluster, deployed by Argo CD and admitted only if signed; the coding agent's hooks |
-| Built, waiting for setup | The coding agent's own GitHub App and the approval check, the advisory AI review, and model evals on pull requests: each needs an App or a key a person creates ([runbook](docs/runbooks/coding-agent.md)) |
-| Built but switched off | AWS, as code only. An earlier version was deployed to one dev account, tested end to end and torn down. Nothing is running now, and the deploy workflows are switched off. Dev, test and prod each have their own settings, state and deploy role, and prod's workflows run only behind a gate that needs a second person |
+| Done, on by runbook | The coding agent's own GitHub App and the approval check, the advisory AI review, model evals on pull requests, AWS and EKS. travel-claims captures the practice ([decision 99](docs/decisions/0099-capture-the-practice.md)): each is built and tested, and its runbook ([agent](docs/runbooks/coding-agent.md), [AWS and EKS](docs/runbooks/deploy-and-tear-down.md)) switches it on |
+| AWS | An earlier version was deployed to one dev account, tested end to end and torn down. Dev, test and prod each have their own settings, state and deploy role, and prod's workflows run only behind a gate that needs a second person |
 | Built on the landing zone, not applied | Registered as a tenant there ([companion project](#companion-project)). A standalone flag builds the same pieces in one account instead |
 | Simulated | Payments, emails and texts: no money moves and nothing is sent. Policy records and flight status are stand-ins |
 | Next | The [open issues](https://github.com/euginevd/travel-claims/issues) |
