@@ -85,18 +85,27 @@ admit "From another registry" deny "Images come only from" "$foreign" 10001 true
 admit "Runs as root" deny "PodSecurity" "$signed" 0 true
 admit "Writable root filesystem" deny "read-only root" "$signed" 10001 false
 
-# A cluster admin (this job's own kubeconfig) changing the app by hand: refused, by the gitops-only rule.
-direct() {  # name command...
-  local name=$1 output actual
-  shift
+# A cluster admin (this job's own kubeconfig) changing things by hand: refused, each by the rule that guards it.
+direct() {  # name word command...
+  local name=$1 word=$2 output actual
+  shift 2
   if output=$("$@" --dry-run=server 2>&1); then actual=allow
-  elif grep -q "changes only through Git" <<< "$output"; then actual=deny
+  elif grep -q -- "$word" <<< "$output"; then actual=deny
   else actual="deny, for another reason"; fi
   record "$name" deny "$actual" "$output"
 }
-direct "A cluster admin scales a deployment" kubectl -n "$ns" scale deployment/home --replicas=2
-direct "A cluster admin swaps an image" kubectl -n "$ns" set image deployment/home "home=$signed"
-direct "A cluster admin edits a setting" kubectl -n "$ns" patch configmap undercover --type merge -p '{"data":{"LOCAL_SIGN_IN":"false"}}'
+git="changes only through Git"
+direct "A cluster admin scales a deployment" "$git" kubectl -n "$ns" scale deployment/home --replicas=2
+# A different image, or kubectl sends nothing; only the gitops-only rule looks at a Deployment, so it's the one tested.
+direct "A cluster admin swaps an image" "$git" kubectl -n "$ns" set image deployment/home "home=$unsigned"
+direct "A cluster admin edits a setting" "$git" kubectl -n "$ns" patch configmap undercover --type merge -p '{"data":{"LOCAL_SIGN_IN":"false"}}'
+direct "A cluster admin runs a job" "$git" kubectl -n "$ns" create job by-hand --image "$signed"
+direct "Argo CD pointed at an unmerged branch" "never a branch" \
+  kubectl -n argocd patch application undercover --type merge -p '{"spec":{"source":{"targetRevision":"some-branch"}}}'
+direct "Argo CD given a patch of its own" "no patches of their own" \
+  kubectl -n argocd patch application undercover --type merge -p '{"spec":{"source":{"kustomize":{"namePrefix":"x-"}}}}'
+direct "The policies moved, to prune them" "own project and folder" \
+  kubectl -n argocd patch application undercover-policies --type merge -p '{"spec":{"source":{"path":"deploy/k8s/kind/app"}}}'
 
 # Break-glass may change it, and Argo CD puts Git's version back (self-heal).
 want=$(kubectl -n "$ns" get deployment/home -o jsonpath='{.spec.replicas}')

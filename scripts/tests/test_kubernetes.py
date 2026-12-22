@@ -168,23 +168,60 @@ def test_the_registry_is_the_same_in_every_rule() -> None:
 
 def test_every_admission_policy_is_bound_to_deny_in_the_namespace() -> None:
     found, bound = policies(), bindings()
-    assert set(found) == {"undercover-images", "undercover-hardening", "undercover-gitops-only"}
+    assert set(found) == {
+        "undercover-images",
+        "undercover-hardening",
+        "undercover-gitops-only",
+        "undercover-applications",
+    }
     assert set(bound) == set(found)
     for name, policy in found.items():
         assert policy["spec"]["failurePolicy"] == "Fail"
         binding = bound[name]
         assert binding["spec"]["validationActions"] == ["Deny"]
         selector = binding["spec"]["matchResources"]["namespaceSelector"]
-        assert selector == {"matchLabels": {"kubernetes.io/metadata.name": "undercover"}}
+        where = "argocd" if name == "undercover-applications" else "undercover"
+        assert selector == {"matchLabels": {"kubernetes.io/metadata.name": where}}
 
 
 def test_only_argo_cd_and_break_glass_change_the_namespace_by_hand() -> None:
-    allowed = policies()["undercover-gitops-only"]["spec"]["variables"][1]["expression"]
+    allowed = policies()["undercover-gitops-only"]["spec"]["variables"][3]["expression"]
     assert "system:serviceaccount:argocd:argocd-application-controller" in allowed
     assert "undercover:break-glass" in allowed
     # Not Argo CD's API server, whose UI could change things outside Git, nor every cluster admin.
     assert "argocd-server" not in allowed
     assert "system:masters" not in allowed
+
+
+def test_admission_refuses_the_digests_the_release_check_revokes() -> None:
+    lines = read(ROOT / ".github/revoked-digests.txt").splitlines()
+    revoked = sorted(line.split()[0] for line in lines if line.strip() and not line.startswith("#"))
+    expression = policies()["undercover-images"]["spec"]["variables"][2]
+    assert expression["name"] == "revoked"
+    assert sorted(yaml.safe_load(expression["expression"])) == revoked
+
+
+def test_gitops_only_covers_every_kind() -> None:
+    (rule,) = policies()["undercover-gitops-only"]["spec"]["matchConstraints"]["resourceRules"]
+    assert rule["apiGroups"] == ["*"]
+    assert "*" in rule["resources"]
+    allowed = policies()["undercover-gitops-only"]["spec"]["variables"][3]["expression"]
+    # Kubernetes' controllers by name, never every service account in kube-system.
+    assert "startsWith('system:serviceaccount:kube-system:')" not in allowed
+
+
+def test_applications_are_held_to_git() -> None:
+    policy = policies()["undercover-applications"]["spec"]
+    rules = " ".join(v["expression"] for v in policy["validations"])
+    for needed in (
+        "targetRevision == 'main'",
+        "has(variables.source.kustomize.patches)",
+        "@sha256:",
+    ):
+        assert needed in rules
+    assert bindings()["undercover-applications"]["spec"]["matchResources"]["namespaceSelector"] == {
+        "matchLabels": {"kubernetes.io/metadata.name": "argocd"}
+    }
 
 
 def test_the_namespace_enforces_pod_security_restricted() -> None:

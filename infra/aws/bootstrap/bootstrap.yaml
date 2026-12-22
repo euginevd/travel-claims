@@ -294,14 +294,49 @@ Resources:
             Effect: Allow
             Action: ecr:GetAuthorizationToken
             Resource: '*'
-          # The kubernetes unit's cluster and its access entries (decision 97), off unless turned on.
+          # The kubernetes unit's cluster, access entries and Pod Identity (decision 97), off unless turned on. Listed,
+          # not eks:*: no identity providers, which could map an outside issuer to a cluster group.
           - Sid: EksProject
             Effect: Allow
-            Action: eks:*
+            Action:
+              - eks:CreateCluster
+              - eks:DeleteCluster
+              - eks:DescribeCluster
+              - eks:DescribeUpdate
+              - eks:UpdateClusterConfig
+              - eks:UpdateClusterVersion
+              - eks:ListTagsForResource
+              - eks:TagResource
+              - eks:UntagResource
+              - eks:DeleteAccessEntry
+              - eks:DescribeAccessEntry
+              - eks:ListAccessEntries
+              - eks:ListAssociatedAccessPolicies
+              - eks:DisassociateAccessPolicy
+              - eks:CreatePodIdentityAssociation
+              - eks:DeletePodIdentityAssociation
+              - eks:DescribePodIdentityAssociation
+              - eks:ListPodIdentityAssociations
+              - eks:UpdatePodIdentityAssociation
             Resource:
               - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/${ProjectName}-*'
               - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:access-entry/${ProjectName}-*/*'
               - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:podidentityassociation/${ProjectName}-*/*'
+          # Access only for the project's own roles, and the only Kubernetes group it may give is break-glass.
+          - Sid: EksProjectAccess
+            Effect: Allow
+            Action:
+              - eks:AssociateAccessPolicy
+              - eks:CreateAccessEntry
+              - eks:UpdateAccessEntry
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/${ProjectName}-*'
+              - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:access-entry/${ProjectName}-*/*'
+            Condition:
+              ArnLike:
+                eks:principalArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ProjectName}-*'
+              ForAllValues:StringEquals:
+                eks:kubernetesGroups: undercover:break-glass
           - Sid: EksList
             Effect: Allow
             Action:

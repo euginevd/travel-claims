@@ -45,7 +45,7 @@ variable "break_glass_role_arn" {
   default     = ""
 
   validation {
-    condition     = var.break_glass_role_arn == "" || can(regex("^arn:aws:iam::[0-9]{12}:role/", var.break_glass_role_arn))
-    error_message = "break_glass_role_arn is an IAM role ARN, or empty."
+    condition     = var.break_glass_role_arn == "" || can(regex("^arn:aws:iam::[0-9]{12}:role/${var.project}-", var.break_glass_role_arn))
+    error_message = "break_glass_role_arn is one of the project's IAM roles (<project>-...), as the deploy role may map only those, or empty."
   }
 }

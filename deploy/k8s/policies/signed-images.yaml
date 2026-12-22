@@ -28,7 +28,7 @@ spec:
       - apiGroups: [""]
         apiVersions: [v1]
         operations: [CREATE, UPDATE]
-        resources: [pods]
+        resources: [pods, pods/ephemeralcontainers]
   matchImageReferences:
     - glob: ghcr.io/euginevd/travel-claims/k8s/*
   validationConfigurations:
@@ -55,8 +55,10 @@ spec:
     # The project's images in the pod; the pinned database image isn't one, and admission.yaml allows nothing else.
     - name: ours
       expression: >-
-        (object.spec.containers + (has(object.spec.initContainers) ? object.spec.initContainers : []))
-        .map(c, c.image).filter(i, i.matches('^ghcr[.]io/euginevd/travel-claims/k8s/'))
+        (object.spec.containers.map(c, c.image)
+        + (has(object.spec.initContainers) ? object.spec.initContainers.map(c, c.image) : [])
+        + (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers.map(c, c.image) : []))
+        .filter(i, i.matches('^ghcr[.]io/euginevd/travel-claims/k8s/'))
   validations:
     - expression: "variables.ours.all(i, verifyImageSignatures(i, [attestors.signer]) > 0)"
       message: Images run only if sign.yml signed them.

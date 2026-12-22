@@ -21,8 +21,10 @@ patches:
       - op: replace
         path: /spec/variables/0/expression
         value: >-
-          (object.spec.containers + (has(object.spec.initContainers) ? object.spec.initContainers : []))
-          .map(c, c.image).filter(i, i.matches('^[0-9]{12}[.]dkr[.]ecr[.]ap-southeast-2[.]amazonaws[.]com/tcla/'))
+          (object.spec.containers.map(c, c.image)
+          + (has(object.spec.initContainers) ? object.spec.initContainers.map(c, c.image) : [])
+          + (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers.map(c, c.image) : []))
+          .filter(i, i.matches('^[0-9]{12}[.]dkr[.]ecr[.]ap-southeast-2[.]amazonaws[.]com/tcla/'))
       - op: add
         path: /spec/credentials
         value:

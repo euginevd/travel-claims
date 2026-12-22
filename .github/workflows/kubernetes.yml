@@ -174,7 +174,6 @@ jobs:
       packages: write # that signature, on GHCR
       attestations: read # the release check reads the build records and SBOMs
     env:
-      GH_TOKEN: ${{ github.token }}
       # Throwaway values for a cluster that lives only in this job, as the e2e job in apps.yml uses.
       POSTGRES_USER: undercover
       POSTGRES_PASSWORD: e2e-only
@@ -188,7 +187,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install cosign and kind
+      - name: Install cosign, kind and kubectl
         run: |
           bash scripts/install-cosign.sh
           bash scripts/install-kind.sh
@@ -199,6 +198,8 @@ jobs:
       # The same check the AWS deploy runs (verify-release.sh), on each image before Argo CD hears of it.
       - name: Release check
         id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           images=$(bash scripts/k8s-release.sh "ghcr.io/${GITHUB_REPOSITORY,,}/k8s" "$GITHUB_SHA" "$GITHUB_REF")

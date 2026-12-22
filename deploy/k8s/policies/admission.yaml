@@ -21,6 +21,10 @@ spec:
     # Upstream images allowed by exact digest: only the database, the same one docker-compose.yml runs.
     - name: pinned
       expression: "['postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7']"
+    # Digests revoked after a signer compromise: the same list as .github/revoked-digests.txt, which the release
+    # check reads (decision 95, runbook signer-compromised.md); a test keeps the two the same.
+    - name: revoked
+      expression: "[]"
     - name: images
       expression: >-
         object.spec.containers.map(c, c.image)
@@ -32,6 +36,9 @@ spec:
       reason: Forbidden
     - expression: "variables.images.all(i, i in variables.pinned || i.matches(variables.registry))"
       messageExpression: "'Images come only from the project registry (' + variables.registry + ') or the pinned database image: ' + variables.images.filter(i, !(i in variables.pinned || i.matches(variables.registry))).join(', ')"
+      reason: Forbidden
+    - expression: "!variables.images.exists(i, variables.revoked.exists(d, i.endsWith('@' + d)))"
+      message: This image's digest was revoked (.github/revoked-digests.txt).
       reason: Forbidden
 ---
 apiVersion: admissionregistration.k8s.io/v1
@@ -91,11 +98,14 @@ spec:
       matchLabels:
         kubernetes.io/metadata.name: undercover
 ---
-# 3. undercover-gitops-only: the namespace changes only through Git. Argo CD's controller applies what's merged;
-#    Kubernetes' own controllers run it (a Deployment's ReplicaSets and Pods, volumes, the kubelet's clean-up);
-#    anyone else is refused, cluster admins included, unless they're in the break-glass group (break-glass.yaml).
-#    Secrets aren't covered: they're never in Git. A policy can't guard these policies themselves (Kubernetes
-#    exempts its admission objects), so who may edit them is a matter of RBAC and the platform project in Argo CD.
+# 3. undercover-gitops-only: the namespace changes only through Git. Every kind is covered (a Job or an
+#    EndpointSlice made by hand would run or reroute as surely as a Deployment); what's left out is what isn't
+#    the app's: Secrets (never in Git), events, leases, access reviews and Kyverno's reports. Argo CD's controller
+#    applies what's merged; Kubernetes' own controllers, each by name, run it; anyone else is refused, cluster admins
+#    included, unless they're in the break-glass group (break-glass.yaml). It stops mistakes and anyone without
+#    cluster-admin: an admin who impersonates a controller gets through, and the API server's audit log shows it.
+#    Kubernetes exempts admission objects from admission policies, so these policies can't guard themselves: who may
+#    change them is a matter of RBAC and the platform project in Argo CD.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -104,37 +114,42 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     resourceRules:
-      - apiGroups: [""]
-        apiVersions: [v1]
+      - apiGroups: ["*"]
+        apiVersions: ["*"]
         operations: [CREATE, UPDATE, DELETE]
-        resources: [pods, pods/ephemeralcontainers, services, configmaps, persistentvolumeclaims, serviceaccounts]
-      - apiGroups: [apps]
-        apiVersions: [v1]
-        operations: [CREATE, UPDATE, DELETE]
-        resources: [deployments, deployments/scale, statefulsets, statefulsets/scale, replicasets, replicasets/scale]
-      - apiGroups: [networking.k8s.io]
-        apiVersions: [v1]
-        operations: [CREATE, UPDATE, DELETE]
-        resources: [networkpolicies]
-      - apiGroups: [rbac.authorization.k8s.io]
-        apiVersions: [v1]
-        operations: [CREATE, UPDATE, DELETE]
-        resources: [roles, rolebindings]
+        resources: ["*", "*/scale", pods/ephemeralcontainers]
   variables:
     - name: user
       expression: request.userInfo.username
+    - name: outOfScope
+      expression: >-
+        (request.resource.group == '' && request.resource.resource in ['secrets', 'events'])
+        || request.resource.group in ['events.k8s.io', 'coordination.k8s.io', 'authorization.k8s.io',
+        'reports.kyverno.io', 'wgpolicyk8s.io', 'openreports.io']
+    # Kubernetes' controllers, each under its own service account (kube-controller-manager's
+    # --use-service-account-credentials), and the scheduler and kubelets.
+    - name: controllers
+      expression: >-
+        ['replicaset-controller', 'deployment-controller', 'statefulset-controller', 'job-controller',
+        'generic-garbage-collector', 'namespace-controller', 'endpoint-controller', 'endpointslice-controller',
+        'endpointslicemirroring-controller', 'persistent-volume-binder', 'pvc-protection-controller',
+        'attachdetach-controller', 'expand-controller', 'ephemeral-volume-controller', 'service-account-controller',
+        'root-ca-cert-publisher', 'pod-garbage-collector', 'node-controller', 'disruption-controller',
+        'resourcequota-controller', 'legacy-service-account-token-cleaner',
+        'taint-eviction-controller']
+        .map(c, 'system:serviceaccount:kube-system:' + c)
     - name: allowed
       expression: >-
         variables.user == 'system:serviceaccount:argocd:argocd-application-controller'
-        || variables.user.startsWith('system:serviceaccount:kube-system:')
+        || variables.user in variables.controllers
         || variables.user.startsWith('system:node:')
         || variables.user in ['system:kube-scheduler', 'system:kube-controller-manager']
         || (has(request.userInfo.groups) && 'undercover:break-glass' in request.userInfo.groups)
   validations:
-    - expression: variables.allowed
+    - expression: variables.outOfScope || variables.allowed
       messageExpression: >-
         'undercover changes only through Git (Argo CD): ' + variables.user + ' may not ' + request.operation.lowerAscii()
-        + ' ' + request.resource.resource + (has(request.subResource) && request.subResource != '' ?'/' + request.subResource : '')
+        + ' ' + request.resource.resource + (has(request.subResource) && request.subResource != '' ? '/' + request.subResource : '')
         + '. In an incident, use the break-glass group.'
       reason: Forbidden
 ---
@@ -149,3 +164,64 @@ spec:
     namespaceSelector:
       matchLabels:
         kubernetes.io/metadata.name: undercover
+---
+# 4. undercover-applications: Argo CD applies whatever its Applications say, so they're held to Git too. Each reads
+#    this repo, at main or a commit, from its own folder and project: an Application can't be pointed at an unmerged
+#    branch, moved to prune the policies, or given patches of its own. The app's only override is each image, by
+#    digest, which the release step sets after the release check.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: undercover-applications
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [argoproj.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [applications]
+  matchConditions:
+    - name: ours
+      expression: object.metadata.name in ['undercover', 'undercover-policies']
+  variables:
+    - name: source
+      expression: object.spec.source
+    - name: policies
+      expression: object.metadata.name == 'undercover-policies'
+  validations:
+    - expression: variables.source.repoURL == 'https://github.com/euginevd/travel-claims.git'
+      message: Applications read this repo only.
+    - expression: >-
+        has(variables.source.targetRevision)
+        && (variables.source.targetRevision == 'main' || variables.source.targetRevision.matches('^[0-9a-f]{40}$'))
+      message: Applications read main or a commit, never a branch that isn't merged.
+    - expression: >-
+        variables.policies
+        ? object.spec.project == 'platform' && variables.source.path.matches('^deploy/k8s/[a-z]+/policies$')
+        : object.spec.project == 'undercover' && variables.source.path.matches('^deploy/k8s/[a-z]+/app$')
+      message: Each Application keeps its own project and folder.
+    - expression: >-
+        !has(variables.source.kustomize)
+        || (!has(variables.source.kustomize.patches) && !has(variables.source.kustomize.components)
+        && !has(variables.source.kustomize.commonLabels) && !has(variables.source.kustomize.commonAnnotations)
+        && !has(variables.source.kustomize.namePrefix) && !has(variables.source.kustomize.nameSuffix)
+        && !has(variables.source.kustomize.namespace) && !has(variables.source.kustomize.replicas))
+      message: Applications carry no patches of their own; a change goes through Git.
+    - expression: >-
+        !has(variables.source.kustomize) || !has(variables.source.kustomize.images)
+        || (!variables.policies && variables.source.kustomize.images.all(i,
+        i.matches('^undercover/[a-z]+=[^@=]+@sha256:[0-9a-f]{64}$')))
+      message: The app's only override is an image by digest, set by the release step.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: undercover-applications
+spec:
+  policyName: undercover-applications
+  validationActions: [Deny]
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: argocd
