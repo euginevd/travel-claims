@@ -1,5 +1,5 @@
-# Argo CD on EKS (infra/aws/kubernetes): the two projects and the policies, from main. Implemented, not deployed.
-# The app's Application follows once its images and AWS roles are on EKS (docs/features.md).
+# Argo CD on EKS (infra/aws/kubernetes): the two projects, the policies and the backend, from main. Implemented,
+# not deployed.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

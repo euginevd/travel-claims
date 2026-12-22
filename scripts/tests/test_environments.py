@@ -76,6 +76,14 @@ def test_the_script_passes_the_settings_and_what_was_vended(settings_script: Mod
     assert found["TF_VAR_api_gateway"] == "true"
 
 
+def test_the_eks_boundary_is_passed_only_when_vended(settings_script: ModuleType) -> None:
+    arn = "arn:aws:iam::111111111111:policy/tcla-eks-boundary"
+    without = settings_script.lines("test", VENDED)
+    assert not any(line.startswith("TF_VAR_eks_permissions_boundary_arn") for line in without)
+    found = settings_script.lines("test", VENDED | {"EKS_PERMISSIONS_BOUNDARY_ARN": arn})
+    assert f"TF_VAR_eks_permissions_boundary_arn={arn}" in found
+
+
 def test_a_missing_vended_value_stops_the_run_by_name(settings_script: ModuleType) -> None:
     with pytest.raises(SystemExit, match="VPC_ID"):
         settings_script.lines("test", VENDED | {"VPC_ID": ""})
