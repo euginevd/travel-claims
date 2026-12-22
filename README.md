@@ -137,7 +137,7 @@ The [threat model](docs/threat-model.md) has all 33 risks with their controls. T
 
 ### Secure delivery
 
-Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest. Each change to main gets an SBOM; each built image gets its own once the deploy workflows are on. Each image is signed with cosign, its build record and SBOM are attested, and a deploy runs only a digest that passes the release check ([decision 95](docs/decisions/0095-signed-images-checked-digests.md)), proved in CI on GHCR. GitHub reaches AWS through OIDC, with no stored keys.
+Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest. Each change to main gets an SBOM; each built image gets its own once the deploy workflows are on. Each image is signed with cosign, its build record and SBOM are attested, and a deploy runs only a digest that passes the release check ([decision 95](docs/decisions/0095-signed-images-checked-digests.md)), proved in CI on GHCR. The whole app also runs on Kubernetes, deployed by Argo CD from Git, where admission refuses any image that wasn't signed, a tag, a root container and any change made outside Git ([decision 97](docs/decisions/0097-kubernetes-gitops.md)), proved on a kind cluster in CI with the browser tests. GitHub reaches AWS through OIDC, with no stored keys.
 
 <details>
 <summary><b>Security at every stage,</b> from plan to monitor</summary>
@@ -232,7 +232,7 @@ The exam and the red team call a real model, so they run by hand, not on every p
 | State | What |
 | --- | --- |
 | Built and tested locally | The apps, the api, the agents and the Copilot, run in Docker on made-up data |
-| Switched on | App checks, security scans and CodeQL on every pull request |
+| Switched on | App checks, security scans and CodeQL on every pull request; the signing proof on GHCR and the app on a kind cluster, deployed by Argo CD and admitted only if signed |
 | Built but switched off | AWS, as code only. An earlier version was deployed to one dev account, tested end to end and torn down. Nothing is running now, and the deploy workflows are switched off. Dev, test and prod each have their own settings, state and deploy role, and prod's workflows run only behind a gate that needs a second person |
 | Built on the landing zone, not applied | Registered as a tenant there ([companion project](#companion-project)). A standalone flag builds the same pieces in one account instead |
 | Simulated | Payments, emails and texts: no money moves and nothing is sent. Policy records and flight status are stand-ins |
@@ -254,6 +254,7 @@ The exam and the red team call a real model, so they run by hand, not on every p
 | [`apps/`](apps/) | The web apps, the api, the agents, the Copilot and the policy lookups |
 | [`packages/web-core/`](packages/web-core/) | Code the web apps share |
 | [`infra/aws/`](infra/aws/) | Terraform, one state for each unit |
+| [`deploy/`](deploy/) | Kubernetes: the app and its admission policies (Kustomize), and Argo CD's projects and Applications |
 | [`data/`](data/) | Synthetic records, sample receipts and the exam |
 | [`e2e/`](e2e/) | Browser tests and the walkthrough recorder |
 | [Docs map](docs/README.md) | Every page, by type |

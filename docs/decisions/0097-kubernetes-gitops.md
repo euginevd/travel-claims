@@ -7,6 +7,8 @@
 
 The app runs on Lambda and AgentCore on AWS, and on Docker Compose on a laptop. Decision 95 signs every image and checks the signature before Terraform deploys it, but nothing checks an image where it runs, and nothing shows the pattern most platform teams run: Kubernetes, deployed from Git by a GitOps controller, with admission control in front of it. The project is a reference for DevSecOps end to end, so that pattern belongs here, as working code proved in CI.
 
+Decisions 13 and 29 dropped an EKS tier because a cluster costs money even idle. That still holds, so this doesn't bring one back: Kubernetes is proved on a kind cluster that lives for one CI run, and the EKS unit is built but makes nothing unless it's turned on.
+
 ## Decision
 
 - **The app on Kubernetes.** `deploy/k8s/app` is the whole app as Kustomize: the nine services of `docker-compose.yml` (the database, api, context, agent, Copilot and four web apps), each with its probes, requests and limits, a read-only root, no capabilities, no service account token, and network policies that allow only the calls Compose's services make. Overlays say where it runs: `kind` for CI and `eks` for AWS. Images are named `undercover/<app>` with no tag or digest, so as written nothing can run.
@@ -17,7 +19,7 @@ The app runs on Lambda and AgentCore on AWS, and on Docker Compose on a laptop. 
 - **GitOps.** Argo CD syncs two Applications from this repo, with automated sync, prune and self-heal: the policies first, in a `platform` project, then the app, in an `undercover` project that can write only the app's own kinds in its namespace. The app can't loosen its own rules, and a hand change is put back within seconds.
 - **Release.** `scripts/k8s-release.sh` runs the release check (`verify-release.sh`) on each image built for the commit and only then gives Argo CD the digests, as the Application's Kustomize image overrides. The digest that runs is the one that was checked, and admission checks the signature again where it runs.
 - **Proof.** `.github/workflows/kubernetes.yml` builds the eight images, pushes them to GHCR, has `sign.yml` sign each, then on a kind cluster installs Kyverno and Argo CD (each manifest checked against a pinned SHA-256), syncs the policies and the app from the commit under test, runs the browser tests against it, and proves the rules both ways (`scripts/prove-k8s.sh`). A signed, hardened pod is admitted. These are refused, each by the rule it breaks: an unsigned image, one signed by another workflow, one named by tag, one from another registry, a pod running as root, and one with a writable root. A cluster admin's scale, image swap and setting change are refused, and a break-glass change is undone by Argo CD. The results are kept as `k8s-evidence.json` for 90 days.
-- **EKS.** `infra/aws/kubernetes` is the cluster on AWS, and `deploy/k8s/eks` with `deploy/argocd/eks` what runs on it: ECR's images, main's identity only. Implemented, not deployed.
+- **EKS.** `infra/aws/kubernetes` is the cluster on AWS: Auto Mode, a private API endpoint, sign-in by IAM access entries only, control-plane audit logs, secrets under the vended key, a break-glass role mapped to the break-glass group, and a role for Kyverno to read ECR's signatures. It makes nothing unless `enabled` is set, as a cluster costs money idle. `scripts/cluster-platform.sh` puts the same pinned Kyverno and Argo CD on it, and Argo CD syncs `deploy/argocd/eks`: the policies, for ECR's images signed on main only. Running the app there also needs the web images in ECR and the services' AWS roles through Pod Identity (features.md, Next). Implemented, not deployed.
 
 ## Why
 
@@ -31,7 +33,8 @@ GitOps makes Git the only way in: what runs is what was reviewed and merged, a c
 - **Break-glass is a group, not a bypass.** Its members can change things by hand in an incident; Argo CD undoes the change unless self-heal is paused, and the API server's audit log names who made it.
 - **The policies can't guard themselves.** Kubernetes exempts admission objects from admission policies, so who may change the rules is a matter of RBAC and the `platform` project.
 - **Public images.** The images on GHCR under `k8s/` are public, as the repo is.
-- **Not on AWS.** The EKS unit and overlay haven't run, as nothing is deployed.
+- **Not on AWS.** The EKS unit and overlay haven't run, as nothing is deployed. The deploy and plan roles gain EKS rights, so the bootstrap stack needs redeploying (AGENTS.md rule 61).
+- **The web images are scanned now.** On AWS the web apps are files on S3, so their nginx images were only ever built for Docker; the first scan here found 33 fixable HIGH and CRITICAL findings in the base image, and their runtime stages now take Alpine's fixes (AGENTS.md 43).
 
 ## Status
 

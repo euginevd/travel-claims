@@ -20,6 +20,7 @@ on:
       - scripts/install-cosign.sh
       - scripts/install-kind.sh
       - scripts/kind-cluster.sh
+      - scripts/cluster-platform.sh
       - scripts/k8s-release.sh
       - scripts/prove-k8s.sh
       - scripts/verify-release.sh
@@ -37,6 +38,7 @@ on:
       - scripts/install-cosign.sh
       - scripts/install-kind.sh
       - scripts/kind-cluster.sh
+      - scripts/cluster-platform.sh
       - scripts/k8s-release.sh
       - scripts/prove-k8s.sh
       - scripts/verify-release.sh

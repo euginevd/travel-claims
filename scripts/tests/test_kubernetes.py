@@ -155,12 +155,15 @@ def test_kind_also_trusts_pull_requests_and_nothing_else() -> None:
 
 
 def test_the_registry_is_the_same_in_every_rule() -> None:
-    prefix = "ghcr.io/euginevd/travel-claims/k8s/"
+    pattern = "^ghcr[.]io/euginevd/travel-claims/k8s/"
     images = policies()["undercover-images"]["spec"]["variables"][0]["expression"]
-    assert images == f"'{prefix}'"
+    assert images == f"'{pattern}'"
     policy = kyverno()["spec"]
-    assert policy["matchImageReferences"] == [{"glob": f"{prefix}*"}]
-    assert f"startsWith('{prefix}')" in policy["variables"][0]["expression"]
+    assert policy["matchImageReferences"] == [{"glob": "ghcr.io/euginevd/travel-claims/k8s/*"}]
+    assert f"matches('{pattern}')" in policy["variables"][0]["expression"]
+    # Escapes CEL would reject (a backslash before a dot) are kept out by writing [.] instead.
+    assert "\\" not in images
+    assert "\\" not in policy["variables"][0]["expression"]
 
 
 def test_every_admission_policy_is_bound_to_deny_in_the_namespace() -> None:
@@ -209,7 +212,7 @@ def test_argo_cd_prunes_and_self_heals() -> None:
 def test_pinned_downloads_carry_sums() -> None:
     kind = read(ROOT / "scripts/install-kind.sh")
     assert re.search(r"sum=[0-9a-f]{64}", kind)
-    cluster = read(ROOT / "scripts/kind-cluster.sh")
+    cluster = read(ROOT / "scripts/cluster-platform.sh")
     for name in ("kyverno_sum", "argocd_sum"):
         match = re.search(rf"^{name}=(\S+)$", cluster, re.MULTILINE)
         assert match

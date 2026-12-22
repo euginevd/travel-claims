@@ -26,6 +26,7 @@ SERVICES = {
     "aws_dsql": "dsql",
     "aws_dynamodb": "dynamodb",
     "aws_ecr": "ecr",
+    "aws_eks": "eks",
     "aws_guardduty_malware": "guardduty",
     "aws_iam": "iam",
     "aws_lambda": "lambda",
@@ -152,10 +153,12 @@ def test_the_boundary_covers_what_the_units_give_their_roles() -> None:
     # In the units, but not granted to a role they make: bucket and topic policies, trust policies
     # and the names of condition keys.
     elsewhere = {"s3:*", "s3:DeleteObjectVersion", "s3:PutLifecycleConfiguration"}
-    elsewhere |= {"sns:Publish", "sts:AssumeRole"}
+    elsewhere |= {"sns:Publish", "sts:AssumeRole", "sts:TagSession"}
     keys = {"kms:ViaService", "cloudwatch:namespace", "events:ManagedBy", "s3:if-none-match"}
     named = set(re.findall(r'"([a-z][a-z0-9-]+:[A-Za-z0-9*-]+)"', terraform()))
-    actions = {a for a in named if not re.match(r"(aws|cognito|custom):", a)} - elsewhere - keys
+    # Not actions: claim and attribute prefixes, and the cluster's break-glass group (undercover:).
+    actions = {a for a in named if not re.match(r"(aws|cognito|custom|undercover):", a)}
+    actions -= elsewhere | keys
     boundary = granted("ProjectBoundary")
     assert {a for a in actions if not any(fnmatchcase(a, g) for g in boundary)} == set()
 

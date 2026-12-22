@@ -17,7 +17,7 @@ AI threats, an identity per agent, prompt injection, payments and guardrails, on
 | Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; guardrail on letters |
 | Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, daily budget that switches the agent off, dispatch caps |
 | Tampered audit record | Someone with database access rewrites an override | A09 | Hash chain checked on every read, each seal copied once to S3 Object Lock and compared |
-| Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, Trivy and an SBOM; each image signed, and deployed only by a digest that passes the release check (decision 95) |
+| Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, Trivy and an SBOM; each image signed, and deployed only by a digest that passes the release check (decision 95); on Kubernetes, admitted only if signed (decision 97) |
 
 Each check works on its own, so a planted instruction has to beat the instruction check, the guardrail, the tool rules, the payout code and the guardian to move money, and the last line is a person.
 

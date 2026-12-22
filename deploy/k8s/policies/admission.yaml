@@ -15,9 +15,9 @@ spec:
         operations: [CREATE, UPDATE]
         resources: [pods, pods/ephemeralcontainers]
   variables:
-    # Images from here must also pass signed-images.yaml.
+    # Images from here must also pass signed-images.yaml. A pattern, as an ECR address names the account.
     - name: registry
-      expression: "'ghcr.io/euginevd/travel-claims/k8s/'"
+      expression: "'^ghcr[.]io/euginevd/travel-claims/k8s/'"
     # Upstream images allowed by exact digest: only the database, the same one docker-compose.yml runs.
     - name: pinned
       expression: "['postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7']"
@@ -30,8 +30,8 @@ spec:
     - expression: "variables.images.all(i, i.matches('^[^@]+@sha256:[0-9a-f]{64}$'))"
       messageExpression: "'Images are named by digest, never a tag: ' + variables.images.filter(i, !i.matches('^[^@]+@sha256:[0-9a-f]{64}$')).join(', ')"
       reason: Forbidden
-    - expression: "variables.images.all(i, i in variables.pinned || i.startsWith(variables.registry))"
-      messageExpression: "'Images come only from ' + variables.registry + ' or the pinned database image: ' + variables.images.filter(i, !(i in variables.pinned || i.startsWith(variables.registry))).join(', ')"
+    - expression: "variables.images.all(i, i in variables.pinned || i.matches(variables.registry))"
+      messageExpression: "'Images come only from the project registry (' + variables.registry + ') or the pinned database image: ' + variables.images.filter(i, !(i in variables.pinned || i.matches(variables.registry))).join(', ')"
       reason: Forbidden
 ---
 apiVersion: admissionregistration.k8s.io/v1
