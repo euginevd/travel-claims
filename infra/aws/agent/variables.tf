@@ -43,3 +43,13 @@ variable "receipt_reader" {
     error_message = "receipt_reader = data-automation is for dev only: it may process a receipt outside Australia."
   }
 }
+
+variable "image_digests" {
+  description = "The digest each app deploys: set by scripts/release-digests.sh once its signature, build record and SBOM pass the release check (decision 95)"
+  type        = map(string)
+
+  validation {
+    condition     = alltrue([for app in ["agent"] : can(regex("^sha256:[0-9a-f]{64}$", lookup(var.image_digests, app, "")))])
+    error_message = "image_digests needs a sha256 digest for the agent: a tag, or whatever image is newest, can't deploy."
+  }
+}

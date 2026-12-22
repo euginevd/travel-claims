@@ -1,4 +1,5 @@
-# The claim agent on AgentCore Runtime, from the newest arm64 image; applied after the functions unit.
+# The claim agent on AgentCore Runtime, from the arm64 image that passed the release check (decision 95);
+# applied after the functions unit.
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 data "aws_region" "current" {}
@@ -24,11 +25,6 @@ locals {
 
 data "aws_ecr_repository" "agent" {
   name = "${var.project}/agent"
-}
-
-data "aws_ecr_image" "newest" {
-  repository_name = data.aws_ecr_repository.agent.name
-  most_recent     = true
 }
 
 # The app's settings parameter (secrets unit), named here so the plan never reads its value.
@@ -722,7 +718,7 @@ resource "aws_bedrockagentcore_agent_runtime" "agent" {
 
   agent_runtime_artifact {
     container_configuration {
-      container_uri = "${data.aws_ecr_repository.agent.repository_url}@${data.aws_ecr_image.newest.image_digest}"
+      container_uri = "${data.aws_ecr_repository.agent.repository_url}@${var.image_digests["agent"]}"
     }
   }
 

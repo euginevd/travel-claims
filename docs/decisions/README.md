@@ -155,3 +155,5 @@ The choices in force, by the question they answer.
 | 0092 | [Every amount in Australian dollars, at one fixed rate](0092-australian-dollars.md) | Agents | Accepted |
 | 0093 | [The agent's decisions and payments are in the audit log](0093-agent-actions-in-audit-log.md) | Build | Accepted |
 | 0094 | [A second reviewer is designed, not required here](0094-second-reviewer-by-design.md) | Delivery | Accepted |
+| 0095 | [Signed images, deployed by a checked digest](0095-signed-images-checked-digests.md) | Delivery | Accepted, proved in CI; the ECR path hasn't run |
+| 0096 | [The prod jobs are on, behind a gate](0096-prod-behind-a-gate.md) | Delivery | Accepted, never run here |

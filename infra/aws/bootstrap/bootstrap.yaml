@@ -669,6 +669,16 @@ Resources:
               - Effect: Allow
                 Action: s3:GetObject*
                 Resource: !Sub 'arn:${AWS::Partition}:s3:::${ProjectName}-knowledge-*/*'
+              # And the project's own images, so the plan can check each one's signature, build record and SBOM
+              # before it deploys (decision 95). Image manifests and layers only; ECR's settings are below.
+              - Effect: Allow
+                Action:
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                Resource: !Sub 'arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${ProjectName}/*'
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
               # And the IDs the platform publishes for the workload network (decision 36).
               - Effect: Allow
                 Action: ssm:GetParameter

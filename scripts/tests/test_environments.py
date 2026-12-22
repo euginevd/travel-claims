@@ -1,5 +1,6 @@
 """Dev, test and prod on the landing zone (decisions 78 and 79): each has reviewed settings,
-the workflows for all three exist and stay off, and nothing on AWS can use the Anthropic API."""
+the workflows for all three exist, prod runs only behind its gate (decision 96), and nothing on AWS
+can use the Anthropic API."""
 
 import json
 import re
@@ -96,10 +97,19 @@ def jobs_for(target: str) -> list[dict[str, Any]]:
     return [job for job in jobs if job.get("with", {}).get("target") == target]
 
 
-def test_prod_is_wired_but_switched_off() -> None:
+def test_prod_runs_only_behind_the_gate() -> None:
+    # On in the file, held by PROJECT_NAME (unset here) and by the prod gate, which needs a
+    # reviewer who can't approve their own release.
     prod = jobs_for("prod")
     assert {Path(job["uses"]).name for job in prod} == {"aws.yml", "images.yml"}
-    assert all(job["if"].startswith("false && ") for job in prod)
+    assert all("false" not in job["if"] and "vars.PROJECT_NAME != ''" in job["if"] for job in prod)
+    gate = workflow("promote")["jobs"]["prod-gate"]
+    assert gate["needs"] == "exam"
+    script = gate["steps"][0]["run"]
+    assert "environments/prod" in script
+    assert "prevent_self_review == true" in script
+    assert ".can_admins_bypass == false" in script
+    assert "length) > 0" in script
     # And nothing else can name it: by hand, the workflows take dev or test.
     for name in ("aws", "images"):
         # YAML reads the key `on` as true.
@@ -110,13 +120,21 @@ def test_prod_is_wired_but_switched_off() -> None:
 def test_prod_waits_for_the_exam_on_test() -> None:
     jobs = workflow("promote")["jobs"]
     assert jobs["exam"]["needs"] == "test"
-    assert jobs["prod-images"]["needs"] == "exam"
+    assert jobs["prod-gate"]["needs"] == "exam"
+    assert jobs["prod-images"]["needs"] == "prod-gate"
     assert jobs["prod"]["needs"] == "prod-images"
 
 
 @pytest.mark.parametrize(
     ("name", "job"),
-    [("aws", "plan"), ("images", "build"), ("images", "web"), ("promote", "test-images")],
+    [
+        ("aws", "plan"),
+        ("images", "build"),
+        ("images", "sign"),
+        ("images", "web"),
+        ("promote", "test-images"),
+        ("promote", "prod-gate"),
+    ],
 )
 def test_nothing_reaches_aws_until_the_project_is_named(name: str, job: str) -> None:
     assert "vars.PROJECT_NAME != ''" in workflow(name)["jobs"][job]["if"]

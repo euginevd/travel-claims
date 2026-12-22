@@ -61,9 +61,10 @@ JSON
 fi
 
 # A prod deploy waits for the reviewer, who can't be the person who started it, and runs from main only.
+# Admins can't bypass it either, or the owner could approve their own release (decision 96's prod gate checks this).
 if [ -n "$reviewer" ]; then
   api -X PUT "repos/$repo/environments/prod" --input - <<JSON
-{"reviewers": [{"type": "User", "id": $reviewer}], "prevent_self_review": true,
+{"reviewers": [{"type": "User", "id": $reviewer}], "prevent_self_review": true, "can_admins_bypass": false,
  "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
 JSON
   policies="repos/$repo/environments/prod/deployment-branch-policies"

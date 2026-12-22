@@ -47,10 +47,6 @@ mock_data "aws_ecr_repository" {
   defaults = { arn = "arn:aws:ecr:ap-southeast-2:111122223333:repository/tcla/app", repository_url = "111122223333.dkr.ecr.ap-southeast-2.amazonaws.com/tcla/app" }
 }
 
-mock_data "aws_ecr_image" {
-  defaults = { image_digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000" }
-}
-
 mock_data "aws_lambda_function_url" {
   defaults = { function_url = "https://mock.lambda-url.ap-southeast-2.on.aws/" }
 }
