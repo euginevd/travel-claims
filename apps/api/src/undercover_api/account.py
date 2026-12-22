@@ -283,6 +283,12 @@ def claim_delay(flight_id: FlightId, customer: SignedInCustomer, db: Database) -
     )
     if flight is None or policy is None:
         raise HTTPException(404, "Flight not found")
+    # The policy's row is held until this commits, so a second tap waits and then sees the claim.
+    db.execute(
+        select(policies.c.policy_id)
+        .where(policies.c.policy_id == policy.policy_id)
+        .with_for_update()
+    )
     if flight_id in claimed_flights(db, customer):
         raise HTTPException(409, "You've already claimed this delay")
     offer = offer_for(db, policy, flight)

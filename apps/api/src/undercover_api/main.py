@@ -59,6 +59,7 @@ from undercover_api.claims import (
     keep_calculation,
     list_claims,
     list_steps,
+    lock_claim,
     manual_version,
     move_claim,
     plans,
@@ -618,8 +619,9 @@ def override_decision(
 ) -> Claim:
     """Put a senior handler's own decision in place of the agent's, with a reason code. An
     approval is paid at once as the handler's sign-off; nothing already paid can change."""
+    # Locked first: a second decision at the same moment waits, then sees this one.
+    claim = lock_claim(db, claim_id)
     refuse_evaluation_copy(db, claim_id)
-    claim = find_claim(db, claim_id)
     current = find_decision(db, claim_id)
     if current is None or claim["status"] not in OVERRIDABLE:
         raise HTTPException(409, f"Claim {claim_id} has no decision to override")
@@ -632,8 +634,9 @@ def decide_referral(
 ) -> Claim:
     """Decide a claim the agent referred to a person, as any handler: approve or decline, with a
     reason code. An approval over the approval limit is a senior handler's to decide."""
+    # Locked first: a second decision at the same moment waits, then sees this one.
+    claim = lock_claim(db, claim_id)
     refuse_evaluation_copy(db, claim_id)
-    claim = find_claim(db, claim_id)
     current = find_decision(db, claim_id)
     referred = current is not None and current.decision == DecisionKind.REFER
     if not referred or claim["status"] not in (Status.DECIDED, Status.LEFT_FOR_HANDLER):
