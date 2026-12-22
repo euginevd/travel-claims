@@ -149,3 +149,4 @@ Docker
 
 59. Docker Compose 5 builds through bake, which on Windows refuses with *additional privileges requested: fs.read*: build locally with `BUILDX_BAKE_ENTITLEMENTS_FS=0 docker compose ... up -d --build`.
 65. Git Bash rewrites a container path such as `/tmp/x` in `docker compose exec -e` or `cp` into a Windows path (the red-team report was lost): prefix the command with `MSYS_NO_PATHCONV=1`.
+68. A ValidatingAdmissionPolicy rule for every resource (`"*"`) also matches cluster-wide kinds, which a binding's namespace selector doesn't narrow: it refused the API server's own IPAddress for each Service, and no Service got an address. Give such a rule `scope: Namespaced`.

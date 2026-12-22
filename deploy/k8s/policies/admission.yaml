@@ -114,10 +114,13 @@ spec:
   failurePolicy: Fail
   matchConstraints:
     resourceRules:
+      # Namespaced only: a binding's namespace selector doesn't narrow cluster-wide kinds, so "*" alone would also
+      # refuse the API server's own work, such as the IPAddress each Service is given.
       - apiGroups: ["*"]
         apiVersions: ["*"]
         operations: [CREATE, UPDATE, DELETE]
         resources: ["*", "*/scale", pods/ephemeralcontainers]
+        scope: Namespaced
   variables:
     - name: user
       expression: request.userInfo.username
