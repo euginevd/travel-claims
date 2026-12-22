@@ -31,23 +31,27 @@ OLIVER = Customer(customer_id="CUS-3005", name="Oliver Grant", email="oliver.gra
 def second_waits_for_first(
     engine: Engine, first: Callable[[Connection], object], second: Callable[[Connection], object]
 ) -> list[int]:
-    """Run the first in a transaction, the second beside it before the first commits, and say
-    how the second ended: 200, or the status it was refused with."""
+    """Run the first as a request does, the second beside it before the first commits, and say
+    how the second ended: 200, or the status it was refused with. A route may commit part way
+    (a rate limit's count), so each commits at its end as the api's requests do."""
     outcome: list[int] = []
 
     def run_second() -> None:
-        with engine.begin() as db:
+        with engine.connect() as db:
             try:
                 second(db)
+                db.commit()
                 outcome.append(200)
             except HTTPException as error:
+                db.rollback()
                 outcome.append(error.status_code)
 
-    with engine.begin() as db:
+    with engine.connect() as db:
         first(db)
         other = threading.Thread(target=run_second)
         other.start()
         other.join(timeout=1)
+        db.commit()
     other.join(timeout=10)
     return outcome
 

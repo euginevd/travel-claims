@@ -3,50 +3,38 @@ policies and claims, with customer-facing reasons only, and checks what comes ba
 
 import logging
 import re
-from datetime import UTC, datetime
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from pydantic import ValidationError
 from sqlalchemy import Connection, insert, select
 
 from undercover_api.account import my_cover
-from undercover_api.agent_service import AgentService, AgentUnavailableError
+from undercover_api.agent_service import AgentUnavailableError
 from undercover_api.auth import Database, SignedInCustomer, SignedInEngineer
+from undercover_api.budget import refuse_over_budget
 from undercover_api.claims import claim_trace
 from undercover_api.db import assistant_calls, claims, decisions, now
 from undercover_api.dispatches import EVALUATION
+from undercover_api.limits import QUESTIONS, refuse_past
 from undercover_api.models import QuestionAnswer, QuestionRequest
 from undercover_api.notices import first_name
-from undercover_api.portal import DraftLimiter, claim_for_customer
+from undercover_api.portal import Assistant, claim_for_customer
 from undercover_api.redteam import REDTEAM_CUSTOMER, AttackPlans
 
 log = logging.getLogger(__name__)
 
 ask_router = APIRouter(prefix="/api/customer")
 engineer_ask_router = APIRouter(prefix="/api/engineering")
-QUESTIONS_PER_HOUR = 20
-
-
-def asking(request: Request) -> tuple[AgentService, DraftLimiter]:
-    state = request.app.state
-    if not hasattr(state, "ask_limiter"):
-        state.ask_limiter = DraftLimiter(QUESTIONS_PER_HOUR)
-    return state.agent, state.ask_limiter
-
-
-Asking = Annotated[tuple[AgentService, DraftLimiter], Depends(asking)]
 
 
 @ask_router.post("/ask", operation_id="ask_undercover")
 def ask_undercover(
-    body: QuestionRequest, customer: SignedInCustomer, db: Database, tools: Asking
+    body: QuestionRequest, customer: SignedInCustomer, db: Database, service: Assistant
 ) -> QuestionAnswer:
     """Answer a question about the customer's own policy and claims. It explains and cites the
     policy wording but never promises cover or payment."""
-    service, limiter = tools
-    if not limiter.allow(customer.customer_id, datetime.now(UTC).timestamp()):
-        raise HTTPException(429, "That's a lot of questions in an hour. Please try again later.")
+    refuse_over_budget(db)
+    refuse_past(db, QUESTIONS, customer.customer_id)
     rows = db.execute(
         select(claims)
         .where(claims.c.customer_id == customer.customer_id, claims.c.source != "evaluation")
@@ -126,7 +114,7 @@ def ask_engineering(
     body: QuestionRequest,
     engineer: SignedInEngineer,
     db: Database,
-    tools: Asking,
+    service: Assistant,
     plan: AttackPlans,
 ) -> QuestionAnswer:
     """Wattle AI for the AI engineers: read-only answers from the runs, rounds, red team, threat
@@ -138,9 +126,8 @@ def ask_engineering(
     from undercover_api.redteam import status_of  # noqa: PLC0415
     from undercover_api.threats import threat_coverage  # noqa: PLC0415
 
-    service, limiter = tools
-    if not limiter.allow(f"eng:{engineer.engineer_id}", datetime.now(UTC).timestamp()):
-        raise HTTPException(429, "That's a lot of questions in an hour. Please try again later.")
+    refuse_over_budget(db)
+    refuse_past(db, QUESTIONS, engineer.engineer_id)
     said = " ".join([body.question, *(turn.text for turn in body.history)])
     referred = recent_referrals(db)
     named = list(dict.fromkeys(m.upper() for m in CLAIM_ID.findall(said)))

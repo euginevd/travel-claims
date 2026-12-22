@@ -16,6 +16,7 @@ from undercover_api.auth import Database, SignedInCustomer
 from undercover_api.claims import plans
 from undercover_api.db import claim_drafts, claims, customers, insert_if_new, notices, now, policies
 from undercover_api.flights import Flight, delay_text, find_flight, flights_for
+from undercover_api.limits import NEW_CLAIMS, refuse_past
 from undercover_api.models import (
     ClaimDraft,
     Customer,
@@ -283,6 +284,7 @@ def claim_delay(flight_id: FlightId, customer: SignedInCustomer, db: Database) -
     )
     if flight is None or policy is None:
         raise HTTPException(404, "Flight not found")
+    refuse_past(db, NEW_CLAIMS, customer.customer_id)
     # The policy's row is held until this commits, so a second tap waits and then sees the claim.
     db.execute(
         select(policies.c.policy_id)

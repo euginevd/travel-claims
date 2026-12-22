@@ -119,7 +119,7 @@ A decision that doesn't validate isn't recorded.
 | --- | --- |
 | Agent stalls | A heartbeat hands the claim back for Retry after 90 seconds |
 | Model or AgentCore down | The claim waits, then the agent picks it up from its last saved step |
-| Daily budget reached | The agent switches off; claims wait until it's back on |
+| Daily budget reached | The agent switches off and nothing that calls a model starts, however it's asked for; claims wait until the next day |
 | Decision fails its checks | Not recorded; the claim goes to a handler |
 | Guardian holds an approval | Waits for a senior handler, with the reason |
 | Agent switch off | No agent takes a claim by itself; claims wait until it's back on |

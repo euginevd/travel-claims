@@ -42,7 +42,7 @@ The alarms below are the design. Today the AI console raises alerts for stalled 
 | Guardian holds | Any, reviewed the same day |
 | Override rate | Up more than 10 points week on week |
 | Paid alone | A day's total well above normal (Key figures) |
-| Model cost | Daily budget reached, which switches the agent off |
+| Model cost | Daily budget reached, which switches the agent off and refuses every way of starting it |
 | Audit chain | Any record changed or missing |
 
 ## Incidents

@@ -34,7 +34,7 @@ A senior handler turns it back on, once the cause is fixed:
 
 1. Check that the AI console's Overview shows the release gates met.
 2. Dashboard: select **Agent off**, then **Turn the agent on**. It starts on the waiting claims, a few at once.
-3. If the daily budget switched it off, it goes off again until the next day, or until the budget has room (AI console, **Govern > Cost**).
+3. If the daily budget switched it off, it can't go back on until the next day (UTC), or until the budget has room (AI console, **Govern > Cost**). Until then Work this claim, retries, dispatches, the red team, evaluations and the assistants are refused too.
 
 ## Who to tell
 

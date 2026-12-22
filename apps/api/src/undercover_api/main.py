@@ -41,7 +41,7 @@ from undercover_api.auth import (
     TokenVerifier,
     require_agent,
 )
-from undercover_api.budget import budget_router
+from undercover_api.budget import budget_router, refuse_over_budget
 from undercover_api.business_settings import engineer_settings_router, staff_settings_router
 from undercover_api.claim_records import record as keep_record
 from undercover_api.claims import (
@@ -98,6 +98,7 @@ from undercover_api.kill_switch import (
     set_payouts,
 )
 from undercover_api.letters import letters_router
+from undercover_api.limits import WORK, refuse_past
 from undercover_api.live import live_router
 from undercover_api.local_sign_in import LocalIssuer
 from undercover_api.logs import configure_logging, log_requests, redact_names
@@ -213,7 +214,9 @@ def get_steps(claim_id: ClaimId, _: SignedIn, db: Database) -> list[Step]:
 
 @agent_router.post("/start", operation_id="start_claim")
 def start_claim(claim_id: ClaimId, request: StartRequest, db: Database) -> Claim:
-    """Start a new attempt on a waiting claim, once."""
+    """Start a new attempt on a waiting claim, once; a live one not past the daily budget."""
+    if find_claim(db, claim_id)["source"] != EVALUATION:
+        refuse_over_budget(db)
     if not start_attempt(db, claim_id, request.thread_id):
         find_claim(db, claim_id)
         raise HTTPException(409, f"Claim {claim_id} isn't waiting")
@@ -471,9 +474,11 @@ def refuse_evaluation_copy(db: Connection, claim_id: str) -> None:
 
 
 @staff_router.post("/claims/{claim_id}/work", operation_id="work_claim")
-def work_claim(claim_id: ClaimId, _: SignedIn, db: Database, service: AgentCalls) -> Claim:
+def work_claim(claim_id: ClaimId, handler: SignedIn, db: Database, service: AgentCalls) -> Claim:
     """Ask the agent to work a waiting claim, or to take a sent-back one up again."""
     refuse_evaluation_copy(db, claim_id)
+    refuse_over_budget(db)
+    refuse_past(db, WORK, handler.handler_id)
     handover = hand_over(db, claim_id, service)
     try:
         ask_agent(db, handover.ask)
@@ -489,6 +494,8 @@ def retry_claim(claim_id: ClaimId, handler: SignedIn, db: Database, service: Age
     """Ask the agent to carry a stalled claim on from where it stopped, as the handler signed
     in."""
     refuse_evaluation_copy(db, claim_id)
+    refuse_over_budget(db)
+    refuse_past(db, WORK, handler.handler_id)
     recovery = take_stalled(db, claim_id)
     try:
         ask_agent(db, lambda: service.carry_on(claim_id, recovery.thread_id))
@@ -577,6 +584,7 @@ def send_back_claim(
 ) -> Claim:
     """Send a held decision back to the agent with a note, as the handler signed in; the
     agent decides again."""
+    refuse_over_budget(db)
     decision = held(db, claim_id, Status.SENT_BACK)
     db.execute(
         insert(sent_back).values(

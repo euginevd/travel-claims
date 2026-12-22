@@ -506,6 +506,15 @@ redteam_reports = Table(
     Column("config_version", Integer),
 )
 
+# How often each person did a rate-limited thing in each clock hour, shared by every api process.
+rate_counts = Table(
+    "rate_counts",
+    metadata,
+    Column("key", String(80), primary_key=True),
+    Column("hour", String(13), primary_key=True),
+    Column("times", Integer, nullable=False),
+)
+
 # What the api loads from the context layer when seeding: the plans and document versions.
 reference = Table(
     "reference",
