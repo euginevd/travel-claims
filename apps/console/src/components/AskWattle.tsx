@@ -52,7 +52,7 @@ export function AskWattle({
 }) {
   return (
     <WattlePanel
-      ask={(question, history) => api.ask(question, history)}
+      ask={(question, conversation) => api.ask(question, conversation)}
       scope="Ask about evaluation runs, improvement rounds, the red team, threat coverage, live monitoring and claim traces. Read-only: it explains, it changes nothing."
       starters={startersFor(route)}
       placeholder="Ask about quality, security or a trace"

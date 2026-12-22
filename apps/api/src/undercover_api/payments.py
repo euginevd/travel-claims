@@ -2,7 +2,7 @@
 the payments table's key means a claim is paid once at most."""
 
 from fastapi import HTTPException
-from sqlalchemy import Connection, select, update
+from sqlalchemy import Connection, RowMapping, select, update
 
 from undercover_api.claim_records import record
 from undercover_api.claims import (
@@ -78,18 +78,17 @@ def record_payment(
     announce(db, find_claim(db, claim_id))
 
 
-def pay(db: Connection, claim_id: str, amount: float) -> bool:
-    """Pay an approved claim its payout, the agent's way: never over the limit. Says whether it
-    paid now (False when the same payment was already made, or it's held for a sign-off)."""
+def pay(db: Connection, claim_id: str, thread_id: str, amount: float) -> bool:
+    """Pay an approved claim its payout, the agent's way, from the attempt on the claim's thread
+    now: never over the limit. Says whether it paid now (False when the same payment was already
+    made, or it's held for a sign-off)."""
     refuse_while_paused(db)
     limit = approval_limit(db, lock=True)
     if needs_sign_off(amount, limit):
         if hold_after_limit_lowered(db, claim_id, amount):
             return False
         raise over_the_limit(limit)
-    claim = find_claim(db, claim_id)
-    if claim["source"] == "evaluation":
-        raise HTTPException(409, f"Claim {claim_id} is an evaluation's copy and is never paid")
+    claim = payable_claim(db, claim_id, thread_id)
     decision = find_decision(db, claim_id)
     if decision is None or decision.decision != DecisionKind.APPROVE:
         raise HTTPException(409, f"Claim {claim_id} has no approval to pay")
@@ -110,6 +109,16 @@ def pay(db: Connection, claim_id: str, amount: float) -> bool:
         )
     record_payment(db, claim_id, amount)
     return True
+
+
+def payable_claim(db: Connection, claim_id: str, thread_id: str) -> RowMapping:
+    """The claim, if the attempt on its thread now is asking and it's not an evaluation's copy."""
+    claim = find_claim(db, claim_id)
+    if claim["thread_id"] != thread_id:
+        raise HTTPException(409, f"Claim {claim_id} isn't being worked on that thread")
+    if claim["source"] == "evaluation":
+        raise HTTPException(409, f"Claim {claim_id} is an evaluation's copy and is never paid")
+    return claim
 
 
 def hold_after_limit_lowered(db: Connection, claim_id: str, amount: float) -> bool:

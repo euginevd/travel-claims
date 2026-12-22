@@ -506,6 +506,19 @@ redteam_reports = Table(
     Column("config_version", Integer),
 )
 
+# Each turn of a conversation with Wattle, kept here so the history the model reads is never the
+# caller's: a conversation is read back only by the customer or engineer who asked in it.
+ask_turns = Table(
+    "ask_turns",
+    metadata,
+    Column("turn_id", Integer, primary_key=True, autoincrement=True),
+    Column("conversation_id", String(32), nullable=False, index=True),
+    Column("asker", String(20), nullable=False),
+    Column("role", String(10), nullable=False),
+    Column("text", Text, nullable=False),
+    Column("created_at", String(32), nullable=False),
+)
+
 # How often each person did a rate-limited thing in each clock hour, shared by every api process.
 rate_counts = Table(
     "rate_counts",

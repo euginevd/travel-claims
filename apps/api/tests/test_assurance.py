@@ -149,6 +149,7 @@ def test_the_guardian_stops_an_approval_that_doesnt_add_up(
     client: TestClient, sam: dict[str, str], database_url: str
 ) -> None:
     approve = {
+        "thread_id": "thread-1",
         "decision": "approve",
         "payout": 10,
         "section": "Policy wording section 10",
@@ -372,7 +373,12 @@ def test_a_decision_and_a_payment_are_sealed_and_outlive_a_reset(
 ) -> None:
     amount = approve(client, "CLM-1001", "trip_delay", 420, "expense")
     path = "/api/agent/claims/CLM-1001/payment"
-    assert client.post(path, json={"amount": amount}, headers=AGENT).status_code == 200
+    assert (
+        client.post(
+            path, json={"thread_id": "thread-1", "amount": amount}, headers=AGENT
+        ).status_code
+        == 200
+    )
 
     def mine() -> list[tuple[str, str]]:
         log = client.get("/api/engineering/audit", headers=sam).json()
@@ -400,7 +406,13 @@ def test_the_audit_log_never_keeps_personal_data_the_agent_wrote(
     client: TestClient, sam: dict[str, str]
 ) -> None:
     start(client, "CLM-1001")
-    body = {"decision": "refer", "payout": 0, "maker": "claim_agent", "reason": "r"}
+    body = {
+        "thread_id": "thread-1",
+        "decision": "refer",
+        "payout": 0,
+        "maker": "claim_agent",
+        "reason": "r",
+    }
     section = "Claims manual 3, call 0412 345 678"
     path = "/api/agent/claims/CLM-1001/decision"
     made = client.post(path, json=body | {"section": section}, headers=AGENT)

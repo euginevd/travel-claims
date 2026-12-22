@@ -287,7 +287,7 @@ def record_decision(
     """Record the claim's decision once, as claims manual section 14 asks. The api names who
     made it."""
     check_request(request)
-    claim = find_claim(db, claim_id)
+    claim = on_thread(db, claim_id, request.thread_id)
     # The output guard: personal data the agent wrote never reaches a handler or the customer.
     request, removed = guarded(request)
     current = find_decision(db, claim_id)
@@ -337,6 +337,15 @@ def record_decision(
     return claim_in_full(db, claim_id)
 
 
+def on_thread(db: Connection, claim_id: str, thread_id: str) -> RowMapping:
+    """The claim, if the agent's attempt asking is the one working it now; an attempt the api
+    has since replaced, or a thread the caller made up, is refused."""
+    claim = find_claim(db, claim_id)
+    if claim["thread_id"] != thread_id:
+        raise HTTPException(409, f"Claim {claim_id} isn't being worked on that thread")
+    return claim
+
+
 def maker_name(request: DecisionRequest, version: int) -> str:
     """Who made a decision, as the record names it: never the caller's own words."""
     if request.maker == "hidden_instruction_check":
@@ -347,7 +356,7 @@ def maker_name(request: DecisionRequest, version: int) -> str:
 @agent_router.post("/payment", operation_id="pay_claim")
 def pay_claim(claim_id: ClaimId, request: PaymentRequest, db: Database) -> Claim:
     """Pay an approved claim its payout once; never over the approval limit."""
-    if pay(db, claim_id, request.amount):
+    if pay(db, claim_id, request.thread_id, request.amount):
         set_status(db, claim_id, Status.DECIDED)
     return claim_in_full(db, claim_id)
 
@@ -355,6 +364,7 @@ def pay_claim(claim_id: ClaimId, request: PaymentRequest, db: Database) -> Claim
 @agent_router.post("/hold", operation_id="hold_payment")
 def hold_payment(claim_id: ClaimId, request: HoldRequest, db: Database) -> Claim:
     """Hold an approval's payment for a handler's sign-off, with the reason."""
+    on_thread(db, claim_id, request.thread_id)
     decision = find_decision(db, claim_id)
     if decision is None or decision.decision != DecisionKind.APPROVE:
         find_claim(db, claim_id)

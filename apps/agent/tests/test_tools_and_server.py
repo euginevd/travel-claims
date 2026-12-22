@@ -16,7 +16,7 @@ KEY = "k" * 40
 
 def test_tools_work_on_the_graphs_claim_whatever_the_model_names() -> None:
     api = FakeApi()
-    run_tool(api, FakeContext(), "CLM-1001", "get_claim", {"claim_id": "CLM-9999"})
+    run_tool(api, FakeContext(), "CLM-1001", "thread-1", "get_claim", {"claim_id": "CLM-9999"})
     assert api.claim_reads == ["CLM-1001"]
 
 
@@ -31,7 +31,7 @@ def test_every_tool_is_strict() -> None:
 def test_a_decision_always_names_the_claim_agent_as_maker() -> None:
     api = FakeApi()
     args = {"decision": "decline", "payout": 0, "section": "6", "reason": "r"}
-    run_tool(api, FakeContext(), "CLM-1001", "record_decision", args | {"maker": "x"})
+    run_tool(api, FakeContext(), "CLM-1001", "thread-1", "record_decision", args | {"maker": "x"})
     assert api.decision is not None
     assert api.decision["maker"] == "claim_agent"
 

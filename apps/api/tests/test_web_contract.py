@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 from typing import Any, cast
 
-from api_helpers import AGENT, DANA, PASSWORD, decide, line, payout, start
+from api_helpers import AGENT, DANA, PASSWORD, decide, line, payout, start, thread_of
 from api_helpers import png as make_png
 from fastapi.testclient import TestClient
 
@@ -78,7 +78,9 @@ def test_the_dashboards_fixtures_match_the_api(client: TestClient, dana: dict[st
     worked = payout(client, "CLM-1001", "trip_delay", [line("Taxis", 80, kind="expense")])
     decide(client, "CLM-1001", "approve", worked["payout"])
     client.post(
-        "/api/agent/claims/CLM-1001/payment", json={"amount": worked["payout"]}, headers=AGENT
+        "/api/agent/claims/CLM-1001/payment",
+        json={"thread_id": thread_of(client, "CLM-1001"), "amount": worked["payout"]},
+        headers=AGENT,
     )
     keep("claim-paid", client.get("/api/staff/claims/CLM-1001", headers=dana).json())
 
@@ -95,6 +97,7 @@ def test_the_dashboards_fixtures_match_the_api(client: TestClient, dana: dict[st
     client.post(
         "/api/agent/claims/CLM-1901/decision",
         json={
+            "thread_id": thread_of(client, "CLM-1901"),
             "decision": "refer",
             "payout": 0,
             "section": "Claims manual section 3",

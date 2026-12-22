@@ -13,6 +13,7 @@ from undercover_api.agent_service import AgentUnavailableError
 from undercover_api.auth import Database, SignedInCustomer, SignedInEngineer
 from undercover_api.budget import refuse_over_budget
 from undercover_api.claims import claim_trace
+from undercover_api.conversations import conversation_of, keep_turn
 from undercover_api.db import assistant_calls, claims, decisions, now
 from undercover_api.dispatches import EVALUATION
 from undercover_api.limits import QUESTIONS, refuse_past
@@ -35,6 +36,7 @@ def ask_undercover(
     policy wording but never promises cover or payment."""
     refuse_over_budget(db)
     refuse_past(db, QUESTIONS, customer.customer_id)
+    conversation = conversation_of(db, customer.customer_id, body.conversation)
     rows = db.execute(
         select(claims)
         .where(claims.c.customer_id == customer.customer_id, claims.c.source != "evaluation")
@@ -59,7 +61,7 @@ def ask_undercover(
     request: dict[str, object] = {
         "first_name": first_name(db, customer.customer_id),
         "question": body.question,
-        "history": [turn.model_dump() for turn in body.history],
+        "history": conversation.history,
         "policies": [cover.model_dump() for cover in my_cover(customer, db)],
         "claims": mine,
         # Only a claim of the customer's own: anything else is ignored, never looked up.
@@ -80,6 +82,8 @@ def ask_undercover(
     # A claim the model names is shown only if it's the customer's own.
     if found.claim_id and not any(c["claim_id"] == found.claim_id for c in mine):
         found = found.model_copy(update={"claim_id": "", "action": "show_claims"})
+    keep_turn(db, customer.customer_id, conversation, body.question, found.answer)
+    found = found.model_copy(update={"conversation": conversation.conversation_id})
     log.info(
         "customer question answered (%d characters, screened=%s)",
         len(body.question),
@@ -128,7 +132,8 @@ def ask_engineering(
 
     refuse_over_budget(db)
     refuse_past(db, QUESTIONS, engineer.engineer_id)
-    said = " ".join([body.question, *(turn.text for turn in body.history)])
+    conversation = conversation_of(db, engineer.engineer_id, body.conversation)
+    said = " ".join([body.question, *(turn["text"] for turn in conversation.history)])
     referred = recent_referrals(db)
     named = list(dict.fromkeys(m.upper() for m in CLAIM_ID.findall(said)))
     # Asked about referrals without naming a claim: the newest referrals' traces, so the answer
@@ -146,7 +151,7 @@ def ask_engineering(
     request: dict[str, object] = {
         "first_name": engineer.name.split()[0],
         "question": body.question,
-        "history": [turn.model_dump() for turn in body.history],
+        "history": conversation.history,
         "runs": [r.model_dump(mode="json") for r in list_runs(engineer, db)[:10]],
         "rounds": [r.model_dump(mode="json") for r in list_rounds(engineer, db)[:8]],
         "redteam": status_of(db).model_dump(mode="json"),
@@ -164,4 +169,5 @@ def ask_engineering(
     except ValidationError as error:
         raise HTTPException(502, "The assistant's answer didn't make sense") from error
     log.info("engineer question answered (%d characters)", len(body.question))
-    return found_answer
+    keep_turn(db, engineer.engineer_id, conversation, body.question, found_answer.answer)
+    return found_answer.model_copy(update={"conversation": conversation.conversation_id})

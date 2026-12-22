@@ -5,7 +5,6 @@ import {
   caseChips,
   type Answer,
   type Api,
-  type AskTurn,
   type CaseChip,
   type Cover,
   type DelayOffer,
@@ -110,7 +109,8 @@ export function Home({
     busyNow.current = next;
     setBusy(next);
   };
-  const historyNow = useRef<AskTurn[]>([]);
+  // The api keeps Wattle's conversation; the page holds only its id.
+  const conversationNow = useRef("");
   // Files chosen before a claim has started wait here for it.
   const pendingFiles = useRef<File[]>([]);
   // Each draft has a number; one that comes back after a newer draft or a send is dropped.
@@ -690,12 +690,8 @@ export function Home({
     me(trimmed);
     setBusyBoth("Looking into it…");
     try {
-      const answer = await api.ask(trimmed, historyNow.current);
-      historyNow.current = [
-        ...historyNow.current,
-        { role: "user" as const, text: trimmed },
-        { role: "assistant" as const, text: answer.answer },
-      ].slice(-8);
+      const answer = await api.ask(trimmed, conversationNow.current);
+      conversationNow.current = answer.conversation;
       answered(answer, trimmed);
     } catch (caught) {
       say({

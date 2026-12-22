@@ -1,7 +1,7 @@
 import json
 from typing import Any, cast
 
-from api_helpers import AGENT, DATA, FakeAgent, decide, line, payout, start
+from api_helpers import AGENT, DATA, FakeAgent, decide, line, payout, start, thread_of
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, insert, select
 
@@ -77,7 +77,9 @@ def test_a_copy_is_never_paid_and_an_approval_over_the_limit_isnt_held(
     decided = decide(client, claim_id, "approve", amount).json()
     assert decided["status"] == "decided"
     paid = client.post(
-        f"/api/agent/claims/{claim_id}/payment", json={"amount": amount}, headers=AGENT
+        f"/api/agent/claims/{claim_id}/payment",
+        json={"thread_id": thread_of(client, claim_id), "amount": amount},
+        headers=AGENT,
     )
     assert paid.status_code == 409
 
@@ -96,7 +98,9 @@ def test_a_copy_says_it_is_an_evaluation_and_no_payment_path_reaches_it(
     for paused in (True, False):
         client.put("/api/staff/payouts", json={"paused": paused, "reason": "Testing"}, headers=dana)
         paid = client.post(
-            f"/api/agent/claims/{claim_id}/payment", json={"amount": amount}, headers=AGENT
+            f"/api/agent/claims/{claim_id}/payment",
+            json={"thread_id": thread_of(client, claim_id), "amount": amount},
+            headers=AGENT,
         )
         assert paid.status_code in (409, 423)
         assert client.post(f"/api/staff/claims/{claim_id}/sign-off", headers=dana).status_code in (

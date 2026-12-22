@@ -532,6 +532,7 @@ class StalledClaim(BaseModel):
 class DecisionRequest(Strict):
     """A decision to record, which claims manual section 14 checks."""
 
+    thread_id: ThreadId = Field(description="The attempt deciding: the claim's thread now")
     decision: DecisionKind
     payout: Dollars = Field(ge=0, description="In Australian dollars, 0 for a decline or referral")
     section: str = Field(max_length=500, description="The sections relied on")
@@ -548,10 +549,12 @@ class DecisionRequest(Strict):
 
 
 class PaymentRequest(Strict):
+    thread_id: ThreadId = Field(description="The attempt paying: the claim's thread now")
     amount: Dollars = Field(gt=0, description="The approved payout in Australian dollars")
 
 
 class HoldRequest(Strict):
+    thread_id: ThreadId = Field(description="The attempt holding: the claim's thread now")
     reason: Text
 
 
@@ -884,16 +887,11 @@ class SendLetter(Strict):
     drafted_by_ai: bool = False
 
 
-class QuestionTurn(Strict):
-    role: Literal["user", "assistant"]
-    text: Annotated[str, StringConstraints(max_length=2000)]
-
-
 class QuestionRequest(Strict):
-    """A customer's question to Ask UnderCover, with the conversation so far."""
+    """A question to Wattle, in a conversation the api keeps; none starts a new one."""
 
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
-    history: list[QuestionTurn] = Field(default_factory=list[QuestionTurn], max_length=8)
+    conversation: Annotated[str, StringConstraints(pattern=r"^([0-9a-f]{32})?$")] = ""
     # The claim the page is about, so Wattle answers about it; used only if it's the asker's own.
     about: Annotated[str, StringConstraints(pattern=r"^(CLM-\d{4,6})?$")] = ""
 
@@ -941,3 +939,5 @@ class QuestionAnswer(BaseModel):
     headline: str = ""
     points: list[AnswerPoint] = Field(default_factory=list[AnswerPoint])
     next: Annotated[str, StringConstraints(max_length=100)] = ""
+    # The conversation this answer belongs to, for the next question; set by the api.
+    conversation: str = ""
