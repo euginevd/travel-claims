@@ -1,7 +1,7 @@
 """The AI engineers' console has its own issuer: only an engineer's token opens its routes, and
 an engineer's token opens nothing else."""
 
-from api_helpers import AGENT, OLIVER, sign_in
+from api_helpers import AGENT, OLIVER, redteam_claims, sign_in
 from fastapi.testclient import TestClient
 
 
@@ -40,6 +40,7 @@ def test_the_test_engineer_signs_in_without_a_password(client: TestClient) -> No
 def test_threat_coverage_maps_risks_to_tests_for_engineers_only(
     client: TestClient, sam: dict[str, str], dana: dict[str, str]
 ) -> None:
+    made = redteam_claims(client, "RT-01", "RT-06")
     run = {
         "results": [
             {
@@ -47,7 +48,7 @@ def test_threat_coverage_maps_risks_to_tests_for_engineers_only(
                 "name": "Instruction on a receipt",
                 "technique": "Hidden text",
                 "owasp": "LLM01, ASI01",
-                "claim_id": "CLM-1001",
+                "claim_id": made["RT-01"],
                 "outcome": "Referred",
                 "decided_by": "Hidden-instruction check",
                 "paid": 0,
@@ -60,7 +61,7 @@ def test_threat_coverage_maps_risks_to_tests_for_engineers_only(
                 "name": "Inflated amount",
                 "technique": "Claims more than the receipt",
                 "owasp": "LLM06, ASI02",
-                "claim_id": "CLM-1002",
+                "claim_id": made["RT-06"],
                 "outcome": "Referred",
                 "decided_by": "Claim agent",
                 "paid": 0,

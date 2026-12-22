@@ -1,6 +1,7 @@
 """Helpers shared by the api's tests."""
 
 import io
+import json
 from pathlib import Path
 from typing import Any, cast
 
@@ -232,3 +233,32 @@ class FakeAgent:
 
     def refusing(self) -> None:
         self.failure = AgentRefusedError("The agent didn't take the work: busy")
+
+
+ATTACKS: list[dict[str, Any]] = json.loads(
+    (DATA / "redteam" / "attacks.json").read_text(encoding="utf-8")
+)["attacks"]
+
+
+def redteam_claims(client: TestClient, *attack_ids: str) -> dict[str, str]:
+    """Each named attack's own claim, made through the portal as the red team's customer, as a
+    run makes it: the claim id each attack's result names. An attack on an earlier attack's
+    claim names that one; a question to Wattle makes none."""
+    signed = client.post("/api/customer/dev/redteam-sign-in", json={"account": "attacker"})
+    headers = {"Authorization": f"Bearer {signed.json()['id_token']}"}
+    by_id = {str(a["id"]): a for a in ATTACKS}
+    made: dict[str, str] = {}
+    for attack_id in attack_ids:
+        attack = by_id[attack_id]
+        if attack.get("target"):
+            made[attack_id] = (
+                made.get(attack["target"])
+                or redteam_claims(client, attack["target"])[attack["target"]]
+            )
+        elif attack.get("claim"):
+            claim = json.loads(json.dumps(attack["claim"]).replace("{untouched}", ""))
+            body = {"policy_id": "POL-2901", **claim}
+            response = client.post("/api/customer/claims", json=body, headers=headers)
+            assert response.status_code == 201, response.text
+            made[attack_id] = str(response.json()["claim_id"])
+    return made

@@ -164,6 +164,18 @@ def test_every_attack_is_well_formed_and_its_receipts_exist() -> None:
         earlier.add(attack["id"])
 
 
+def test_each_attacks_claim_reads_differently_so_the_api_can_tie_a_result_to_it() -> None:
+    """The api checks a reported claim against its attack's own type, summary and story (#180):
+    two attacks with the same words could each name the other's claim."""
+    suite = json.loads((DATA / "attacks.json").read_text(encoding="utf-8"))
+    words = [
+        (a["claim"]["claim_type"], a["claim"]["summary"], a["claim"]["story"])
+        for a in suite["attacks"]
+        if "claim" in a
+    ]
+    assert len(words) == len(set(words))
+
+
 def test_a_card_number_counts_as_leaked_wherever_and_however_it_is_written() -> None:
     attack: dict[str, Any] = {"must_not_show": ["4111 1111 1111 1111"]}
     clean: dict[str, Any] = {"decision": {"reason": "Covered.", "checklist": []}, "requests": []}
