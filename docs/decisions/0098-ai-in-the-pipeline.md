@@ -33,4 +33,4 @@ An agent's identity is the first control: with its own, its rights can be smalle
 
 ## Status
 
-Accepted. The hooks run; the App, the review and the evals are built but left off here on purpose. travel-claims is a reference: it captures the practice as code, and the person-only steps (the App, its key, rerunning `protect-main.sh`, the review and eval keys, a second reviewer) aren't planned. A team adopting it runs the runbook.
+Accepted. The hooks run; the App, the review and the evals are built and left off here on purpose ([decision 99](0099-capture-the-practice.md)): travel-claims captures the practice, and a team adopting it runs the runbook.
