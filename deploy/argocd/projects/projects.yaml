@@ -1,0 +1,44 @@
+# Two Argo CD projects, so the app can't loosen its own rules (decision 97).
+#   platform:   the namespace, its admission policies and the break-glass binding (deploy/k8s/policies)
+#   undercover: the app (deploy/k8s/app), in its namespace only, and only the kinds it's made of
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: What the undercover namespace admits
+  sourceRepos:
+    - https://github.com/euginevd/travel-claims.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: undercover
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+    - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy }
+    - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding }
+    - { group: policies.kyverno.io, kind: ImageValidatingPolicy }
+  namespaceResourceWhitelist:
+    - { group: rbac.authorization.k8s.io, kind: RoleBinding }
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: undercover
+  namespace: argocd
+spec:
+  description: The UnderCover app
+  sourceRepos:
+    - https://github.com/euginevd/travel-claims.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: undercover
+  # Nothing cluster-wide, and no roles, bindings or secrets.
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: "", kind: Service }
+    - { group: "", kind: PersistentVolumeClaim }
+    - { group: apps, kind: Deployment }
+    - { group: apps, kind: StatefulSet }
+    - { group: networking.k8s.io, kind: NetworkPolicy }

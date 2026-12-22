@@ -22,6 +22,10 @@ on:
         description: The build's artifact, holding digest-<app>.txt and sbom-<app>.cdx.json
         type: string
         required: true
+      path:
+        description: GHCR only, a folder under the repo's packages, such as k8s/ for the cluster's images
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -40,6 +44,7 @@ jobs:
     env:
       REGISTRY_KIND: ${{ inputs.registry }}
       APP: ${{ inputs.app }}
+      GHCR_PATH: ${{ inputs.path }}
       PROJECT_NAME: ${{ vars.PROJECT_NAME }}
       AWS_REGION: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
       GH_TOKEN: ${{ github.token }}
@@ -71,7 +76,8 @@ jobs:
               name="$registry/$PROJECT_NAME/$APP" ;;
             ghcr)
               echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-              name="ghcr.io/${GITHUB_REPOSITORY,,}/$APP" ;;
+              [[ "$GHCR_PATH" =~ ^([a-z0-9-]+/)?$ ]] || { echo "::error::path is a lower-case folder ending in /"; exit 1; }
+              name="ghcr.io/${GITHUB_REPOSITORY,,}/$GHCR_PATH$APP" ;;
             *) echo "::error::registry is ecr or ghcr"; exit 1 ;;
           esac
           # Only "no such image" with no build artifact means there's nothing to sign; any other failure fails.

@@ -1,0 +1,249 @@
+"""The app on Kubernetes (decision 97): every service hardened as the namespace's admission rules
+require, images only by digest after the release check, signatures from sign.yml alone, policies
+apart from the app, and the kind workflow proving it end to end."""
+
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+K8S = ROOT / "deploy/k8s"
+APPS = ["api", "context", "agent", "copilot", "portal", "dashboard", "console", "home"]
+SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def read(path: Path) -> str:
+    return path.read_text(encoding="utf-8")
+
+
+def docs(path: Path) -> list[dict[str, Any]]:
+    return [d for d in yaml.safe_load_all(read(path)) if d]
+
+
+def base() -> list[dict[str, Any]]:
+    kustomization = yaml.safe_load(read(K8S / "app/kustomization.yaml"))
+    return [d for name in kustomization["resources"] for d in docs(K8S / "app" / name)]
+
+
+def workloads() -> list[dict[str, Any]]:
+    return [d for d in base() if d["kind"] in {"Deployment", "StatefulSet"}]
+
+
+def policies() -> dict[str, dict[str, Any]]:
+    """The admission policies by name; their bindings, which share the names, are in bindings()."""
+    found = docs(K8S / "policies/admission.yaml")
+    return {d["metadata"]["name"]: d for d in found if d["kind"] == "ValidatingAdmissionPolicy"}
+
+
+def bindings() -> dict[str, dict[str, Any]]:
+    found = docs(K8S / "policies/admission.yaml")
+    return {
+        d["spec"]["policyName"]: d for d in found if d["kind"] == "ValidatingAdmissionPolicyBinding"
+    }
+
+
+def kyverno() -> dict[str, Any]:
+    return docs(K8S / "policies/signed-images.yaml")[0]
+
+
+def workflow() -> dict[str, Any]:
+    return yaml.safe_load(read(ROOT / ".github/workflows/kubernetes.yml"))
+
+
+def compose() -> dict[str, Any]:
+    return yaml.safe_load(read(ROOT / "docker-compose.yml"))
+
+
+def test_every_compose_service_runs_on_kubernetes() -> None:
+    names = {w["metadata"]["name"] for w in workloads()}
+    assert names == set(compose()["services"])
+
+
+@pytest.mark.parametrize("workload", workloads(), ids=lambda w: w["metadata"]["name"])
+def test_every_workload_meets_the_namespace_rules(workload: dict[str, Any]) -> None:
+    pod = workload["spec"]["template"]["spec"]
+    # Stated, so Argo CD's self-heal has a value to put back.
+    assert workload["spec"]["replicas"] == 1
+    assert pod["automountServiceAccountToken"] is False
+    assert pod["securityContext"]["runAsNonRoot"] is True
+    assert pod["securityContext"]["seccompProfile"] == {"type": "RuntimeDefault"}
+    for container in pod["containers"] + pod.get("initContainers", []):
+        context = container["securityContext"]
+        assert context["readOnlyRootFilesystem"] is True
+        assert context["allowPrivilegeEscalation"] is False
+        assert context["capabilities"]["drop"] == ["ALL"]
+        assert "memory" in container["resources"]["limits"]
+        assert {"cpu", "memory"} <= set(container["resources"]["requests"])
+        assert container.get("readinessProbe"), container["name"]
+
+
+def test_images_are_placeholders_or_the_pinned_database() -> None:
+    database = compose()["services"]["postgres"]["image"]
+    pinned = policies()["undercover-images"]["spec"]["variables"][1]["expression"]
+    for workload in workloads():
+        for container in workload["spec"]["template"]["spec"]["containers"]:
+            name = workload["metadata"]["name"]
+            if name == "postgres":
+                # The same image docker-compose.yml runs, and the one the admission rule allows.
+                assert container["image"] == database
+                assert f"'{database}'" in pinned
+            else:
+                # No tag and no digest: only the release step can make it runnable.
+                assert container["image"] == f"undercover/{name}"
+
+
+def test_the_kind_overlay_names_every_app_without_a_digest() -> None:
+    overlay = yaml.safe_load(read(K8S / "kind/app/kustomization.yaml"))
+    images = {i["name"]: i for i in overlay["images"]}
+    assert set(images) == {f"undercover/{app}" for app in APPS}
+    for app in APPS:
+        image = images[f"undercover/{app}"]
+        assert image["newName"] == f"ghcr.io/euginevd/travel-claims/k8s/{app}"
+        assert "digest" not in image
+        assert "newTag" not in image
+
+
+def test_secrets_stay_out_of_git() -> None:
+    kinds = {d["kind"] for d in base()} | {
+        d["kind"] for p in (K8S / "policies").glob("*.yaml") for d in docs(p)
+    }
+    assert "Secret" not in kinds
+    project = docs(ROOT / "deploy/argocd/projects/projects.yaml")
+    app = next(p for p in project if p["metadata"]["name"] == "undercover")
+    assert "Secret" not in {k["kind"] for k in app["spec"]["namespaceResourceWhitelist"]}
+
+
+def test_kyverno_trusts_only_sign_yml_on_main() -> None:
+    policy = kyverno()["spec"]
+    identity = policy["attestors"][0]["cosign"]["keyless"]["identities"][0]
+    assert identity["issuer"] == "https://token.actions.githubusercontent.com"
+    pattern = re.compile(identity["subjectRegExp"])
+    signer = "https://github.com/euginevd/travel-claims/.github/workflows/sign.yml"
+    assert pattern.match(f"{signer}@refs/heads/main")
+    for refused in (
+        f"{signer}@refs/heads/feature",
+        f"{signer}@refs/pull/1/merge",
+        "https://github.com/euginevd/travel-claims/.github/workflows/supply-chain.yml@refs/heads/main",
+        "https://github.com/someone/travel-claims/.github/workflows/sign.yml@refs/heads/main",
+    ):
+        assert not pattern.match(refused), refused
+    assert policy["validationActions"] == ["Deny"]
+    assert policy["failurePolicy"] == "Fail"
+    assert policy["validationConfigurations"]["verifyDigest"] is True
+    assert {a["intoto"]["type"] for a in policy["attestations"]} == {
+        "https://slsa.dev/provenance/v1",
+        "https://cyclonedx.org/bom",
+    }
+    expressions = " ".join(v["expression"] for v in policy["validations"])
+    for name in ("verifyImageSignatures", "attestations.provenance", "attestations.sbom"):
+        assert name in expressions
+
+
+def test_kind_also_trusts_pull_requests_and_nothing_else() -> None:
+    overlay = yaml.safe_load(read(K8S / "kind/policies/kustomization.yaml"))
+    (patch,) = yaml.safe_load(overlay["patches"][0]["patch"])
+    assert patch["path"].endswith("/subjectRegExp")
+    pattern = re.compile(patch["value"])
+    signer = "https://github.com/euginevd/travel-claims/.github/workflows/sign.yml"
+    assert pattern.match(f"{signer}@refs/heads/main")
+    assert pattern.match(f"{signer}@refs/pull/213/merge")
+    assert not pattern.match(f"{signer}@refs/heads/feature")
+    assert not pattern.match(f"{signer}@refs/pull/213/head")
+
+
+def test_the_registry_is_the_same_in_every_rule() -> None:
+    prefix = "ghcr.io/euginevd/travel-claims/k8s/"
+    images = policies()["undercover-images"]["spec"]["variables"][0]["expression"]
+    assert images == f"'{prefix}'"
+    policy = kyverno()["spec"]
+    assert policy["matchImageReferences"] == [{"glob": f"{prefix}*"}]
+    assert f"startsWith('{prefix}')" in policy["variables"][0]["expression"]
+
+
+def test_every_admission_policy_is_bound_to_deny_in_the_namespace() -> None:
+    found, bound = policies(), bindings()
+    assert set(found) == {"undercover-images", "undercover-hardening", "undercover-gitops-only"}
+    assert set(bound) == set(found)
+    for name, policy in found.items():
+        assert policy["spec"]["failurePolicy"] == "Fail"
+        binding = bound[name]
+        assert binding["spec"]["validationActions"] == ["Deny"]
+        selector = binding["spec"]["matchResources"]["namespaceSelector"]
+        assert selector == {"matchLabels": {"kubernetes.io/metadata.name": "undercover"}}
+
+
+def test_only_argo_cd_and_break_glass_change_the_namespace_by_hand() -> None:
+    allowed = policies()["undercover-gitops-only"]["spec"]["variables"][1]["expression"]
+    assert "system:serviceaccount:argocd:argocd-application-controller" in allowed
+    assert "undercover:break-glass" in allowed
+    # Not Argo CD's API server, whose UI could change things outside Git, nor every cluster admin.
+    assert "argocd-server" not in allowed
+    assert "system:masters" not in allowed
+
+
+def test_the_namespace_enforces_pod_security_restricted() -> None:
+    (namespace,) = docs(K8S / "policies/namespace.yaml")
+    assert namespace["metadata"]["labels"]["pod-security.kubernetes.io/enforce"] == "restricted"
+
+
+def test_the_app_project_cant_touch_its_own_rules() -> None:
+    projects = {
+        p["metadata"]["name"]: p for p in docs(ROOT / "deploy/argocd/projects/projects.yaml")
+    }
+    app = projects["undercover"]["spec"]
+    assert app["clusterResourceWhitelist"] == []
+    kinds = {k["kind"] for k in app["namespaceResourceWhitelist"]}
+    assert not kinds & {"Namespace", "RoleBinding", "Role", "Secret"}
+    platform = {k["kind"] for k in projects["platform"]["spec"]["clusterResourceWhitelist"]}
+    assert {"Namespace", "ValidatingAdmissionPolicy", "ImageValidatingPolicy"} <= platform
+
+
+def test_argo_cd_prunes_and_self_heals() -> None:
+    for app in docs(ROOT / "deploy/argocd/kind/applications.yaml"):
+        assert app["spec"]["syncPolicy"]["automated"] == {"prune": True, "selfHeal": True}
+
+
+def test_pinned_downloads_carry_sums() -> None:
+    kind = read(ROOT / "scripts/install-kind.sh")
+    assert re.search(r"sum=[0-9a-f]{64}", kind)
+    cluster = read(ROOT / "scripts/kind-cluster.sh")
+    for name in ("kyverno_sum", "argocd_sum"):
+        match = re.search(rf"^{name}=(\S+)$", cluster, re.MULTILINE)
+        assert match
+        assert SHA256.match(match.group(1))
+    config = yaml.safe_load(read(K8S / "kind/cluster.yaml"))
+    assert re.search(r"@sha256:[0-9a-f]{64}$", config["nodes"][0]["image"])
+
+
+def test_the_workflow_builds_signs_and_releases_every_app() -> None:
+    jobs = workflow()["jobs"]
+    assert jobs["build"]["strategy"]["matrix"]["app"] == APPS
+    assert jobs["sign"]["strategy"]["matrix"]["app"] == APPS
+    assert jobs["sign"]["uses"] == "./.github/workflows/sign.yml"
+    assert jobs["sign"]["with"]["path"] == "k8s/"
+    assert "attestations" not in jobs["build"]["permissions"]
+    assert set(jobs["cluster"]["needs"]) == {"sign", "fixtures"}
+    release = read(ROOT / "scripts/k8s-release.sh")
+    assert "apps=(" + " ".join(APPS) + ")" in release
+    assert "verify-release.sh" in release
+
+
+def test_the_cluster_job_runs_the_tests_and_the_proof() -> None:
+    steps = workflow()["jobs"]["cluster"]["steps"]
+    runs = "\n".join(s.get("run", "") for s in steps)
+    assert "k8s-release.sh" in runs
+    assert "--grep-invert @model" in runs
+    assert "prove-k8s.sh --ready" in runs
+    assert 'prove-k8s.sh "$signed"' in runs
+    # The policies are in force before the app is synced.
+    assert runs.index("undercover-policies") < runs.index("prove-k8s.sh --ready")
+    assert runs.index("prove-k8s.sh --ready") < runs.index('.metadata.name == "undercover"')
+
+
+def test_forks_build_nothing() -> None:
+    jobs = workflow()["jobs"]
+    for name in ("build", "fixtures"):
+        assert "head.repo.full_name == github.repository" in jobs[name]["if"]

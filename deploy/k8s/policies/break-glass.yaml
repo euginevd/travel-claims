@@ -1,0 +1,17 @@
+# Break-glass: in an incident, someone in this group may change the namespace by hand (the gitops-only policy in
+# admission.yaml lets them through). Argo CD puts back anything that differs from Git within seconds, so a hand
+# change lasts only while the Application's self-heal is paused; the API server's audit log names who did it.
+# Membership comes from the cluster's sign-in (an IAM role mapped by an access entry on EKS), never from Git.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: break-glass
+  namespace: undercover
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: undercover:break-glass
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit

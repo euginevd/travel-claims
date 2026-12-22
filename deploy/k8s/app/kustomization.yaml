@@ -1,0 +1,18 @@
+# The whole app on Kubernetes (decision 97): the nine services of docker-compose.yml, hardened to the
+# namespace's admission rules (../policies). An overlay names the images, the settings and how the web apps
+# are reached; Argo CD pins each image to the digest the release check passed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: undercover
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: undercover
+resources:
+  - config.yaml
+  - postgres.yaml
+  - api.yaml
+  - context.yaml
+  - agent.yaml
+  - copilot.yaml
+  - web.yaml
+  - network.yaml
