@@ -72,7 +72,7 @@ jobs:
             echo
             jq -r '[.content[] | select(.type == "text") | .text] | join("\n") | gsub("@"; "@\u200b") | .[0:20000]' "$RUNNER_TEMP/response.json"
           } > "$RUNNER_TEMP/comment.md"
-          id=$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate --jq '.[] | select(.body | startswith("<!-- ai-review -->")) | .id' | head -1)
+          id=$(gh api "repos/$REPO/issues/$NUMBER/comments" --paginate --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- ai-review -->"))) | .id' | head -1)
           if [ -n "$id" ]; then
             gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
           else

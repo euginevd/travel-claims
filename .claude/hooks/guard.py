@@ -1,17 +1,20 @@
 """PreToolUse hook (decision 98): an edit to a file that guards the project waits for a person.
 
 The agent may change code on its own, but not what checks it: the workflows, the cloud and
-cluster code, the admission and signing rules, the ruleset script, the push hook and these
-hooks. An edit to one of those asks the user first, in every permission mode. A shell command
-that names one of those files and looks like it writes asks too; that check is a guess, so the
-real boundary stays in GitHub: the required checks, the agent's own identity without the
-workflows permission, and a person's approval on its pull requests.
+cluster code, the admission and signing rules, the ruleset script, the push hook, these hooks
+and any Claude Code settings file. An edit to one of those asks a person first. A shell call that
+would approve, merge, post a status or change a ruleset or environment is refused. A shell command
+that names one of those files and looks like it writes asks too. These checks are guesses about
+text, so the boundary is GitHub's (the required checks, the agent's App without the workflows
+permission, a person's approval), and it holds only where the agent runs without the person's
+own GitHub login (docs/runbooks/coding-agent.md).
 
 Claude Code sends the tool call as JSON on stdin; this prints the decision as JSON on stdout.
 """
 
 import json
 import os
+import posixpath
 import re
 import sys
 
@@ -40,24 +43,46 @@ WRITES = re.compile(
 )
 # Redirections that write nowhere, left out before looking for writes.
 NOWHERE = re.compile(r"[0-9]*>>?\s*/dev/null|[0-9]*>&[0-9]")
+# Calls that would let the agent pass a gate meant for a person, if it held the person's GitHub
+# login: approving a pull request, approving a deployment (the model-evals key), posting a status
+# or check run (a required check's name), or changing a ruleset or environment. Refused outright.
+GATES = re.compile(
+    r"\bgh\s+pr\s+review\b[^|;&]*\s(-a|--approve)\b"
+    r"|\bgh\s+api\b[^|;&]*(/reviews\b|pending_deployments|/statuses/|/check-runs|rulesets"
+    r"|/environments/|/merge\b)",
+    re.IGNORECASE,
+)
+# The harness's own settings, wherever they are: the user's ones can switch hooks off.
+SETTINGS = re.compile(r"(^|/)\.claude/settings(\.local)?\.json$", re.IGNORECASE)
 
 
 def relative(path: str, root: str) -> str:
     """The path from the repo's root, with forward slashes and no leading ./"""
-    path = path.replace("\\", "/")
-    root = root.replace("\\", "/").rstrip("/")
+    path = posixpath.normpath(path.replace("\\", "/"))
+    root = posixpath.normpath(root.replace("\\", "/")) if root else ""
     if root and path.lower().startswith(root.lower() + "/"):
         path = path[len(root) + 1 :]
-    while path.startswith("./"):
-        path = path[2:]
     return path
 
 
 def guarded(path: str) -> str | None:
     """The guarded entry that covers this path, or None."""
+    lower = path.lower()  # Windows and macOS don't care about case, so neither does this
     for entry in GUARDED:
-        if path == entry or (entry.endswith("/") and path.startswith(entry)):
+        if lower == entry.lower() or (entry.endswith("/") and lower.startswith(entry.lower())):
             return entry
+    if SETTINGS.search(path):
+        return ".claude/settings.json"
+    return None
+
+
+def refuse(call: dict[str, object]) -> str | None:
+    """Why this tool call is refused outright, or None."""
+    args = call.get("tool_input")
+    if call.get("tool_name") in SHELLS and isinstance(args, dict):
+        command = args.get("command")
+        if isinstance(command, str) and GATES.search(command):
+            return "approving, merging, posting a check or changing a ruleset is a person's job"
     return None
 
 
@@ -74,30 +99,36 @@ def decide(call: dict[str, object], root: str) -> str | None:
     if tool in SHELLS:
         command = args.get("command")
         if isinstance(command, str) and WRITES.search(NOWHERE.sub(" ", command)):
-            text = command.replace("\\", "/")
+            text = command.replace("\\", "/").lower()
             for entry in GUARDED:
-                if entry.rstrip("/") in text:
+                if entry.rstrip("/").lower() in text:
                     return f"this command may change {entry}, which guards the project"
     return None
 
 
+def answer(decision: str, reason: str) -> None:
+    print(json.dumps({
+        "hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": decision,
+            "permissionDecisionReason": reason,
+        }
+    }))  # fmt: skip
+
+
 def main() -> int:
+    # A guard that breaks asks rather than lets the call through.
     try:
         call = json.load(sys.stdin)
-    except ValueError:
-        return 0
-    if not isinstance(call, dict):
-        return 0
-    root = os.environ.get("CLAUDE_PROJECT_DIR") or str(call.get("cwd") or "")
-    reason = decide(call, root)
-    if reason:
-        print(json.dumps({
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "ask",
-                "permissionDecisionReason": reason,
-            }
-        }))  # fmt: skip
+        if not isinstance(call, dict):
+            raise TypeError("not a tool call")
+        root = os.environ.get("CLAUDE_PROJECT_DIR") or str(call.get("cwd") or "")
+        if reason := refuse(call):
+            answer("deny", reason)
+        elif reason := decide(call, root):
+            answer("ask", reason)
+    except Exception as error:  # noqa: BLE001 - any failure falls back to asking
+        answer("ask", f"The edit guard couldn't check this call ({type(error).__name__})")
     return 0
 
 

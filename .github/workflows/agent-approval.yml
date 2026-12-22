@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: read
       pull-requests: read
     steps:
       - name: A person approved the agent's latest commit
@@ -32,6 +33,7 @@ jobs:
           NUMBER: ${{ github.event.pull_request.number }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
           SLUG: ${{ vars.AGENT_APP_SLUG }}
         run: |
           if [ -z "$SLUG" ]; then
@@ -39,10 +41,13 @@ jobs:
             exit 0
           fi
           bot="${SLUG}[bot]"
-          # The agent's if it opened the pull request or wrote any commit on it.
+          # The agent's if it opened the pull request, wrote any commit on it, or pushed to its branch
+          # (the pusher can't be forged, unlike a commit's author).
           commits=$(gh api --paginate --slurp "repos/$REPO/pulls/$NUMBER/commits" | jq --arg bot "$bot" \
             '[.[][] | select(.author.login == $bot or .committer.login == $bot)] | length')
-          if [ "$AUTHOR" != "$bot" ] && [ "$commits" -eq 0 ]; then
+          pushes=$(gh api --method GET --paginate --slurp "repos/$REPO/activity" -f ref="refs/heads/$HEAD_REF" \
+            -f actor="$bot" | jq '[.[][]] | length')
+          if [ "$AUTHOR" != "$bot" ] && [ "$commits" -eq 0 ] && [ "$pushes" -eq 0 ]; then
             echo "Not the agent's pull request."
             exit 0
           fi

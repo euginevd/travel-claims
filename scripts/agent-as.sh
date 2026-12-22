@@ -3,7 +3,8 @@
 # The App opens and pushes pull requests; it has no workflows, administration or actions
 # permission, so it can't change a workflow, a ruleset or a deploy, and its pull requests wait
 # for a person's approval (the agent-approval check). The token lasts an hour, is narrowed to
-# this repo with contents and pull-requests write, and never prints.
+# this repo with contents and pull-requests write, and isn't printed. A control only where the
+# agent runs without the person's own GitHub login (decision 98).
 #
 # Setup, once, by a person: docs/runbooks/coding-agent.md. Then, from the repo:
 #   bash scripts/agent-as.sh git push -u origin my-branch

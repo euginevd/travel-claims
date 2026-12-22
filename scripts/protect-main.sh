@@ -78,6 +78,18 @@ api -X PUT "repos/$repo/environments/model-evals" --input - <<JSON
 {"reviewers": [{"type": "User", "id": $evals_reviewer}], "prevent_self_review": false, "can_admins_bypass": false}
 JSON
 
+# The required checks, each only from GitHub Actions (app 15368), so a status someone posts by hand
+# with the same name doesn't count. CodeQL's only where it runs: on a public repo.
+contexts=(python api-on-postgres portal dashboard console e2e workflows kickoff secrets packages-and-iac
+  terraform code agent-approval)
+if [ "$public" = true ]; then
+  contexts+=("Analyze (actions)" "Analyze (python)" "Analyze (javascript-typescript)")
+fi
+checks=
+for context in "${contexts[@]}"; do
+  checks+="${checks:+, }{ \"context\": \"$context\", \"integration_id\": 15368 }"
+done
+
 # Updates the ruleset in place when it exists, so a change here reaches repos made earlier.
 id=$(gh api "repos/$repo/rulesets" --jq '.[] | select(.name == "main") | .id' 2>/dev/null)
 if [ -n "$id" ]; then
@@ -99,14 +111,7 @@ gh api "${target[@]}" --input - >/dev/null <<JSON || { echo "Could not set the r
       "type": "required_status_checks",
       "parameters": {
         "strict_required_status_checks_policy": true,
-        "required_status_checks": [
-          { "context": "python" }, { "context": "api-on-postgres" }, { "context": "portal" },
-          { "context": "dashboard" }, { "context": "console" }, { "context": "e2e" }, { "context": "workflows" },
-          { "context": "kickoff" }, { "context": "secrets" }, { "context": "packages-and-iac" },
-          { "context": "terraform" }, { "context": "code" }, { "context": "agent-approval" },
-          { "context": "Analyze (actions)" }, { "context": "Analyze (python)" },
-          { "context": "Analyze (javascript-typescript)" }
-        ]
+        "required_status_checks": [$checks]
       }
     },
     {

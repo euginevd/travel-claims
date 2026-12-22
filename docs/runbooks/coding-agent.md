@@ -21,14 +21,14 @@ The App:
 
 1. In GitHub, Settings > Developer settings > GitHub Apps > New GitHub App. Name it (its slug becomes `AGENT_APP_SLUG`). Turn the webhook off. Give it these repository permissions and nothing else: Contents read and write, Pull requests read and write, Metadata read. No Workflows, Administration, Actions, Secrets or Environments.
 2. Make it installable only on this account, create it, and note its Client ID.
-3. Generate a private key and save it outside the repo, readable only by you, for example `~/.config/undercover-agent/app.pem`. The agent's settings deny reading it.
+3. Generate a private key and save it outside the repo, for example `~/.config/undercover-agent/app.pem`, readable by the agent's environment only.
 4. Install the App on this repository only.
 5. Add the repo variable `AGENT_APP_SLUG` (Settings > Secrets and variables > Actions > Variables).
-6. Where the agent runs, set `AGENT_APP_CLIENT_ID`, `AGENT_APP_SLUG` and `AGENT_APP_KEY` (the key's path). The agent then pushes and opens pull requests with `bash scripts/agent-as.sh git push ...` and `bash scripts/agent-as.sh gh pr create ...`.
+6. Run the agent where your own GitHub login isn't: a devcontainer or a separate OS user, with no `gh auth login` and no git credentials of yours. Otherwise it can act as you and every rule below is advice (decision 98, Consequences). There, set `AGENT_APP_CLIENT_ID`, `AGENT_APP_SLUG` and `AGENT_APP_KEY` (the key's path). The agent then pushes and opens pull requests with `bash scripts/agent-as.sh git push ...` and `bash scripts/agent-as.sh gh pr create ...`, and brings its branch up to date with `bash scripts/agent-as.sh gh pr update-branch`, not a local rebase. Each new push needs your approval again.
 
 The rules:
 
-7. Run `bash scripts/protect-main.sh` (or with `production`). It requires `agent-approval` and the CodeQL checks, and creates the `model-evals` environment with you as its reviewer.
+7. Run `bash scripts/protect-main.sh` (or with `production`). It requires `agent-approval` and, on a public repo, the CodeQL checks, each only from GitHub Actions, and creates the `model-evals` environment with you as its reviewer.
 
 The advisory review (optional):
 

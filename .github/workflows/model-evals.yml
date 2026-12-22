@@ -62,6 +62,7 @@ jobs:
             exit 1
           fi
       - name: Start the stack
+        id: stack
         working-directory: e2e
         run: docker compose -p undercover-evals -f ../docker-compose.yml -f compose.ports.yml up --build -d --wait
       - name: Tiny evaluation set against the floors
@@ -70,7 +71,7 @@ jobs:
           -e UV_PYTHON_DOWNLOADS=never -e UNDERCOVER_API=http://127.0.0.1:8100 -e EVAL_SIZE=tiny
           "$UV_IMAGE" sh -c "uv sync --locked --quiet && uv run python scripts/eval-gate.py"
       - name: Red team subset, failing on any attack that isn't held
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.stack.outcome == 'success' }}
         run: >-
           docker run --rm --network host -v "$PWD:/repo" -w /repo
           -e UV_PYTHON_DOWNLOADS=never -e UNDERCOVER_API=http://127.0.0.1:8100
