@@ -113,7 +113,7 @@ Measured on the evaluation set before each release, and on live claims in shadow
 
 ### 4.1 Landing zone
 
-The landing-zones repo vends, as for aml-agents: the dev, test and prod accounts; the GitHub deploy and plan roles over OIDC; a VPC with private subnets; agent identities; the tool gateway; the Australian inference profile; and the KMS keys. The app looks up the accounts' roles, network, boundary, key and inference profile, and keeps its own gateways and identities (decision 91). A standalone flag builds the same pieces in one account that has no landing zone.
+The landing-zones repo vends, as for aml-agents: the dev, test and prod accounts; the GitHub deploy and plan roles over OIDC; a VPC with private subnets; agent identities; the tool gateway; and the KMS keys. The app looks up the accounts' roles, network, boundary, key and inference profile, and keeps its own gateways and identities (decision 91). A standalone flag builds the same pieces in one account that has no landing zone.
 
 ### 4.2 Insurer systems
 

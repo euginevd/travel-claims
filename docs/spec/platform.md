@@ -12,7 +12,7 @@ Claims come in through the apps, the api starts the claim agent on AgentCore, th
 | GitHub deploy and plan roles over OIDC, state bucket | The pipeline | Read from the GitHub environment's variables |
 | VPC with private subnets, VPC endpoints | Functions, the agent and the database's endpoint | Read from the GitHub environment's variables |
 | KMS key, permissions boundary | Encryption; the most any of the app's roles may do | The key found by its alias, the boundary from the environment's variables |
-| Australian inference profile, Bedrock invocation logging | Model calls | The profile found by its name; the logging setting is the landing zone's |
+| Bedrock invocation logging | Model calls | The logging setting is the landing zone's; the app makes its own profile per model (decision 100) |
 | WAF for CloudFront, backups, Access Analyzer | Platform controls | Expected from the platform |
 | Entra ID for staff | Handlers and engineers | Reference code, off: `STAFF_SIGN_IN=entra` moves the pools to it; the apps' redirect to the sign-in page isn't built |
 | The team's GitHub repo | travel-claims itself | Built as code, in the same tenant |

@@ -30,6 +30,16 @@ run "landing_zone" {
     condition     = alltrue([for id in values(output.models) : id == "" || startswith(id, "au.")])
     error_message = "Only Australian profiles are ever offered."
   }
+
+  assert {
+    condition     = output.model_profiles == "claude-haiku-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testhaiku,claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testsonnet" && length(output.model_profile_arns) == 2
+    error_message = "Each model goes to this environment's own profile, and no other environment's."
+  }
+
+  assert {
+    condition     = output.models["claude-fable-5-2"] == ""
+    error_message = "The landing zone doesn't approve Fable, so it's never offered there."
+  }
 }
 
 run "standalone" {

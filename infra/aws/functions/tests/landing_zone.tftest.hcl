@@ -37,7 +37,7 @@ run "landing_zone_uses_vended_parts" {
   }
 
   assert {
-    condition     = one(aws_lambda_function.copilot.environment).variables["MODEL_PROFILES"] == "claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/vendedtest"
+    condition     = one(aws_lambda_function.copilot.environment).variables["MODEL_PROFILES"] == "claude-haiku-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testhaiku,claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testsonnet"
     error_message = "The Copilot calls the landing zone's profile."
   }
 }
