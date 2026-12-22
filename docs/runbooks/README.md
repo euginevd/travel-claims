@@ -11,6 +11,7 @@ What to do when, one page each, all on [the template](template.md). Below them: 
 | [Suspected prompt injection](suspected-prompt-injection.md) | Text in a claim may have steered an agent |
 | [Wrong payout or data exposure](wrong-payout-or-data-exposure.md) | Money or customer data went where it shouldn't |
 | [Rotate or revoke credentials](rotate-credentials.md) | A key may have leaked, or a rotation is due |
+| [Signer compromised, or an image must not deploy](signer-compromised.md) | The sign workflow may be misused, or a signed image must not run again |
 | [Deploy to dev and tear it down](deploy-and-tear-down.md) | Setting up or removing the AWS build (switched off) |
 
 ## Ownership

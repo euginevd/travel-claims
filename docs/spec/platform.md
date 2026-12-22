@@ -67,11 +67,13 @@ GitHub Actions, with the landing zone's deploy role per account:
 
 1. Pull request: lint, types, unit and web tests, Gitleaks, Semgrep, CodeQL, Trivy, Checkov, Terraform plan.
 2. Quality gate: the exam against the floors and the red team; any drop fails.
-3. Merge: build images with an SBOM, scan them, push to ECR.
+3. Merge: build images with an SBOM, scan them, push to ECR; a separate job signs each and attests its build record and SBOM (decision 95).
 4. Deploy to dev, then test with the full exam and red team.
-5. Prod: wired but disabled in this repo; in an insurer it raises a change record, waits for approval, and starts in shadow.
+5. Prod: behind the prod gate, which needs a second person to approve (decision 96); never run in this repo. In an insurer it raises a change record, waits for approval, and starts in shadow.
 
-The workflows are apps, images, aws, quality, promote, security and codeql. The ones that deploy (images, aws and promote) do nothing until the repository variable `PROJECT_NAME` is set, and it isn't. `promote` takes a release through test, the whole exam and the red team, then prod. Its prod jobs are off in the file itself, and nothing else can name prod.
+Each deploy runs only the digests that pass the release check (`scripts/verify-release.sh`): signed by the sign workflow on main, at the commit they were built from, with their build record and SBOM, and not revoked.
+
+The workflows are apps, images, sign, supply-chain, aws, quality, promote, security and codeql. The ones that deploy (images, aws and promote) do nothing until the repository variable `PROJECT_NAME` is set, and it isn't. `promote` takes a release through test, the whole exam and the red team, then prod. Its prod jobs run only past the prod gate, which needs a reviewer who can't approve their own release (decision 96), and nothing else can name prod. `supply-chain` proves the signing and the release check on GHCR, with no AWS.
 
 ## 6. Repo
 

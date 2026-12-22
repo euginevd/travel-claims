@@ -17,7 +17,7 @@ AI threats, an identity per agent, prompt injection, payments and guardrails, on
 | Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; guardrail on letters |
 | Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, daily budget that switches the agent off, dispatch caps |
 | Tampered audit record | Someone with database access rewrites an override | A09 | Hash chain checked on every read, each seal copied once to S3 Object Lock and compared |
-| Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, images by digest, Trivy and an SBOM |
+| Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, Trivy and an SBOM; each image signed, and deployed only by a digest that passes the release check (decision 95) |
 
 Each check works on its own, so a planted instruction has to beat the instruction check, the guardrail, the tool rules, the payout code and the guardian to move money, and the last line is a person.
 
@@ -92,7 +92,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | LLM01 | Prompt injection | Same | On AWS a Bedrock guardrail on the customer's text, then the hidden-instruction check on a separate model, before the agent reads a claim or receipt |
 | LLM02 | Sensitive information disclosure | Same | Tools take the claim and customer from the session, never the model; an output guard removes personal data; logs redact it |
 | LLM03 | Excessive agency | LLM06 | The agent decides; code pays. An approval limit that takes two people to change, one payment per claim, the guardian, the payouts switch and the Copilot's confirm cards |
-| LLM04 | Supply chain | LLM03 | Packages pinned a week old, images by digest, Dependabot with a cooldown, an SBOM and scans on every PR |
+| LLM04 | Supply chain | LLM03 | Packages pinned a week old, Dependabot with a cooldown, an SBOM and scans on every PR; images signed with their build record and SBOM, deployed by checked digest (decision 95) |
 | LLM05 | Data and model poisoning | LLM04 | Memory keeps decisions, section numbers and check counts only, one namespace per customer, never the customer's words or the model's |
 | LLM06 | Unbounded consumption | LLM10 | At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a daily budget that switches the agent off, spending limits on exams and improvement |
 | LLM07 | Misinformation | LLM09 | Answers rest on the policy wording; on AWS a grounding guardrail and Automated Reasoning; the judge grades explanations |
@@ -122,7 +122,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | MCP01 | Token mismanagement and secret exposure | AgentCore Identity's vault holds the keys; no token reaches a model |
 | MCP02 | Privilege escalation by scope creep | A Cedar allow-list per gateway |
 | MCP03 | Tool poisoning | Our own server; tool descriptions in code, reviewed in PRs |
-| MCP04 | Supply chain and dependency tampering | Pinned packages, images by digest, scans on every PR |
+| MCP04 | Supply chain and dependency tampering | Pinned packages, scans on every PR; the context server's image signed and deployed by checked digest (decision 95) |
 | MCP05 | Command injection and execution | No tool runs a command; lookups are read-only |
 | MCP06 | Prompt injection through contextual payloads | What a tool returns is data, never instructions; receipts are screened before a tool reads them |
 | MCP07 | Insufficient authentication and authorisation | Context is IAM-only on AWS; gateways check the caller |
@@ -164,3 +164,4 @@ The profile decides what happens to them ([AGENTS.md](../../AGENTS.md) rules 11 
 | 12 | A prototype runs without human gates | Only the owner approves, and the agent settles unclear points itself (`AGENTS.md` rules 12 and 21). | The `production` profile, with the second reviewer in 1. |
 | 13 | A prototype is tested and reviewed lightly | Main-path tests and one review per branch, so edge cases surface late. | Abuse-case tests for every feature, a review per phase, the threat model re-approved. |
 | 14 | Machine clients' secrets are in Terraform state | The api's and agent's Cognito client secrets sit in the identity unit's state, readable by the plan and deploy roles. | Create the clients by a script that pipes each secret to the vault, so it never enters the state. |
+| 15 | Not everything that ships is signed, and the ECR path hasn't run | The four web apps on S3 aren't signed. The signing and the release check run in CI against GHCR, not yet against ECR, and the landing zone's plan role lacks the ECR pull grant (decision 95). | Sign the web apps' bundles; add the grant to the landing zone, then check the first deploy's release check. |

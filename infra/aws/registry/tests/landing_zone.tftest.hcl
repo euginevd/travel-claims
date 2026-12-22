@@ -17,3 +17,19 @@ run "landing_zone" {
     error_message = "The repository carries the app code."
   }
 }
+
+# Decision 95: only commit-tagged images count, so the signatures and attestations beside them never push the
+# images themselves out.
+run "lifecycle_counts_only_commit_images" {
+  command = plan
+
+  assert {
+    condition     = jsondecode(aws_ecr_lifecycle_policy.app["api"].policy).rules[0].selection.tagStatus == "tagged" && length(jsondecode(aws_ecr_lifecycle_policy.app["api"].policy).rules[0].selection.tagPrefixList) == 16
+    error_message = "The lifecycle rule counts only images tagged with a commit SHA."
+  }
+
+  assert {
+    condition     = aws_ecr_repository.app["api"].image_tag_mutability == "IMMUTABLE"
+    error_message = "Tags can't be moved to another image."
+  }
+}

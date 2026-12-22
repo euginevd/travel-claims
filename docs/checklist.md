@@ -11,7 +11,7 @@ The guardrails in DevSecOps stage order. No real data runs here (decision 28); c
 | 5 | Code, agent | Agent guardrails | `AGENTS.md`, harness settings | Both | Partly: `AGENTS.md` and the deny rules in `.claude/settings.json` (trade-offs 8) |
 | 6 | Build | Secrets, SCA, IaC scanning | Gitleaks, Trivy, Checkov | Both | Done: the `security` workflow |
 | 7 | Build | SAST | Semgrep, CodeQL, GitHub AI Scan | Both | Done: Semgrep and CodeQL |
-| 8 | Build | Supply chain security | Pinned versions, SBOM | Both | Done: pins, a 7-day wait, an SBOM per run, and each image scanned with its own SBOM before it reaches ECR |
+| 8 | Build | Supply chain security | Pinned versions, SBOM, signing, release check | Both | Done: pins, a 7-day wait, an SBOM per run, and each image scanned with its own SBOM before it reaches ECR. Each image is signed with cosign and its build record and SBOM attested, and a deploy runs only a digest that passes the release check (decision 95); proved in CI on GHCR, not yet run on ECR |
 | 9 | Test | Unit and abuse-case tests, coverage | pytest, `apps` workflow | Both | Done at 80%, with injection tests; abuse cases light (trade-offs 13) |
 | 10 | Test | DAST, unauthenticated | OWASP ZAP baseline scan | Production | Open |
 | 11 | Test | DAST, authenticated | OWASP ZAP with a test login | Production | Open |

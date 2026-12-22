@@ -1,12 +1,12 @@
 name: promote
 
 # A release's way to production (decision 79): test, then the whole exam and red team there, then prod.
-# Run by hand, from main. Switched off twice over:
-#   - nothing runs until the repository variable PROJECT_NAME is set, and it isn't;
-#   - the prod jobs are off in this file, whatever the variables say, as this repo never deploys prod.
-# An insurer that runs its own copy switches prod on by removing `false &&` from both prod jobs, after adding
-# required reviewers to the prod GitHub environment, so the person who asks for a release can't approve it.
-# Each environment has its own account, so each builds its images from the same commit, scans them and keeps an SBOM.
+# Run by hand, from main. Prod is guarded twice (decision 96):
+#   - nothing runs until the repository variable PROJECT_NAME is set, and here it isn't, so this repo never deploys;
+#   - the prod gate stops the prod jobs unless the prod GitHub environment needs a reviewer who can't approve their
+#     own release, as `REVIEWER=<login> bash scripts/protect-main.sh production` sets (decision 94).
+# Each environment has its own account, so each builds its images from the same commit, scans them, keeps an SBOM
+# and signs them (decision 95); test and prod each deploy only that commit's images, once they pass the release check.
 # The exam runs against the repository variable TEST_API_URL: the test functions unit's `urls.api` output, set once
 # after the first deploy to test. It isn't asked for at each release, where a dev URL could be typed by mistake.
 on:
@@ -26,8 +26,10 @@ jobs:
     uses: ./.github/workflows/images.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
     permissions:
       contents: read
-      id-token: write # OIDC to the environment's deploy role; no stored keys
+      id-token: write # OIDC to the environment's deploy role, and the signing certificate; no stored keys
       actions: write # images.yml's own deploy job, which a promotion skips
+      attestations: write # images.yml's sign job: each image's build record and SBOM
+      packages: write # sign.yml asks for it for GHCR; ECR's images don't use it
     with:
       target: test
       deploy: false
@@ -39,9 +41,11 @@ jobs:
       contents: read
       id-token: write # OIDC to the environment's roles; no stored keys
       actions: read
+      attestations: read # aws.yml's release check
       pull-requests: write # aws.yml's cost comment, which only a pull request posts
     with:
       target: test
+      commit: ${{ github.sha }}
     secrets:
       INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
 
@@ -53,28 +57,58 @@ jobs:
       api_url: ${{ vars.TEST_API_URL }}
       size: whole
 
-  prod-images:
-    if: false && vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
+  # Prod runs only where a second person must approve it (decisions 94 and 96): the prod environment needs at
+  # least one required reviewer and refuses self-review. Read from GitHub's settings, so no file here can skip it.
+  prod-gate:
+    if: vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
     needs: exam
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # the prod environment's protection rules
+    steps:
+      - name: The prod environment needs a reviewer who didn't start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! prod=$(gh api "repos/$GITHUB_REPOSITORY/environments/prod"); then
+            echo "::error::No prod environment: run REVIEWER=<login> bash scripts/protect-main.sh production first."
+            exit 1
+          fi
+          # A reviewer is needed, can't approve their own release, and admins can't bypass them.
+          if ! jq -e '.can_admins_bypass == false and any(.protection_rules[]?; .type == "required_reviewers"
+              and .prevent_self_review == true and ((.reviewers // []) | length) > 0)' <<< "$prod" > /dev/null; then
+            echo "::error::The prod environment must need a reviewer, refuse self-review and stop admins bypassing it: run REVIEWER=<login> bash scripts/protect-main.sh production."
+            exit 1
+          fi
+          echo "The prod environment needs a reviewer, who can't be the person who started this release, and admins can't bypass it."
+
+  prod-images:
+    if: vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
+    needs: prod-gate
     uses: ./.github/workflows/images.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
     permissions:
       contents: read
-      id-token: write # OIDC to the environment's deploy role; no stored keys
+      id-token: write # OIDC to the environment's deploy role, and the signing certificate; no stored keys
       actions: write # images.yml's own deploy job, which a promotion skips
+      attestations: write # images.yml's sign job: each image's build record and SBOM
+      packages: write # sign.yml asks for it for GHCR; ECR's images don't use it
     with:
       target: prod
       deploy: false
 
   prod:
-    if: false && vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
+    if: vars.PROJECT_NAME != '' && vars.STANDALONE != 'true'
     needs: prod-images
     uses: ./.github/workflows/aws.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
     permissions:
       contents: read
       id-token: write # OIDC to the environment's roles; no stored keys
       actions: read
+      attestations: read # aws.yml's release check
       pull-requests: write # aws.yml's cost comment, which only a pull request posts
     with:
       target: prod
+      commit: ${{ github.sha }}
     secrets:
       INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
