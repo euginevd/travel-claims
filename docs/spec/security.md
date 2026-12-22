@@ -41,7 +41,7 @@ Security follows the four phases of the Australian Signals Directorate (ASD) gui
 | Testing | Test like any software, plus AI cases | Unit, web and browser tests with an accessibility scan; injection cases in the suite |
 | Evaluation | Measure quality before release | Exam floors in the quality gate; see [assurance](assurance.md) |
 | Input management | Treat all inputs as untrusted | Claims, receipts and messages treated as data; file type from content, size limits |
-| Red teaming | Attack it before attackers do | 27 attacks, each on one layer, every agent a customer or handler reaches |
+| Red teaming | Attack it before attackers do | 31 attacks, each on one layer, every agent a customer or handler reaches |
 | Third-party parts | Manage models, libraries, tools | Pinned and scanned; models pinned per agent |
 
 ## 4. Deploy
