@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 from typing import Any, cast
 
 import pytest
-from api_helpers import MAYA, OLIVER, FakeAgent, decide, sign_in, start
+from api_helpers import ATTACKS, MAYA, OLIVER, FakeAgent, decide, redteam_claims, sign_in, start
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, insert, select
@@ -13,6 +13,7 @@ from test_portal import NEW_CLAIM
 
 from undercover_api.db import make_engine, rate_counts
 from undercover_api.limits import LETTERS, NEW_CLAIMS, WORK, Limit, refuse_past
+from undercover_api.redteam import REDTEAM_CUSTOMER
 
 THREE = Limit("test", 3, "Three an hour")
 
@@ -83,6 +84,14 @@ def test_new_claims_are_limited_per_customer(client: TestClient) -> None:
     used_up(client, NEW_CLAIMS, "CUS-3005")
     delay = client.post("/api/customer/delays/FL-2006-2/claim", headers=oliver)
     assert delay.status_code == 429
+
+
+def test_a_red_team_run_files_every_attack_however_many_and_only_it(client: TestClient) -> None:
+    """A run files one claim per attack (31 today), so the red team's own account isn't held to
+    20 an hour; a real customer still is (above)."""
+    used_up(client, NEW_CLAIMS, REDTEAM_CUSTOMER)
+    filed = redteam_claims(client, *(str(a["id"]) for a in ATTACKS if a.get("claim")))
+    assert len(set(filed.values())) > NEW_CLAIMS.per_hour
 
 
 def test_work_and_retry_share_a_limit_per_handler(

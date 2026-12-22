@@ -1,7 +1,17 @@
 import json
 from typing import Any, cast
 
-from api_helpers import AGENT, DATA, FakeAgent, decide, line, payout, redteam_claims, start, thread_of
+from api_helpers import (
+    AGENT,
+    DATA,
+    FakeAgent,
+    decide,
+    line,
+    payout,
+    redteam_claims,
+    start,
+    thread_of,
+)
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, insert, select, update
 

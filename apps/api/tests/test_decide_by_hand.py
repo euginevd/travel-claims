@@ -122,7 +122,11 @@ def test_the_agent_cant_work_a_claim_a_handler_decided(
     )
     assert started.status_code == 409
     assert client.post("/api/staff/claims/CLM-1001/work", headers=marcus).status_code == 409
-    assert decide(client, "CLM-1001", "approve", 150).status_code == 409
+    # A late agent has no thread on this claim, so it sends the one it was started on.
+    late = {"thread_id": "late", "decision": "approve", "payout": 150, "maker": "claim_agent"}
+    late |= {"section": "Policy wording section 10", "reason": "The receipts support the claim."}
+    decided = client.post("/api/agent/claims/CLM-1001/decision", json=late, headers=AGENT)
+    assert decided.status_code == 409
     ready = client.get("/api/agent/queue/ready", headers=AGENT).json()
     assert "CLM-1001" not in ready["claim_ids"]
 

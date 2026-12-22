@@ -56,6 +56,7 @@ from undercover_api.models import (
     Status,
 )
 from undercover_api.notices import announce
+from undercover_api.redteam import REDTEAM_CUSTOMER
 from undercover_api.storage import (
     MAX_RECEIPT_BYTES,
     MAX_RECEIPTS,
@@ -297,7 +298,10 @@ def next_claim_id(db: Connection) -> str:
 def make_claim(body: NewClaimRequest, customer: SignedInCustomer, db: Database) -> CustomerClaim:
     """Make a claim on one of the signed-in customer's active policies. It waits for work."""
     policy = own_active_policy(db, customer, body.policy_id)
-    refuse_past(db, NEW_CLAIMS, customer.customer_id)
+    if customer.customer_id != REDTEAM_CUSTOMER:
+        # A red-team run files one claim per attack, started only by an engineer within the
+        # daily budget, so its own count is the run's; every real customer has the limit.
+        refuse_past(db, NEW_CLAIMS, customer.customer_id)
     check_incident_date(policy, body.incident_date)
     values = {
         "policy_id": policy.policy_id,

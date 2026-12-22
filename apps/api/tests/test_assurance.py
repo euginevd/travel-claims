@@ -58,9 +58,12 @@ def test_the_audit_log_and_agents_map_come_from_what_happened(
     start(client, "CLM-1001")
     decide(client, "CLM-1001", "decline")
     entries = client.get("/api/engineering/audit", headers=sam).json()
-    assert entries[0]["label"] == "Agent switch"
-    assert entries[0]["change"] == "on"
-    assert entries[0]["reason"] == "Starting the demo"
+    # Times are to the second, so the decision may sort above the switch: find it by label.
+    switched = [e for e in entries if e["label"] == "Agent switch"]
+    assert len(switched) == 1
+    assert switched[0]["change"] == "on"
+    assert switched[0]["reason"] == "Starting the demo"
+    assert any(e["label"] == "CLM-1001" for e in entries)
     nodes = {
         n["key"]: n for n in client.get("/api/engineering/agents", headers=sam).json()["nodes"]
     }
