@@ -14,7 +14,7 @@ AI threats, an identity per agent, prompt injection, payments and guardrails, on
 | Limit raised to let the agent pay more | One senior lifts the limit quietly | LLM03, ASI03 | Range fixed in code; on the record; a handler proposes and a senior approves |
 | Poisoned memory | A customer's words steer a later decision | ASI06 | Memory holds facts and decisions only, one namespace per customer |
 | A bad improvement | The improver proposes a weaker instruction | ASI10 | An engineer approves; kept only if the exam and red team hold |
-| Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; guardrail on letters |
+| Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; the output guard scrubs each step the agent records; guardrail on letters |
 | Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, a daily budget that stops every way of starting the agent, dispatch caps |
 | Tampered audit record | Someone with database access rewrites an override | A09 | Hash chain checked on every read, each seal copied once to S3 Object Lock and compared |
 | Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, Trivy and an SBOM; each image signed, and deployed only by a digest that passes the release check (decision 95); on Kubernetes, admitted only if signed (decision 97) |
@@ -41,7 +41,7 @@ Security follows the four phases of the Australian Signals Directorate (ASD) gui
 | Testing | Test like any software, plus AI cases | Unit, web and browser tests with an accessibility scan; injection cases in the suite |
 | Evaluation | Measure quality before release | Exam floors in the quality gate; see [assurance](assurance.md) |
 | Input management | Treat all inputs as untrusted | Claims, receipts and messages treated as data; file type from content, size limits |
-| Red teaming | Attack it before attackers do | 27 attacks, each on one layer, every agent a customer or handler reaches |
+| Red teaming | Attack it before attackers do | 31 attacks, each on one layer, every agent a customer or handler reaches |
 | Third-party parts | Manage models, libraries, tools | Pinned and scanned; models pinned per agent |
 
 ## 4. Deploy

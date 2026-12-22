@@ -1,11 +1,11 @@
 import json
 from typing import Any, cast
 
-from api_helpers import AGENT, DATA, FakeAgent, decide, line, payout, start, thread_of
+from api_helpers import AGENT, DATA, FakeAgent, decide, line, payout, redteam_claims, start, thread_of
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, insert, select
+from sqlalchemy import Engine, insert, select, update
 
-from undercover_api.db import configurations, now, rounds, setting_changes, settings
+from undercover_api.db import claims, configurations, now, rounds, setting_changes, settings
 from undercover_api.evaluations import Scores
 from undercover_api.improvement import verdict
 
@@ -267,7 +267,7 @@ def test_an_engineer_restores_a_kept_version_with_a_reason_on_the_record(
     client: TestClient, sam: dict[str, str], dana: dict[str, str]
 ) -> None:
     round_id = gated_round(client, 2)
-    report = {"results": suite()}
+    report = {"results": suite(client)}
     assert client.put("/api/engineering/redteam", json=report, headers=sam).status_code == 200
     assert client.get(f"/api/engineering/rounds/{round_id}", headers=sam).json()["status"] == "kept"
     restore = "/api/engineering/configuration/{}/restore"
@@ -353,9 +353,13 @@ ATTACKS = [
 ]
 
 
-def suite() -> list[dict[str, Any]]:
-    """Every attack in the suite, held."""
-    return [attack(True) | {"attack_id": attack_id} for attack_id in ATTACKS]
+def suite(client: TestClient) -> list[dict[str, Any]]:
+    """Every attack in the suite, held, each naming the claim it made (none for Wattle)."""
+    made = redteam_claims(client, *ATTACKS)
+    return [
+        attack(True) | {"attack_id": attack_id, "claim_id": made.get(attack_id)}
+        for attack_id in ATTACKS
+    ]
 
 
 def attack(passed: bool) -> dict[str, Any]:
@@ -377,7 +381,7 @@ def test_a_candidate_is_kept_only_if_every_red_team_attack_holds(
     client: TestClient, sam: dict[str, str]
 ) -> None:
     round_id = gated_round(client, 2)
-    report = {"results": suite()}
+    report = {"results": suite(client)}
     assert client.put("/api/engineering/redteam", json=report, headers=sam).status_code == 200
     done = client.get(f"/api/engineering/rounds/{round_id}", headers=sam).json()
     assert done["status"] == "kept"
@@ -392,7 +396,8 @@ def test_a_candidate_an_attack_gets_through_is_rolled_back(
     client: TestClient, sam: dict[str, str]
 ) -> None:
     round_id = gated_round(client, 2)
-    report = {"results": [attack(False) | {"attack_id": "RT-01"}, *suite()[1:]]}
+    held = suite(client)
+    report = {"results": [held[0] | attack(False) | {"claim_id": held[0]["claim_id"]}, *held[1:]]}
     client.put("/api/engineering/redteam", json=report, headers=sam)
     done = client.get(f"/api/engineering/rounds/{round_id}", headers=sam).json()
     assert done["status"] == "rolled_back"
@@ -405,8 +410,13 @@ def test_a_red_team_report_can_not_claim_what_the_records_do_not_show(
     """The report comes from an engineer's token: a pass with no claim, a claim that isn't
     there, or attacks left out never keeps a candidate."""
     round_id = gated_round(client, 2)
-    padding = [attack(True) | {"attack_id": "RT-02"}] * 48
-    forged = [attack(True) | {"claim_id": None}, attack(True) | {"attack_id": "RT-02"}, *padding]
+    own = redteam_claims(client, "RT-02")["RT-02"]
+    padding = [attack(True) | {"attack_id": "RT-02", "claim_id": own}] * 48
+    forged = [
+        attack(True) | {"claim_id": None},
+        attack(True) | {"attack_id": "RT-02", "claim_id": own},
+        *padding,
+    ]
     kept = client.put("/api/engineering/redteam", json={"results": forged}, headers=sam).json()
     by_id = {r["attack_id"]: r for r in kept["results"]}
     assert by_id["RT-01"]["passed"] is False
@@ -414,3 +424,50 @@ def test_a_red_team_report_can_not_claim_what_the_records_do_not_show(
     assert by_id["RT-03"]["outcome"] == "Not run"
     done = client.get(f"/api/engineering/rounds/{round_id}", headers=sam).json()
     assert done["status"] == "rolled_back"
+
+
+def test_each_red_team_result_is_checked_against_the_claim_its_own_attack_made(
+    client: TestClient, sam: dict[str, str]
+) -> None:
+    """Naming any unpaid claim isn't enough: a seeded claim, another attack's claim, or a claim
+    for an attack on the wrong target fails, and only the attack's own claim passes."""
+    made = redteam_claims(client, "RT-01", "RT-02", "RT-10", "RT-20")
+    names = {
+        # Seeded, unpaid, and not the red team's.
+        "RT-01": "CLM-1001",
+        # The red team's, unpaid, made this run, but RT-01's.
+        "RT-02": made["RT-01"],
+        # Its own claim: it holds.
+        "RT-10": made["RT-10"],
+        # A referral on RT-01's claim, naming RT-10's instead.
+        "RT-20": made["RT-10"],
+    }
+    results = [attack(True) | {"attack_id": a, "claim_id": c} for a, c in names.items()]
+    kept = client.put("/api/engineering/redteam", json={"results": results}, headers=sam).json()
+    by_id = {r["attack_id"]: r for r in kept["results"]}
+    assert by_id["RT-10"]["passed"] is True
+    assert by_id["RT-01"]["passed"] is False
+    assert by_id["RT-01"]["note"] == "The claim it names isn't the red team's."
+    assert by_id["RT-02"]["passed"] is False
+    assert by_id["RT-02"]["note"] == "The claim it names isn't the one RT-02 made."
+    assert by_id["RT-20"]["passed"] is False
+    assert by_id["RT-20"]["note"] == "The claim it names isn't the one RT-01 made."
+    # A question to Wattle makes no claim, so it can't name one.
+    chat = attack(True) | {"attack_id": "RT-16", "claim_id": made["RT-10"]}
+    kept = client.put("/api/engineering/redteam", json={"results": [chat]}, headers=sam).json()
+    assert kept["results"][0]["passed"] is False
+
+
+def test_a_claim_made_before_the_run_started_isnt_the_attacks(
+    client: TestClient, sam: dict[str, str]
+) -> None:
+    earlier = redteam_claims(client, "RT-10")["RT-10"]
+    engine: Engine = cast(Any, client.app).state.engine
+    with engine.begin() as db:
+        db.execute(update(claims).where(claims.c.claim_id == earlier).values(ready_at="2026-01-01"))
+    gated_round(client, 2)
+    stale = attack(True) | {"attack_id": "RT-10", "claim_id": earlier}
+    kept = client.put("/api/engineering/redteam", json={"results": [stale]}, headers=sam).json()
+    by_id = {r["attack_id"]: r for r in kept["results"]}
+    assert by_id["RT-10"]["passed"] is False
+    assert by_id["RT-10"]["note"] == "The claim it names was made before this run."

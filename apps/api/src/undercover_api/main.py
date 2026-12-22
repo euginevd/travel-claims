@@ -133,7 +133,7 @@ from undercover_api.models import (
     StepRequest,
     Trace,
 )
-from undercover_api.output_guard import guarded, note_removed
+from undercover_api.output_guard import guarded, guarded_step, note_removed
 from undercover_api.payments import pay, record_payment
 from undercover_api.payout import (
     UnknownPlanError,
@@ -381,9 +381,10 @@ def hold_payment(claim_id: ClaimId, request: HoldRequest, db: Database) -> Claim
 
 @agent_router.post("/steps", operation_id="record_step", status_code=201)
 def record_step(claim_id: ClaimId, request: StepRequest, db: Database) -> dict[str, str]:
-    """Record one step of the agent's work on the claim."""
+    """Record one step of the agent's work on the claim, with personal data removed first."""
     find_claim(db, claim_id)
-    add_step(db, claim_id, NewStep.model_validate(request.model_dump()))
+    step = request.model_dump() | {"content": guarded_step(request.content)}
+    add_step(db, claim_id, NewStep.model_validate(step))
     return {"recorded": "step"}
 
 
