@@ -3,7 +3,9 @@
 The agent's reason reaches handlers, and its requests reach the customer. A model can copy a
 card number, an email address, a phone number or a tax file number out of a receipt into them.
 This checks each text in code (never by a model) and replaces what it finds, so the record
-never holds it; the claim's trace notes what was removed."""
+never holds it; the claim's trace notes what was removed. Each step the agent records on the
+trace (its messages, tool calls and what they returned) is scrubbed the same way, since
+handlers read the trace too."""
 
 from sqlalchemy import Connection, insert
 
@@ -39,6 +41,13 @@ def guarded(request: DecisionRequest) -> tuple[DecisionRequest, list[str]]:
         "checklist": checks,
     }
     return request.model_copy(update=update), removed
+
+
+def guarded_step(content: str) -> str:
+    """A step the agent records, scrubbed before it's kept: the trace shows what was removed in
+    place, so no separate note (a customer's own phone number read back by a tool isn't an
+    alert)."""
+    return scrub(content)[0]
 
 
 REQUEST_LENGTH = 300

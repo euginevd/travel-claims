@@ -14,7 +14,7 @@ AI threats, an identity per agent, prompt injection, payments and guardrails, on
 | Limit raised to let the agent pay more | One senior lifts the limit quietly | LLM03, ASI03 | Range fixed in code; on the record; a handler proposes and a senior approves |
 | Poisoned memory | A customer's words steer a later decision | ASI06 | Memory holds facts and decisions only, one namespace per customer |
 | A bad improvement | The improver proposes a weaker instruction | ASI10 | An engineer approves; kept only if the exam and red team hold |
-| Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; guardrail on letters |
+| Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; the output guard scrubs each step the agent records; guardrail on letters |
 | Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, daily budget that switches the agent off, dispatch caps |
 | Tampered audit record | Someone with database access rewrites an override | A09 | Hash chain checked on every read, each seal copied once to S3 Object Lock and compared |
 | Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, Trivy and an SBOM; each image signed, and deployed only by a digest that passes the release check (decision 95); on Kubernetes, admitted only if signed (decision 97) |

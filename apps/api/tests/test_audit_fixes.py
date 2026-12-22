@@ -1,5 +1,7 @@
 """The fixes from the end-to-end audit that had no test of their own."""
 
+from typing import Any
+
 from api_helpers import AGENT, MAYA, claiming, decide, line, make_settings, payout, sign_in, start
 from fastapi.testclient import TestClient
 
@@ -120,6 +122,34 @@ def test_what_the_output_guard_removed_shows_on_a_trace_that_still_opens(
     steps = client.get("/api/staff/claims/CLM-1001/steps", headers=dana)
     assert steps.status_code == 200, steps.text
     assert "output_check" in [s["kind"] for s in steps.json()]
+
+
+def test_the_agents_steps_are_scrubbed_before_handlers_read_the_trace(
+    client: TestClient, dana: dict[str, str]
+) -> None:
+    start(client, "CLM-1001")
+    for kind, content in (
+        ("message", "The receipt shows card 4111 1111 1111 1111 and TFN 123 456 782."),
+        ("tool_call", 'lookup {"phone": "0412 345 678", "email": "jo@example.com"}'),
+        ("tool_result", "Booking ref 0298 765 432; questions to claims@undercover.example"),
+    ):
+        body: dict[str, Any] = {
+            "thread_id": "thread-1",
+            "kind": kind,
+            "content": content,
+            "sources": [],
+        }
+        sent = client.post("/api/agent/claims/CLM-1001/steps", json=body, headers=AGENT)
+        assert sent.status_code == 201, sent.text
+    steps = client.get("/api/staff/claims/CLM-1001/steps", headers=dana).json()
+    written = " ".join(s["content"] for s in steps)
+    for personal in ("4111", "123 456 782", "0412", "jo@example.com"):
+        assert personal not in written
+    assert "[card number removed]" in written
+    assert "[phone number removed]" in written
+    # What isn't personal stays: a booking reference, and the insurer's own address.
+    assert "Booking ref 0298 765 432" in written
+    assert "claims@undercover.example" in written
 
 
 def test_a_flagged_claim_is_a_senior_handlers_to_approve(

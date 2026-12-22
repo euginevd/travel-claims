@@ -81,6 +81,46 @@ def test_the_output_guard_removes_personal_data() -> None:
     assert "A$1,234.56 for 3 nights" in text
 
 
+def test_the_output_guard_still_removes_real_numbers_written_every_way() -> None:
+    """Real tax file numbers pass the check digit, so the fewer false matches cost nothing."""
+    for written in (
+        "TFN 123 456 782",
+        "my tax file number is 123-456-782",
+        "Call me on 0412 345 678.",
+        "Phone: +61 412 345 678",
+        "home 02 9876 5432",
+        "Reach me at derek.vance@example.com",
+        "derek@mail.undercover.example.com.au",
+    ):
+        text, found = scrub(written)
+        assert found, written
+        assert "removed]" in text, written
+
+
+def test_receipt_and_booking_numbers_are_not_read_as_tax_file_or_phone_numbers() -> None:
+    for kept in (
+        "Booking ref 0298 765 432 matches the hotel's invoice.",
+        "Receipt no. 123 456 782 shows A$95.00.",
+        "Invoice #0412 345 678 is the pharmacy's.",
+        "Reservation number: 04 1234 5678",
+        "The airline's booking BK0412345678 confirms the delay.",
+        # Nine digits that fail the tax file number's check digit can't be one.
+        "The receipt's number is 123 456 789.",
+    ):
+        text, found = scrub(kept)
+        assert found == [], kept
+        assert text == kept
+
+
+def test_the_insurers_own_contacts_stay_in_what_the_agent_writes() -> None:
+    ask = "Please email the police report to claims@undercover.example, or reply here."
+    assert scrub(ask) == (ask, [])
+    text, found = scrub("Send it to claims@undercover.example, not jo@example.com.")
+    assert found == ["email address"]
+    assert "claims@undercover.example" in text
+    assert "jo@example.com" not in text
+
+
 def test_a_version_is_named_by_what_it_changed() -> None:
     first = {"version": 1, "model": "claude-sonnet-5-5", "effort": "medium", "diff": ""}
     cheaper = {**first, "version": 3, "model": "claude-haiku-5-5", "diff": "-model: a\n+model: b"}
