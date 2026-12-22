@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from api_helpers import AGENT, MAYA, OLIVER, png, sign_in
+from api_helpers import AGENT, MAYA, OLIVER, png, sign_in, thread_of
 from fastapi.testclient import TestClient
 from sqlalchemy import update
 
@@ -250,6 +250,7 @@ def test_a_referral_shows_the_customer_a_plain_reason(
     client.post(
         f"/api/agent/claims/{claim_id}/decision",
         json={
+            "thread_id": thread_of(client, claim_id),
             "decision": "refer",
             "payout": 0,
             "section": "Claims manual section 3",

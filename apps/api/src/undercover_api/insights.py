@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from sqlalchemy import Connection, select
 
 from undercover_api.auth import Database, SeniorHandler, SignedIn
-from undercover_api.claims import add_step, find_claim
+from undercover_api.claims import add_step, find_claim, replaced_the_agent
 from undercover_api.db import (
     claims,
     customers,
@@ -68,6 +68,8 @@ class SpotCheckRequest(Strict):
 
 
 def _recent(db: Connection) -> list[dict[str, Any]]:
+    """The newest decisions the agent made, whatever a handler did with them since. A claim a
+    handler decided by hand, the agent never having worked it, isn't the agent's."""
     rows = db.execute(
         select(
             decisions.c.claim_id,
@@ -88,7 +90,9 @@ def _recent(db: Connection) -> list[dict[str, Any]]:
         .order_by(decisions.c.decided_at.desc())
         .limit(RECENT)
     ).mappings()
-    return [dict(row) for row in rows]
+    return [
+        dict(row) for row in rows if row["override"] is None or replaced_the_agent(row["override"])
+    ]
 
 
 def _agents(row: dict[str, Any]) -> DecisionKind:

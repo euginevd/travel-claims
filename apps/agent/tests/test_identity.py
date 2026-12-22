@@ -198,7 +198,7 @@ def client_answering(statuses: list[int], identity: FakeIdentity) -> tuple[ApiCl
 def test_a_refused_token_is_replaced_once_and_the_call_retried(status: int) -> None:
     identity = FakeIdentity()
     client, seen = client_answering([status], identity)
-    assert client.record_decision("CLM-1001", {}) == {"claim_id": "CLM-1001"}
+    assert client.record_decision("CLM-1001", "thread-1", {}) == {"claim_id": "CLM-1001"}
     assert seen == ["Bearer token-1", "Bearer token-2"]
     assert identity.calls[1]["forceAuthentication"] is True
 
@@ -215,7 +215,7 @@ def test_a_token_refused_twice_surfaces_the_refusal() -> None:
 def test_other_errors_are_not_retried() -> None:
     client, seen = client_answering([409], FakeIdentity())
     with pytest.raises(ApiError):
-        client.pay("CLM-1001", 10.0)
+        client.pay("CLM-1001", "thread-1", 10.0)
     assert len(seen) == 1
 
 
@@ -261,7 +261,7 @@ def test_a_payment_that_lost_a_race_on_dsql_is_tried_once_more() -> None:
         return answers.pop(0)
 
     http = httpx2.Client(base_url="http://api", transport=httpx2.MockTransport(answer))
-    assert ApiClient("http://api", KEY, http).pay("CLM-1001", 120.0)["status"] == "paid"
+    assert ApiClient("http://api", KEY, http).pay("CLM-1001", "thread-1", 120.0)["status"] == "paid"
     assert len(sent) == 2
 
 
@@ -274,5 +274,5 @@ def test_any_other_refused_payment_is_never_retried() -> None:
 
     http = httpx2.Client(base_url="http://api", transport=httpx2.MockTransport(answer))
     with pytest.raises(ApiError):
-        ApiClient("http://api", KEY, http).pay("CLM-1001", 120.0)
+        ApiClient("http://api", KEY, http).pay("CLM-1001", "thread-1", 120.0)
     assert len(sent) == 1

@@ -16,6 +16,7 @@ from sqlalchemy import Connection, RowMapping, delete, func, insert, select, upd
 
 from undercover_api.agent_service import AgentService, AgentUnavailableError
 from undercover_api.auth import Database, SignedIn, SignedInCustomer, require_agent
+from undercover_api.budget import refuse_over_budget
 from undercover_api.claims import (
     find_claim,
     find_decision,
@@ -35,6 +36,7 @@ from undercover_api.db import (
     receipts,
 )
 from undercover_api.fingerprints import NEAR, distance, exact, perceptual, unreadable
+from undercover_api.limits import DRAFTS, NEW_CLAIMS, refuse_past
 from undercover_api.models import (
     AgentReceipt,
     CaseChip,
@@ -54,6 +56,7 @@ from undercover_api.models import (
     Status,
 )
 from undercover_api.notices import announce
+from undercover_api.redteam import REDTEAM_CUSTOMER
 from undercover_api.storage import (
     MAX_RECEIPT_BYTES,
     MAX_RECEIPTS,
@@ -295,6 +298,10 @@ def next_claim_id(db: Connection) -> str:
 def make_claim(body: NewClaimRequest, customer: SignedInCustomer, db: Database) -> CustomerClaim:
     """Make a claim on one of the signed-in customer's active policies. It waits for work."""
     policy = own_active_policy(db, customer, body.policy_id)
+    if customer.customer_id != REDTEAM_CUSTOMER:
+        # A red-team run files one claim per attack, started only by an engineer within the
+        # daily budget, so its own count is the run's; every real customer has the limit.
+        refuse_past(db, NEW_CLAIMS, customer.customer_id)
     check_incident_date(policy, body.incident_date)
     values = {
         "policy_id": policy.policy_id,
@@ -550,41 +557,20 @@ def request_review(
 
 # --- The drafting assistant ---
 
-DRAFTS_PER_HOUR = 10
-HOUR_SECONDS = 3600
+
+def assistant(request: Request) -> AgentService:
+    service: AgentService = request.app.state.agent
+    return service
 
 
-class DraftLimiter:
-    """How many drafts each customer has asked for in the last hour, in this process."""
-
-    def __init__(self, per_hour: int = DRAFTS_PER_HOUR) -> None:
-        self._per_hour = per_hour
-        self._asked: dict[str, list[float]] = {}
-
-    def allow(self, customer_id: str, at: float) -> bool:
-        recent = [t for t in self._asked.get(customer_id, []) if at - t < HOUR_SECONDS]
-        if len(recent) >= self._per_hour:
-            self._asked[customer_id] = recent
-            return False
-        self._asked[customer_id] = [*recent, at]
-        return True
-
-
-def drafting(request: Request) -> tuple[AgentService, DraftLimiter]:
-    state = request.app.state
-    if not hasattr(state, "draft_limiter"):
-        state.draft_limiter = DraftLimiter()
-    return state.agent, state.draft_limiter
-
-
-Drafting = Annotated[tuple[AgentService, DraftLimiter], Depends(drafting)]
+Assistant = Annotated[AgentService, Depends(assistant)]
 
 
 @customer_router.post("/drafts", operation_id="draft_claim")
 async def draft_claim(  # noqa: PLR0913, PLR0917 - the form's fields
     customer: SignedInCustomer,
     db: Database,
-    tools: Drafting,
+    service: Assistant,
     policy_id: Annotated[str, Form(pattern=r"^POL-\d{1,10}$")],
     text: Annotated[str, Form(max_length=1000)] = "",
     case: Annotated[CaseChip, Form()] = "",
@@ -593,9 +579,8 @@ async def draft_claim(  # noqa: PLR0913, PLR0917 - the form's fields
     """Draft a claim from a few words, a chosen case and receipts, for the customer to check.
     The draft is never submitted for them, and what the assistant says is checked here."""
     policy = own_active_policy(db, customer, policy_id)
-    service, limiter = tools
-    if not limiter.allow(customer.customer_id, datetime.now(UTC).timestamp()):
-        raise HTTPException(429, "That's a lot of drafts in an hour. Please try again later.")
+    refuse_over_budget(db)
+    refuse_past(db, DRAFTS, customer.customer_id)
     uploads = files or []
     if len(uploads) > MAX_RECEIPTS:
         raise HTTPException(422, f"Up to {MAX_RECEIPTS} receipts")

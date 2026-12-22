@@ -213,13 +213,11 @@ export const AnswerSchema = z.object({
   headline: z.string().default(""),
   points: z.array(z.object({ text: z.string(), source: z.number().int().default(0) })).default([]),
   next: z.string().default(""),
+  // The conversation the api keeps, sent back with the next question.
+  conversation: z.string().default(""),
 });
 
 export type Answer = z.infer<typeof AnswerSchema>;
-export interface AskTurn {
-  role: "user" | "assistant";
-  text: string;
-}
 
 export const SavedDraftSchema = z.object({ draft: ClaimDraftSchema, updated_at: z.string() });
 
@@ -312,7 +310,7 @@ export interface Api {
   setSettings: (settings: { mobile: string; text_updates: boolean }) => Promise<Settings>;
   myDelays: () => Promise<DelayOffer[]>;
   myCover: () => Promise<Cover[]>;
-  ask: (question: string, history: AskTurn[], about?: string) => Promise<Answer>;
+  ask: (question: string, conversation: string, about?: string) => Promise<Answer>;
   claimDelay: (flightId: string) => Promise<CustomerClaim>;
   myDraft: () => Promise<SavedDraft | null>;
   saveDraft: (draft: ClaimDraft) => Promise<SavedDraft>;
@@ -446,10 +444,8 @@ export function createApi(
     setSettings: (settings) => call(SettingsSchema, "PUT", "/settings", { body: settings }),
     myDelays: () => call(z.array(DelayOfferSchema), "GET", "/delays"),
     myCover: () => call(z.array(CoverSchema), "GET", "/cover"),
-    ask: (question, history, about = "") =>
-      call(AnswerSchema, "POST", "/ask", {
-        body: { question, history: history.slice(-8), about },
-      }),
+    ask: (question, conversation, about = "") =>
+      call(AnswerSchema, "POST", "/ask", { body: { question, conversation, about } }),
     claimDelay: (flightId) =>
       call(CustomerClaimSchema, "POST", `/delays/${encodeURIComponent(flightId)}/claim`),
     myDraft: () => call(SavedDraftSchema.nullable(), "GET", "/draft"),

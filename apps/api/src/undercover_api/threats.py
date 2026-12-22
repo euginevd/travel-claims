@@ -90,7 +90,8 @@ LLM_2026 = (
         "LLM06",
         "Unbounded consumption",
         "At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a "
-        "daily budget that switches the agent off, spending limits on exams and improvement",
+        "daily budget that stops every way of starting the agent, spending limits on exams and "
+        "improvement",
         was="LLM10",
         atlas="AML.T0034",
     ),

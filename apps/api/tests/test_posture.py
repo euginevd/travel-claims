@@ -3,7 +3,7 @@ controls fired on live claims, and that only an engineer may see them."""
 
 from typing import Any
 
-from api_helpers import AGENT, decide, line, payout, start
+from api_helpers import AGENT, decide, line, payout, redteam_claims, start
 from fastapi.testclient import TestClient
 from sqlalchemy import insert, update
 from test_evaluations import register
@@ -33,6 +33,9 @@ def attack(
 
 
 def record(client: TestClient, sam: dict[str, str], *results: dict[str, Any]) -> Any:
+    """Keep a run whose results each name the claim their own attack made."""
+    made = redteam_claims(client, *(r["attack_id"] for r in results))
+    results = tuple(r | {"claim_id": made[r["attack_id"]]} for r in results)
     response = client.put("/api/engineering/redteam", json={"results": list(results)}, headers=sam)
     assert response.status_code == 200, response.text
     return response.json()

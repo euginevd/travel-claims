@@ -128,6 +128,88 @@ test("a claim the check referred says the claim agent never saw it", async () =>
   expect(screen.queryByRole("table", { name: /payout/ })).not.toBeInTheDocument();
 });
 
+const AGENT_OFF = { on: false, changed_by: null, changed_at: null, working: 0, waiting: 1 };
+
+const BY_HAND = {
+  ...REFERRAL,
+  decision: "decline" as const,
+  section: "A handler's own assessment; the agent didn't work it",
+  reason: "Not covered",
+  decided_by: "Marcus Oyelaran",
+  by_screening: false,
+  checklist: [],
+  override: {
+    reason_code: "policy_wording" as const,
+    note: "Not covered",
+    by: "Marcus Oyelaran",
+    by_id: "HND-02",
+    at: "2026-11-08T05:00:00Z",
+    previous_decision: null,
+    previous_payout: null,
+  },
+};
+
+test("a handler decides a claim the agent hasn't worked, within their limit", async () => {
+  const user = userEvent.setup();
+  const fetchFn = show(
+    {
+      ...fixed(claim(), []),
+      "GET /api/staff/agent": () => [200, AGENT_OFF],
+      [`POST ${BASE}/decide`]: () => [200, claim({ status: "decided", decision: BY_HAND })],
+    },
+    MARCUS,
+  );
+  // The agent can still work it; deciding it by hand is the other way, for an outage.
+  expect(await screen.findByRole("button", { name: "Work this claim" })).toBeEnabled();
+  expect(
+    await screen.findByText(/Decide it yourself, without the agent, within your/),
+  ).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Approve" }));
+  await user.type(screen.getByLabelText("Amount to pay (Australian dollars)"), "5000");
+  await user.type(screen.getByLabelText("Note for the record"), "Checked");
+  await user.click(screen.getByRole("button", { name: "Confirm decision" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("over your A$1,000.00 limit");
+  expect(fetchFn.calls.some((c) => c.path.endsWith("/decide"))).toBe(false);
+  await user.selectOptions(screen.getByLabelText("Decision"), "Decline");
+  await user.click(screen.getByRole("button", { name: "Confirm decision" }));
+  expect(await screen.findByText("Decided by hand. Your decision is on the record.")).toBeVisible();
+  expect(fetchFn.calls.find((c) => c.path === `${BASE}/decide`)?.body).toMatchObject({
+    decision: "decline",
+    payout: 0,
+    reason_code: "evidence",
+    note: "Checked",
+  });
+});
+
+test("with the agent on, a waiting claim is the agent's to work", async () => {
+  const fetchFn = show(
+    { ...fixed(claim(), []), "GET /api/staff/agent": () => [200, { ...AGENT_OFF, on: true }] },
+    MARCUS,
+  );
+  expect(await screen.findByRole("button", { name: "Work this claim" })).toBeEnabled();
+  await waitFor(() => {
+    expect(fetchFn.calls.some((c) => c.path === "/api/staff/agent")).toBe(true);
+  });
+  expect(screen.queryByRole("button", { name: "Decline" })).not.toBeInTheDocument();
+});
+
+test("a stalled claim with no decision can be retried or decided by hand", async () => {
+  show(fixed(claim({ status: "in_progress", stalled: true }), []), MARCUS);
+  expect(await screen.findByRole("button", { name: "Retry" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Decline" })).toBeEnabled();
+});
+
+test("a claim decided by hand says the agent didn't work it", async () => {
+  const user = userEvent.setup();
+  show(fixed(claim({ status: "decided", decision: BY_HAND }), []));
+  expect(await screen.findByText("Decided by Marcus Oyelaran")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Work this claim" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("tab", { name: "Decision in full" }));
+  const card = screen.getByRole("region", { name: "Recommendation" });
+  expect(within(card).getByText("Decided by hand by Marcus Oyelaran")).toBeInTheDocument();
+  expect(within(card).getByText(/The agent didn't work it\./)).toBeInTheDocument();
+});
+
 test("a sent-back claim shows the note and can be worked again", async () => {
   const user = userEvent.setup();
   show(

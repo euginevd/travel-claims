@@ -19,11 +19,10 @@ from sqlalchemy import ColumnElement, Connection, func, insert, or_, select, upd
 
 from undercover_api.agent_service import AgentUnavailableError
 from undercover_api.auth import Database, SeniorHandler, SignedIn, require_agent
-from undercover_api.budget import BUDGET_GUARD, budget_limit, over_budget
+from undercover_api.budget import BUDGET_GUARD, budget_limit, over_budget, refuse_over_budget
 from undercover_api.business_settings import AGENTS_AT_ONCE, stored
 from undercover_api.db import claims, now, setting_changes, settings
-from undercover_api.dispatches import EVALUATION
-from undercover_api.evaluations import AgentCalls
+from undercover_api.evaluations import EVALUATION, AgentCalls
 from undercover_api.models import Handler, Status, Strict
 from undercover_api.redteam import REDTEAM_CUSTOMER
 
@@ -138,6 +137,17 @@ def set_agent(db: Connection, handler: Handler, *, on: bool, reason: str) -> Age
     return agent_switch(db)
 
 
+def stop_for_budget(db: Connection) -> None:
+    """Turn the agent off, if it's on, because the day's model spend reached the budget."""
+    if agent_on(db):
+        set_agent(
+            db,
+            BUDGET_HANDLER,
+            on=False,
+            reason=f"Daily budget of A${budget_limit(db):,.2f} reached",
+        )
+
+
 def watcher_lost(db: Connection) -> bool:
     seen = db.execute(select(settings.c.value).where(settings.c.key == WATCHER_SEEN)).scalar()
     if not isinstance(seen, str):
@@ -169,6 +179,8 @@ def put_agent_switch(
     request: AgentSwitchRequest, handler: SeniorHandler, db: Database, service: AgentCalls
 ) -> AgentSwitch:
     """Turn the agent on or off for the live queue, as the senior handler signed in."""
+    if request.on:
+        refuse_over_budget(db)
     was_on = agent_on(db)
     switch = set_agent(db, handler, on=request.on, reason=request.reason)
     if switch.on and not was_on:
@@ -187,14 +199,9 @@ def ready_claims(db: Database) -> ReadyQueue:
     """For the agent's watcher: whether the agent is on, how many to work at once, and the live
     claims ready to start, oldest first. Each ask also says the watcher is alive."""
     _put(db, WATCHER_SEEN, now(), "UnderCover Agent", now())
-    if agent_on(db) and over_budget(db):
+    if over_budget(db):
         # The day's model spend reached the budget: the agent stops taking new claims.
-        set_agent(
-            db,
-            BUDGET_HANDLER,
-            on=False,
-            reason=f"Daily budget of A${budget_limit(db):,.2f} reached",
-        )
+        stop_for_budget(db)
     if not agent_on(db):
         return ReadyQueue(on=False, concurrency=0, claim_ids=[])
     settled = (datetime.now(UTC) - timedelta(seconds=SETTLE_SECONDS)).isoformat(timespec="seconds")

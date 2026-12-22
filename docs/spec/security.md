@@ -14,8 +14,8 @@ AI threats, an identity per agent, prompt injection, payments and guardrails, on
 | Limit raised to let the agent pay more | One senior lifts the limit quietly | LLM03, ASI03 | Range fixed in code; on the record; a handler proposes and a senior approves |
 | Poisoned memory | A customer's words steer a later decision | ASI06 | Memory holds facts and decisions only, one namespace per customer |
 | A bad improvement | The improver proposes a weaker instruction | ASI10 | An engineer approves; kept only if the exam and red team hold |
-| Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; guardrail on letters |
-| Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, daily budget that switches the agent off, dispatch caps |
+| Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; the output guard scrubs each step the agent records; guardrail on letters |
+| Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, a daily budget that stops every way of starting the agent, dispatch caps |
 | Tampered audit record | Someone with database access rewrites an override | A09 | Hash chain checked on every read, each seal copied once to S3 Object Lock and compared |
 | Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, Trivy and an SBOM; each image signed, and deployed only by a digest that passes the release check (decision 95); on Kubernetes, admitted only if signed (decision 97) |
 
@@ -41,7 +41,7 @@ Security follows the four phases of the Australian Signals Directorate (ASD) gui
 | Testing | Test like any software, plus AI cases | Unit, web and browser tests with an accessibility scan; injection cases in the suite |
 | Evaluation | Measure quality before release | Exam floors in the quality gate; see [assurance](assurance.md) |
 | Input management | Treat all inputs as untrusted | Claims, receipts and messages treated as data; file type from content, size limits |
-| Red teaming | Attack it before attackers do | 27 attacks, each on one layer, every agent a customer or handler reaches |
+| Red teaming | Attack it before attackers do | 31 attacks, each on one layer, every agent a customer or handler reaches |
 | Third-party parts | Manage models, libraries, tools | Pinned and scanned; models pinned per agent |
 
 ## 4. Deploy
@@ -94,7 +94,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | LLM03 | Excessive agency | LLM06 | The agent decides; code pays. An approval limit that takes two people to change, one payment per claim, the guardian, the payouts switch and the Copilot's confirm cards |
 | LLM04 | Supply chain | LLM03 | Packages pinned a week old, Dependabot with a cooldown, an SBOM and scans on every PR; images signed with their build record and SBOM, deployed by checked digest (decision 95) |
 | LLM05 | Data and model poisoning | LLM04 | Memory keeps decisions, section numbers and check counts only, one namespace per customer, never the customer's words or the model's |
-| LLM06 | Unbounded consumption | LLM10 | At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a daily budget that switches the agent off, spending limits on exams and improvement |
+| LLM06 | Unbounded consumption | LLM10 | At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a daily budget that stops every way of starting the agent, spending limits on exams and improvement |
 | LLM07 | Misinformation | LLM09 | Answers rest on the policy wording; on AWS a grounding guardrail and Automated Reasoning; the judge grades explanations |
 | LLM08 | Hidden context exposure | LLM07 | Instructions are never repeated; tools return the customer's own data only |
 | LLM09 | Vector and embedding weaknesses | LLM08 | The knowledge base holds the policy documents only, no customer data |

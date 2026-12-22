@@ -16,6 +16,7 @@ from api_helpers import (
     png,
     sign_in,
     start,
+    thread_of,
 )
 from fastapi.testclient import TestClient
 
@@ -49,6 +50,7 @@ def approve_with_checklist(client: TestClient, claim_id: str, item: float) -> fl
     response = client.post(
         f"/api/agent/claims/{claim_id}/decision",
         json={
+            "thread_id": "thread-1",
             "decision": "approve",
             "payout": amount,
             "section": "Policy wording 10",
@@ -80,7 +82,11 @@ def test_a_held_payout_is_never_paid_without_a_handler(
 ) -> None:
     amount = approve_with_checklist(client, "CLM-1001", 2500.0)
     assert claim(client, "CLM-1001", dana)["status"] == "waiting_for_sign_off"
-    paid = client.post("/api/agent/claims/CLM-1001/payment", json={"amount": amount}, headers=AGENT)
+    paid = client.post(
+        "/api/agent/claims/CLM-1001/payment",
+        json={"thread_id": thread_of(client, "CLM-1001"), "amount": amount},
+        headers=AGENT,
+    )
     assert paid.status_code == 403
     assert claim(client, "CLM-1001", dana)["payment"] is None
 

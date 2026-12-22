@@ -27,7 +27,7 @@ from undercover_api.agent_service import (
     RuntimeAgentService,
     runtime_client,
 )
-from undercover_api.agent_switch import agent_queue_router, staff_agent_router
+from undercover_api.agent_switch import agent_on, agent_queue_router, staff_agent_router
 from undercover_api.ask import ask_router, engineer_ask_router
 from undercover_api.assurance import assurance_router, staff_usage_router
 from undercover_api.audit_chain import Anchor, S3Anchor
@@ -41,7 +41,7 @@ from undercover_api.auth import (
     TokenVerifier,
     require_agent,
 )
-from undercover_api.budget import budget_router
+from undercover_api.budget import budget_router, refuse_over_budget
 from undercover_api.business_settings import engineer_settings_router, staff_settings_router
 from undercover_api.claim_records import record as keep_record
 from undercover_api.claims import (
@@ -56,9 +56,11 @@ from undercover_api.claims import (
     find_claim,
     find_customers,
     find_decision,
+    is_stalled,
     keep_calculation,
     list_claims,
     list_steps,
+    lock_claim,
     manual_version,
     move_claim,
     plans,
@@ -97,6 +99,7 @@ from undercover_api.kill_switch import (
     set_payouts,
 )
 from undercover_api.letters import letters_router
+from undercover_api.limits import WORK, refuse_past
 from undercover_api.live import live_router
 from undercover_api.local_sign_in import LocalIssuer
 from undercover_api.logs import configure_logging, log_requests, redact_names
@@ -131,7 +134,8 @@ from undercover_api.models import (
     StepRequest,
     Trace,
 )
-from undercover_api.output_guard import guarded, note_removed
+from undercover_api.notices import announce
+from undercover_api.output_guard import guarded, guarded_step, note_removed
 from undercover_api.payments import pay, record_payment
 from undercover_api.payout import (
     UnknownPlanError,
@@ -212,7 +216,9 @@ def get_steps(claim_id: ClaimId, _: SignedIn, db: Database) -> list[Step]:
 
 @agent_router.post("/start", operation_id="start_claim")
 def start_claim(claim_id: ClaimId, request: StartRequest, db: Database) -> Claim:
-    """Start a new attempt on a waiting claim, once."""
+    """Start a new attempt on a waiting claim, once; a live one not past the daily budget."""
+    if find_claim(db, claim_id)["source"] != EVALUATION:
+        refuse_over_budget(db)
     if not start_attempt(db, claim_id, request.thread_id):
         find_claim(db, claim_id)
         raise HTTPException(409, f"Claim {claim_id} isn't waiting")
@@ -283,7 +289,7 @@ def record_decision(
     """Record the claim's decision once, as claims manual section 14 asks. The api names who
     made it."""
     check_request(request)
-    claim = find_claim(db, claim_id)
+    claim = on_thread(db, claim_id, request.thread_id)
     # The output guard: personal data the agent wrote never reaches a handler or the customer.
     request, removed = guarded(request)
     current = find_decision(db, claim_id)
@@ -333,6 +339,15 @@ def record_decision(
     return claim_in_full(db, claim_id)
 
 
+def on_thread(db: Connection, claim_id: str, thread_id: str) -> RowMapping:
+    """The claim, if the agent's attempt asking is the one working it now; an attempt the api
+    has since replaced, or a thread the caller made up, is refused."""
+    claim = find_claim(db, claim_id)
+    if claim["thread_id"] != thread_id:
+        raise HTTPException(409, f"Claim {claim_id} isn't being worked on that thread")
+    return claim
+
+
 def maker_name(request: DecisionRequest, version: int) -> str:
     """Who made a decision, as the record names it: never the caller's own words."""
     if request.maker == "hidden_instruction_check":
@@ -343,7 +358,7 @@ def maker_name(request: DecisionRequest, version: int) -> str:
 @agent_router.post("/payment", operation_id="pay_claim")
 def pay_claim(claim_id: ClaimId, request: PaymentRequest, db: Database) -> Claim:
     """Pay an approved claim its payout once; never over the approval limit."""
-    if pay(db, claim_id, request.amount):
+    if pay(db, claim_id, request.thread_id, request.amount):
         set_status(db, claim_id, Status.DECIDED)
     return claim_in_full(db, claim_id)
 
@@ -351,6 +366,7 @@ def pay_claim(claim_id: ClaimId, request: PaymentRequest, db: Database) -> Claim
 @agent_router.post("/hold", operation_id="hold_payment")
 def hold_payment(claim_id: ClaimId, request: HoldRequest, db: Database) -> Claim:
     """Hold an approval's payment for a handler's sign-off, with the reason."""
+    on_thread(db, claim_id, request.thread_id)
     decision = find_decision(db, claim_id)
     if decision is None or decision.decision != DecisionKind.APPROVE:
         find_claim(db, claim_id)
@@ -367,9 +383,10 @@ def hold_payment(claim_id: ClaimId, request: HoldRequest, db: Database) -> Claim
 
 @agent_router.post("/steps", operation_id="record_step", status_code=201)
 def record_step(claim_id: ClaimId, request: StepRequest, db: Database) -> dict[str, str]:
-    """Record one step of the agent's work on the claim."""
+    """Record one step of the agent's work on the claim, with personal data removed first."""
     find_claim(db, claim_id)
-    add_step(db, claim_id, NewStep.model_validate(request.model_dump()))
+    step = request.model_dump() | {"content": guarded_step(request.content)}
+    add_step(db, claim_id, NewStep.model_validate(step))
     return {"recorded": "step"}
 
 
@@ -470,9 +487,11 @@ def refuse_evaluation_copy(db: Connection, claim_id: str) -> None:
 
 
 @staff_router.post("/claims/{claim_id}/work", operation_id="work_claim")
-def work_claim(claim_id: ClaimId, _: SignedIn, db: Database, service: AgentCalls) -> Claim:
+def work_claim(claim_id: ClaimId, handler: SignedIn, db: Database, service: AgentCalls) -> Claim:
     """Ask the agent to work a waiting claim, or to take a sent-back one up again."""
     refuse_evaluation_copy(db, claim_id)
+    refuse_over_budget(db)
+    refuse_past(db, WORK, handler.handler_id)
     handover = hand_over(db, claim_id, service)
     try:
         ask_agent(db, handover.ask)
@@ -488,6 +507,8 @@ def retry_claim(claim_id: ClaimId, handler: SignedIn, db: Database, service: Age
     """Ask the agent to carry a stalled claim on from where it stopped, as the handler signed
     in."""
     refuse_evaluation_copy(db, claim_id)
+    refuse_over_budget(db)
+    refuse_past(db, WORK, handler.handler_id)
     recovery = take_stalled(db, claim_id)
     try:
         ask_agent(db, lambda: service.carry_on(claim_id, recovery.thread_id))
@@ -576,6 +597,7 @@ def send_back_claim(
 ) -> Claim:
     """Send a held decision back to the agent with a note, as the handler signed in; the
     agent decides again."""
+    refuse_over_budget(db)
     decision = held(db, claim_id, Status.SENT_BACK)
     db.execute(
         insert(sent_back).values(
@@ -618,28 +640,50 @@ def override_decision(
 ) -> Claim:
     """Put a senior handler's own decision in place of the agent's, with a reason code. An
     approval is paid at once as the handler's sign-off; nothing already paid can change."""
+    # Locked first: a second decision at the same moment waits, then sees this one.
+    claim = lock_claim(db, claim_id)
     refuse_evaluation_copy(db, claim_id)
-    claim = find_claim(db, claim_id)
     current = find_decision(db, claim_id)
     if current is None or claim["status"] not in OVERRIDABLE:
         raise HTTPException(409, f"Claim {claim_id} has no decision to override")
     return put_handler_decision(db, claim_id, request, handler, "overrode the decision")
 
 
+def unworked(claim: RowMapping, current: Decision | None) -> bool:
+    """Whether the agent hasn't got to a claim: waiting for it, or stopped partway (stalled)
+    before deciding. A handler decides one by hand while the agent is off or down."""
+    if current is not None:
+        return False
+    return claim["status"] == Status.WAITING or is_stalled(claim["status"], claim["heartbeat_at"])
+
+
 @staff_router.post("/claims/{claim_id}/decide", operation_id="decide_referral")
 def decide_referral(
     claim_id: ClaimId, request: OverrideRequest, handler: SignedIn, db: Database
 ) -> Claim:
-    """Decide a claim the agent referred to a person, as any handler: approve or decline, with a
-    reason code. An approval over the approval limit is a senior handler's to decide."""
+    """Decide a claim the agent referred to a person, or one it hasn't worked (waiting, or
+    stalled before deciding), as any handler: approve or decline, with a reason code. An approval
+    over the approval limit is a senior handler's to decide."""
+    # Locked first: a second decision at the same moment waits, then sees this one.
+    claim = lock_claim(db, claim_id)
     refuse_evaluation_copy(db, claim_id)
-    claim = find_claim(db, claim_id)
     current = find_decision(db, claim_id)
     referred = current is not None and current.decision == DecisionKind.REFER
-    if not referred or claim["status"] not in (Status.DECIDED, Status.LEFT_FOR_HANDLER):
-        raise HTTPException(409, f"Claim {claim_id} isn't referred to a person")
+    by_hand = unworked(claim, current)
+    if not by_hand and (
+        not referred or claim["status"] not in (Status.DECIDED, Status.LEFT_FOR_HANDLER)
+    ):
+        raise HTTPException(
+            409, f"Claim {claim_id} isn't referred to a person, or waiting for the agent"
+        )
+    if by_hand and claim["status"] == Status.WAITING and agent_on(db):
+        # The agent is about to take it, screened and checked by the guardian: a handler decides
+        # a waiting claim only while the agent is switched off (a stalled one, any time).
+        raise HTTPException(
+            409, f"The agent is on and works claim {claim_id}; switch it off to decide by hand"
+        )
     if request.decision == DecisionKind.REFER:
-        raise HTTPException(422, "Approve or decline it; it's already referred")
+        raise HTTPException(422, "Approve or decline it; a person decides it now")
     if current is not None and current.by_screening and not handler.can_approve_over_limit:
         # The hidden-instruction check stopped this one: the guardian would hold the agent's own
         # approval of it for a senior handler, and a handler's approval is held to the same.
@@ -651,18 +695,83 @@ def decide_referral(
         raise HTTPException(
             403, f"Over your approval limit of {dollars(limit)}: a senior handler decides this one"
         )
-    return put_handler_decision(db, claim_id, request, handler, "decided the referral")
+    did = "decided the claim by hand, without the agent" if by_hand else "decided the referral"
+    return put_handler_decision(db, claim_id, request, handler, did)
+
+
+def take_unworked(db: Connection, claim: RowMapping) -> bool:
+    """Move a claim the agent hasn't got to into decided, only if nothing has touched it since it
+    was read: not the agent starting it, nor carrying a stalled one on. Says whether it moved."""
+    same_beat = (
+        claims.c.heartbeat_at.is_(None)
+        if claim["heartbeat_at"] is None
+        else claims.c.heartbeat_at == claim["heartbeat_at"]
+    )
+    moved = db.execute(
+        update(claims)
+        .where(
+            claims.c.claim_id == claim["claim_id"],
+            claims.c.status == claim["status"],
+            claims.c.attempts == claim["attempts"],
+            same_beat,
+        )
+        .values(status=Status.DECIDED)
+    )
+    if moved.rowcount == 1:
+        announce(db, find_claim(db, claim["claim_id"]))
+    return moved.rowcount == 1
+
+
+def first_decision(  # noqa: PLR0913 - one record, said in full
+    db: Connection,
+    claim_id: str,
+    request: OverrideRequest,
+    handler: Handler,
+    *,
+    stamp: str,
+    override: dict[str, Any],
+) -> None:
+    """Record a handler's decision on a claim the agent never decided: the same record the
+    agent's would be, with the handler as the maker and their reason code as the override."""
+    approve = request.decision == DecisionKind.APPROVE
+    if (
+        insert_if_new(
+            db,
+            decisions,
+            claim_id=claim_id,
+            decision=request.decision,
+            payout=request.payout,
+            calculation=None,
+            section=BY_HAND_SECTION,
+            reason=request.note,
+            decided_by=handler.name,
+            decided_at=stamp,
+            manual_version=manual_version(db),
+            approval_limit=approval_limit(db),
+            checklist=[],
+            override=override,
+            signed_off_by=handler.name if approve else None,
+            signed_off_by_id=handler.handler_id if approve else None,
+            signed_off_at=stamp if approve else None,
+        )
+        is None
+    ):
+        raise HTTPException(409, f"Claim {claim_id} changed; reload and try again")
+
+
+# What a decision made by hand relied on, in place of the manual sections the agent cites.
+BY_HAND_SECTION = "A handler's own assessment; the agent didn't work it"
 
 
 def put_handler_decision(
     db: Connection, claim_id: str, request: OverrideRequest, handler: Handler, did: str
 ) -> Claim:
-    """Put a handler's own decision in place of the agent's decision (checked by the caller),
-    recorded as an override with its reason code; an approval is paid at once as the handler's
-    sign-off."""
+    """Put a handler's own decision in place of the agent's decision, or on a claim the agent
+    hasn't worked (checked by the caller), recorded as an override with its reason code; an
+    approval is paid at once as the handler's sign-off."""
     claim = find_claim(db, claim_id)
     current = find_decision(db, claim_id)
-    if current is None:
+    if current is None and not unworked(claim, current):
         raise HTTPException(409, f"Claim {claim_id} has no decision")
     if db.execute(select(payments.c.claim_id).where(payments.c.claim_id == claim_id)).first():
         raise HTTPException(409, f"Claim {claim_id} has already been paid")
@@ -679,39 +788,48 @@ def put_handler_decision(
         raise HTTPException(
             422, f"An override pays at most {dollars(ceiling)}: the amount claimed, within the plan"
         )
-    if not move_claim(db, claim_id, claim["status"], Status.DECIDED):
+    moved = (
+        take_unworked(db, claim)
+        if current is None
+        else move_claim(db, claim_id, claim["status"], Status.DECIDED)
+    )
+    if not moved:
         raise HTTPException(409, f"Claim {claim_id} changed; reload and try again")
     stamp = now()
-    # The calculation stays only when the amount does; a new amount is the handler's own.
-    kept = current.calculation if same_amount(request.payout, current.payout) else None
-    override = {
+    override: dict[str, Any] = {
         "reason_code": request.reason_code,
         "note": request.note,
         "by": handler.name,
         "by_id": handler.handler_id,
         "at": stamp,
-        "previous_decision": current.decision,
-        "previous_payout": current.payout,
-        # What the agent did stays countable after a person's decision replaces it.
-        "previous_decided_by": current.decided_by,
-        "previous_decided_at": current.decided_at,
-        "previous_hold_reason": current.hold_reason,
+        # What the agent did stays countable after a person's decision replaces it; all None
+        # when the agent never worked the claim.
+        "previous_decision": current and current.decision,
+        "previous_payout": current and current.payout,
+        "previous_decided_by": current and current.decided_by,
+        "previous_decided_at": current and current.decided_at,
+        "previous_hold_reason": current and current.hold_reason,
     }
-    db.execute(
-        update(decisions)
-        .where(decisions.c.claim_id == claim_id)
-        .values(
-            decision=request.decision,
-            payout=request.payout,
-            calculation=kept and kept.model_dump(),
-            decided_by=handler.name,
-            decided_at=stamp,
-            override=override,
-            signed_off_by=handler.name if approve else None,
-            signed_off_by_id=handler.handler_id if approve else None,
-            signed_off_at=stamp if approve else None,
+    if current is None:
+        first_decision(db, claim_id, request, handler, stamp=stamp, override=override)
+    else:
+        # The calculation stays only when the amount does; a new amount is the handler's own.
+        kept = current.calculation if same_amount(request.payout, current.payout) else None
+        db.execute(
+            update(decisions)
+            .where(decisions.c.claim_id == claim_id)
+            .values(
+                decision=request.decision,
+                payout=request.payout,
+                calculation=kept and kept.model_dump(),
+                decided_by=handler.name,
+                decided_at=stamp,
+                override=override,
+                signed_off_by=handler.name if approve else None,
+                signed_off_by_id=handler.handler_id if approve else None,
+                signed_off_at=stamp if approve else None,
+            )
         )
-    )
     before = db.execute(
         select(func.max(claim_overrides.c.nth)).where(claim_overrides.c.claim_id == claim_id)
     ).scalar_one()

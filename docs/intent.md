@@ -106,7 +106,7 @@ Measured on the evaluation set before each release, and on live claims in shadow
 | Each audience signs in through its own issuer, all with MFA | Built as code: customers need an authenticator, and a flag moves the staff pools to Entra ID, though the apps' redirect to it isn't built; locally the sign-in is a stand-in |
 | Every PR scanned (Gitleaks, Semgrep, CodeQL, Trivy, Checkov) | Built |
 | Recovery: claims wait safely if agents are down | Built (agent switch) |
-| Recovery: handlers decide those claims by hand | Not built yet: [#197](https://github.com/euginevd/travel-claims/issues/197) |
+| Recovery: handlers decide those claims by hand | Built: any handler decides a claim waiting while the agent is off, or one it stalled on, within the same limits as a referral ([#197](https://github.com/euginevd/travel-claims/issues/197)) |
 | Dev, test and prod accounts from the landing zone | Built as code; nothing is deployed, and prod runs only behind a gate that needs a second person (decision 96) |
 
 ## 4. Dependencies
