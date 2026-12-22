@@ -12,7 +12,7 @@ Claims come in through the apps, the api starts the claim agent on AgentCore, th
 | GitHub deploy and plan roles over OIDC, state bucket | The pipeline | Read from the GitHub environment's variables |
 | VPC with private subnets, VPC endpoints | Functions, the agent and the database's endpoint | Read from the GitHub environment's variables |
 | KMS key, permissions boundary | Encryption; the most any of the app's roles may do | The key found by its alias, the boundary from the environment's variables |
-| Australian inference profile, Bedrock invocation logging | Model calls | The profile found by its name; the logging setting is the landing zone's |
+| Bedrock invocation logging | Model calls | The logging setting is the landing zone's; the app makes its own profile per model (decision 100) |
 | WAF for CloudFront, backups, Access Analyzer | Platform controls | Expected from the platform |
 | Entra ID for staff | Handlers and engineers | Reference code, off: `STAFF_SIGN_IN=entra` moves the pools to it; the apps' redirect to the sign-in page isn't built |
 | The team's GitHub repo | travel-claims itself | Built as code, in the same tenant |
@@ -67,11 +67,17 @@ GitHub Actions, with the landing zone's deploy role per account:
 
 1. Pull request: lint, types, unit and web tests, Gitleaks, Semgrep, CodeQL, Trivy, Checkov, Terraform plan.
 2. Quality gate: the exam against the floors and the red team; any drop fails.
-3. Merge: build images with an SBOM, scan them, push to ECR.
+3. Merge: build images with an SBOM, scan them, push to ECR; a separate job signs each and attests its build record and SBOM (decision 95).
 4. Deploy to dev, then test with the full exam and red team.
-5. Prod: wired but disabled in this repo; in an insurer it raises a change record, waits for approval, and starts in shadow.
+5. Prod: behind the prod gate, which needs a second person to approve (decision 96); never run in this repo. In an insurer it raises a change record, waits for approval, and starts in shadow.
 
-The workflows are apps, images, aws, quality, promote, security and codeql. The ones that deploy (images, aws and promote) do nothing until the repository variable `PROJECT_NAME` is set, and it isn't. `promote` takes a release through test, the whole exam and the red team, then prod. Its prod jobs are off in the file itself, and nothing else can name prod.
+Each deploy runs only the digests that pass the release check (`scripts/verify-release.sh`): signed by the sign workflow on main, at the commit they were built from, with their build record and SBOM, and not revoked.
+
+Kubernetes is a second runtime (decision 97): the app as Kustomize in `deploy/k8s`, deployed by Argo CD from Git. The namespace admits only images signed by the sign workflow, by digest and hardened, and changes only through Git or break-glass. It's proved on a kind cluster in CI. On AWS, the EKS unit (`infra/aws/kubernetes`) runs the backend on Auto Mode, with Pod Identity roles for the api, the agent and the Copilot and the web apps left on CloudFront; it's built but off.
+
+The workflows are apps, images, sign, supply-chain, kubernetes, aws, quality, promote, security, codeql, agent-approval, ai-review and model-evals. The ones that deploy (images, aws and promote) do nothing until the repository variable `PROJECT_NAME` is set, and it isn't. `promote` takes a release through test, the whole exam and the red team, then prod. Its prod jobs run only past the prod gate, which needs a reviewer who can't approve their own release (decision 96), and nothing else can name prod. `supply-chain` proves the signing and the release check on GHCR, with no AWS; `kubernetes` proves the app on kind, deployed by Argo CD and admitted only if signed.
+
+The coding agent is held to the pipeline like any other actor (decision 98). `agent-approval`, a required check, holds a pull request its GitHub App opened or pushed to until a person approves the latest commit; the App has no workflows permission, so it can't change that check. `ai-review` posts Claude's advisory review on each pull request, with no pull request code run beside the key. `model-evals` runs the tiny evaluation set and six red-team attacks on a pull request that changes a prompt or a model, in an environment a person approves each run of. Its hooks (`.claude/hooks/`) make edits to the workflows, policies and cloud code wait for a person, and run the fast checks before it stops.
 
 ## 6. Repo
 
@@ -87,6 +93,7 @@ travel-claims/
   packages/web-core/                       shared web code
   data/                                    synthetic records, receipts, exam sets
   infra/aws/                               Terraform units, one state per environment
+  deploy/                                  Kubernetes (Kustomize) and Argo CD (decision 97)
   e2e/                                     browser tests and the walkthrough recorder
   docs/                                    intent, decisions, spec, runbooks
   .github/workflows/
@@ -193,7 +200,7 @@ The sandbox works about 25 claims a day. This section works out what changes at 
 3. **Bedrock quotas, raised ahead of time.** Tokens and requests a minute for each model in Sydney. Australian data stays in Australia, so there's no overflow to other regions: the quota is the ceiling.
 4. **One session per claim on AgentCore Runtime** ([#185](https://github.com/euginevd/travel-claims/issues/185)), and claims picked up again after a restart, so a long day never loses work in flight.
 5. **Cost controls for each agent.** Prompt caching for the instructions and the policy wording, which every claim reads; the judge grading a sample rather than every claim; a budget for each agent, with a circuit breaker that stops it, not the whole team.
-6. **Limits and contention in the database.** Rate limits counted in the database ([#187](https://github.com/euginevd/travel-claims/issues/187)), and care with rows every worker writes (the queue, the settings) on Aurora DSQL.
+6. **Contention in the database.** Rate limits are already counted in the database, one row per person an hour; the care is with rows every worker writes (the queue, the settings, a busy person's count) on Aurora DSQL.
 7. **Observability by sampling.** Every referral's trace kept in full, a sample of the rest, and the Overview's figures from aggregates rather than a count of every row.
 
 ### 10.3 What stays the same

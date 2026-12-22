@@ -17,6 +17,7 @@ variables {
   permissions_boundary_arn = "arn:aws:iam::111122223333:policy/tcla-test-boundary"
   vpc_id                   = "vpc-0aa"
   subnet_ids               = ["subnet-0aa", "subnet-0bb"]
+  image_digests            = { agent = "sha256:4444444444444444444444444444444444444444444444444444444444444444" }
 }
 
 run "landing_zone_uses_vended_parts" {
@@ -33,7 +34,7 @@ run "landing_zone_uses_vended_parts" {
   }
 
   assert {
-    condition     = aws_bedrockagentcore_agent_runtime.agent.environment_variables["MODEL_PROFILES"] == "claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/vendedtest"
+    condition     = aws_bedrockagentcore_agent_runtime.agent.environment_variables["MODEL_PROFILES"] == "claude-haiku-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testhaiku,claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testsonnet"
     error_message = "The agent calls the landing zone's profile."
   }
 }
@@ -82,4 +83,24 @@ run "receipts_stay_in_australia" {
   }
 
   expect_failures = [var.receipt_reader]
+}
+
+# Decision 95: the agent runs the digest that passed the release check, and nothing else.
+run "the_agent_runs_the_checked_digest" {
+  command = plan
+
+  assert {
+    condition     = one(one(aws_bedrockagentcore_agent_runtime.agent.agent_runtime_artifact).container_configuration).container_uri == "111122223333.dkr.ecr.ap-southeast-2.amazonaws.com/tcla/app@sha256:4444444444444444444444444444444444444444444444444444444444444444"
+    error_message = "The agent runs the digest it was given."
+  }
+}
+
+run "the_agent_cannot_deploy_a_tag" {
+  command = plan
+
+  variables {
+    image_digests = { agent = "sha256:latest" }
+  }
+
+  expect_failures = [var.image_digests]
 }

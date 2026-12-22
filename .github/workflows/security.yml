@@ -71,6 +71,11 @@ jobs:
           docker run --rm -v "$PWD:/repo" bridgecrew/checkov:3.4.3@sha256:bfe9d70bb7f044aba49bd99675813445f106dee6072da583f51008cb667f3a63 -d /repo/infra --quiet --compact -o cli -o json --output-file-path console,/repo/checkov.json || code=$?
           python3 scripts/security-report.py parse checkov checkov.json summary/checkov.json
           exit $code
+      # The Kubernetes manifests as written (decision 97); deploy/k8s/.checkov.yaml lists what admission covers instead.
+      - name: Checkov, Kubernetes
+        if: always()
+        run: |
+          docker run --rm -v "$PWD:/repo" bridgecrew/checkov:3.4.3@sha256:bfe9d70bb7f044aba49bd99675813445f106dee6072da583f51008cb667f3a63 --config-file /repo/deploy/k8s/.checkov.yaml -d /repo/deploy/k8s --quiet --compact
       # No AWS access and no state, so it runs on every PR, whatever it changes; the aws workflow's plan needs both.
       # The image is the same version as TF_VERSION in aws.yml.
       # Then each unit's tests, on mocked providers: they only plan, so nothing is created or run.

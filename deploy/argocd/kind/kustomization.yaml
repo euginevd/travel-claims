@@ -1,0 +1,7 @@
+# Argo CD on the CI cluster: the two projects and an Application for each half. The workflow sets each
+# Application's revision to the commit under test, and the app's images to the digests the release check passed.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../projects
+  - applications.yaml

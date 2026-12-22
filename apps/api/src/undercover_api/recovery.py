@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import Connection, select, update
 
 from undercover_api.auth import Database, SignedIn, require_agent
+from undercover_api.budget import refuse_over_budget
 from undercover_api.claims import add_step, claim_in_full, find_claim, is_stalled, move_claim
 from undercover_api.db import claims, now
 from undercover_api.evaluations import EVALUATION, version_for_attempt
@@ -112,6 +113,7 @@ def record_heartbeat(claim_id: ClaimId, request: HeartbeatRequest, db: Database)
 @agent_claim_router.post("/recover", operation_id="recover_claim")
 def recover_claim(claim_id: ClaimId, db: Database) -> Claim:
     """Take one of the agent's stalled claims to carry it on, up to AUTOMATIC_RECOVERIES."""
+    refuse_over_budget(db)
     recovery = take_stalled(db, claim_id, cap=AUTOMATIC_RECOVERIES)
     note_recovery(db, claim_id, recovery, "The agent's watchdog")
     return claim_in_full(db, claim_id)

@@ -1,0 +1,19 @@
+# Checkov for the Kubernetes manifests (security.yml), which scans the files as written, before Kustomize. Each
+# skip is a check the raw files can't pass by design, with what covers it instead (decision 97).
+framework:
+  - kubernetes
+skip-check:
+  # The default namespace: Kustomize sets undercover on every object (deploy/k8s/app/kustomization.yaml).
+  - CKV_K8S_21
+  # Image digest and tag: the images are placeholders on purpose. The release step sets each digest after the
+  # release check, and admission refuses a tag (undercover-images) or an unsigned image (Kyverno).
+  - CKV_K8S_43
+  - CKV_K8S_14
+  # CPU limits: requests only, so a busy pod isn't throttled while the node is idle; memory limits are required
+  # (undercover-hardening).
+  - CKV_K8S_11
+  # A UID above 10000: the web apps and the database run as their images' own users (101 and 999); Pod Security
+  # "restricted" refuses root.
+  - CKV_K8S_40
+  # Secrets as files: the apps read their settings from the environment, as they do on Lambda.
+  - CKV_K8S_35

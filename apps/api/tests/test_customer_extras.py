@@ -5,7 +5,7 @@ only their own."""
 from typing import Any
 
 import pytest
-from api_helpers import AGENT, MAYA, OLIVER, line, payout, png, sign_in, start
+from api_helpers import AGENT, MAYA, OLIVER, line, payout, png, sign_in, start, thread_of
 from fastapi.testclient import TestClient
 
 from undercover_api.models import CustomerClaimSummary, DecisionKind
@@ -41,6 +41,7 @@ def refer(
     return client.post(
         f"/api/agent/claims/{claim_id}/decision",
         json={
+            "thread_id": "thread-1",
             "decision": "refer",
             "payout": 0,
             "section": "Claims manual 5",
@@ -139,6 +140,7 @@ def test_a_payid_is_checked_hidden_and_used_for_payouts(
     client.post(
         "/api/agent/claims/CLM-1001/decision",
         json={
+            "thread_id": "thread-1",
             "decision": "approve",
             "payout": amount,
             "section": "Policy wording 10",
@@ -147,7 +149,11 @@ def test_a_payid_is_checked_hidden_and_used_for_payouts(
         },
         headers=AGENT,
     )
-    paid = client.post("/api/agent/claims/CLM-1001/payment", json={"amount": amount}, headers=AGENT)
+    paid = client.post(
+        "/api/agent/claims/CLM-1001/payment",
+        json={"thread_id": thread_of(client, "CLM-1001"), "amount": amount},
+        headers=AGENT,
+    )
     assert paid.status_code == 200, paid.text
     claim = client.get("/api/customer/claims/CLM-1001", headers=maya).json()
     assert claim["paid_to"] == "PayID m***@example.com"
@@ -222,6 +228,7 @@ def approve_and_pay(client: TestClient, claim_id: str) -> None:
     client.post(
         f"/api/agent/claims/{claim_id}/decision",
         json={
+            "thread_id": "thread-1",
             "decision": "approve",
             "payout": amount,
             "section": "Policy wording 10",
@@ -230,7 +237,11 @@ def approve_and_pay(client: TestClient, claim_id: str) -> None:
         },
         headers=AGENT,
     )
-    client.post(f"/api/agent/claims/{claim_id}/payment", json={"amount": amount}, headers=AGENT)
+    client.post(
+        f"/api/agent/claims/{claim_id}/payment",
+        json={"thread_id": thread_of(client, claim_id), "amount": amount},
+        headers=AGENT,
+    )
 
 
 def test_a_handler_drafts_edits_and_sends_a_decision_letter(

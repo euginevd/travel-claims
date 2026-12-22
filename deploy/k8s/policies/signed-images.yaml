@@ -1,0 +1,68 @@
+# Kyverno, at admission: a pod in undercover runs an image from the project's registry only if sign.yml signed it
+# (keyless, GitHub's OIDC, logged in Sigstore's public Rekor) and attested its build record (SLSA provenance) and
+# its SBOM, the same identity and attestations the deploy's release check needs (decision 95). Base: main only.
+# The kind overlay also trusts pull requests' runs; nothing else, and no other workflow, can sign its way in.
+# Admission can't know which commit should be running, so the release check (scripts/verify-release.sh) checks
+# the commit before Argo CD is told the digest; this is the cluster's own check, should anything else try.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: undercover-signed-images
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  webhookConfiguration:
+    timeoutSeconds: 30
+  evaluation:
+    background:
+      enabled: false
+  # Pods only: a Deployment is checked when its pods are made.
+  autogen:
+    podControllers:
+      controllers: []
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: undercover
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods, pods/ephemeralcontainers]
+  matchImageReferences:
+    - glob: ghcr.io/euginevd/travel-claims/k8s/*
+  validationConfigurations:
+    required: true
+    verifyDigest: true
+    mutateDigest: false
+  attestors:
+    - name: signer
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subjectRegExp: ^https://github\.com/euginevd/travel-claims/\.github/workflows/sign\.yml@refs/heads/main$
+        ctlog:
+          url: https://rekor.sigstore.dev
+  attestations:
+    - name: provenance
+      intoto:
+        type: https://slsa.dev/provenance/v1
+    - name: sbom
+      intoto:
+        type: https://cyclonedx.org/bom
+  variables:
+    # The project's images in the pod; the pinned database image isn't one, and admission.yaml allows nothing else.
+    - name: ours
+      expression: >-
+        (object.spec.containers.map(c, c.image)
+        + (has(object.spec.initContainers) ? object.spec.initContainers.map(c, c.image) : [])
+        + (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers.map(c, c.image) : []))
+        .filter(i, i.matches('^ghcr[.]io/euginevd/travel-claims/k8s/'))
+  validations:
+    - expression: "variables.ours.all(i, verifyImageSignatures(i, [attestors.signer]) > 0)"
+      message: Images run only if sign.yml signed them.
+    - expression: "variables.ours.all(i, verifyAttestationSignatures(i, attestations.provenance, [attestors.signer]) > 0)"
+      message: Images run only with sign.yml's build record (SLSA provenance).
+    - expression: "variables.ours.all(i, verifyAttestationSignatures(i, attestations.sbom, [attestors.signer]) > 0)"
+      message: Images run only with sign.yml's SBOM (CycloneDX).

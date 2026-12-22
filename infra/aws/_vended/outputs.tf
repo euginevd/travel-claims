@@ -36,11 +36,11 @@ output "models" {
 }
 
 output "model_profiles" {
-  description = "Model names the landing zone gives its own profile, as name=ARN pairs (MODEL_PROFILES)"
-  value       = local.app_profile == null ? "" : "claude-sonnet-5-5=${local.app_profile}"
+  description = "The app's own profile for each model, as name=ARN pairs (MODEL_PROFILES); empty when standalone"
+  value       = join(",", [for name, arn in local.own_profiles : "${name}=${arn}"])
 }
 
 output "model_profile_arns" {
   description = "The same profiles' ARNs, for the roles that call them"
-  value       = compact([local.app_profile])
+  value       = values(local.own_profiles)
 }

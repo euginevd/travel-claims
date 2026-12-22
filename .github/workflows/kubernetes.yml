@@ -1,0 +1,279 @@
+name: kubernetes
+
+# Decision 97: the whole app on Kubernetes, deployed by Argo CD from Git, admitted only if signed, proved on a kind
+# cluster without AWS. Builds the eight images as docker-compose.yml does (Trivy scan, then each one's SBOM), pushes
+# them to GHCR under k8s/, and has sign.yml sign each and attest its build record and SBOM. Then on kind: Kyverno
+# and Argo CD, pinned; Argo CD syncs the admission policies from Git, then the app at the digests the release check
+# passed; the browser tests run against it; and the cluster's rules are proved both ways (scripts/prove-k8s.sh).
+# A pull request from a fork has no write token, so it builds nothing here; the workflow lint still checks it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/**
+      - packages/**
+      - data/**
+      - deploy/**
+      - e2e/**
+      - pyproject.toml
+      - uv.lock
+      - scripts/install-cosign.sh
+      - scripts/install-kind.sh
+      - scripts/kind-cluster.sh
+      - scripts/cluster-platform.sh
+      - scripts/k8s-release.sh
+      - scripts/prove-k8s.sh
+      - scripts/verify-release.sh
+      - .github/workflows/sign.yml
+      - .github/workflows/kubernetes.yml
+  pull_request:
+    paths:
+      - apps/**
+      - packages/**
+      - data/**
+      - deploy/**
+      - e2e/**
+      - pyproject.toml
+      - uv.lock
+      - scripts/install-cosign.sh
+      - scripts/install-kind.sh
+      - scripts/kind-cluster.sh
+      - scripts/cluster-platform.sh
+      - scripts/k8s-release.sh
+      - scripts/prove-k8s.sh
+      - scripts/verify-release.sh
+      - .github/workflows/sign.yml
+      - .github/workflows/kubernetes.yml
+  # Weekly, so a change in Kubernetes, Kyverno, Argo CD or Sigstore that breaks the path shows up early.
+  schedule:
+    - cron: '0 21 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kubernetes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, context, agent, copilot, portal, dashboard, console, home]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # pushes the image to GHCR
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # As docker-compose.yml builds them, with the sign-in stand-in the browser tests use (the api allows it only
+      # with ENVIRONMENT=local, which the kind overlay sets).
+      - name: Build
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/k8s/$APP:$GITHUB_SHA"
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          args=()
+          case "$APP" in portal | dashboard | console) args=(--build-arg VITE_LOCAL_SIGN_IN=true) ;; esac
+          docker build --platform linux/amd64 --provenance=false "${args[@]}" -f "apps/$APP/Dockerfile" -t "$image" .
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Trivy, the image
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE"
+
+      - name: Trivy, SBOM of the image
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb image --format cyclonedx --output "/out/sbom-$APP.cdx.json" "$IMAGE"
+
+      - name: Push
+        env:
+          IMAGE: ${{ steps.build.outputs.image }}
+        run: |
+          docker push "$IMAGE"
+          pushed=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          echo "${pushed#*@}" > "digest-$APP.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-k8s-${{ matrix.app }}
+          path: |
+            sbom-${{ matrix.app }}.cdx.json
+            digest-${{ matrix.app }}.txt
+          retention-days: 90
+
+  # Two tiny images, unique to this run, for the cases that must be refused: one never signed, one the cluster job
+  # signs as the wrong workflow.
+  fixtures:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write # pushes the two test images
+    outputs:
+      unsigned: ${{ steps.push.outputs.unsigned }}
+      other: ${{ steps.push.outputs.other }}
+    steps:
+      - name: Push
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="ghcr.io/${GITHUB_REPOSITORY,,}/k8s/fixture"
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for kind in unsigned other; do
+            mkdir -p "fixture-$kind"
+            echo "$GITHUB_SHA $kind" > "fixture-$kind/id"
+            printf 'FROM scratch\nCOPY id /id\n' > "fixture-$kind/Dockerfile"
+            docker build --provenance=false -t "$base:$GITHUB_SHA-$kind" "fixture-$kind"
+            docker push "$base:$GITHUB_SHA-$kind"
+            echo "$kind=$(docker inspect --format '{{index .RepoDigests 0}}' "$base:$GITHUB_SHA-$kind")" >> "$GITHUB_OUTPUT"
+          done
+
+  sign:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [api, context, agent, copilot, portal, dashboard, console, home]
+    uses: ./.github/workflows/sign.yml # zizmor: ignore[self-repository] actionlint doesn't know the $/ form yet
+    permissions:
+      contents: read
+      id-token: write # the signing certificate
+      attestations: write # the build record and SBOM, kept by GitHub
+      packages: write # the signature and attestations, next to the image on GHCR
+    with:
+      registry: ghcr
+      path: k8s/
+      app: ${{ matrix.app }}
+      artifact: build-k8s-${{ matrix.app }}
+
+  cluster:
+    needs: [sign, fixtures]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write # signs the wrong-signer test image with this workflow's own identity
+      packages: write # that signature, on GHCR
+      attestations: read # the release check reads the build records and SBOMs
+    env:
+      # Throwaway values for a cluster that lives only in this job, as the e2e job in apps.yml uses.
+      POSTGRES_USER: undercover
+      POSTGRES_PASSWORD: e2e-only
+      POSTGRES_DB: undercover
+      HANDLER_PASSWORD: e2e-only
+      UNDERCOVER_API_KEY: e2e-only-key-for-a-throwaway-stack-000
+      ANTHROPIC_API_KEY: sk-ant-not-a-real-key
+      ANTHROPIC_WORKSPACE_ID: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install cosign, kind and kubectl
+        run: |
+          bash scripts/install-cosign.sh
+          bash scripts/install-kind.sh
+
+      - name: Cluster, Kyverno and Argo CD
+        run: bash scripts/kind-cluster.sh
+
+      # The same check the AWS deploy runs (verify-release.sh), on each image before Argo CD hears of it.
+      - name: Release check
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          images=$(bash scripts/k8s-release.sh "ghcr.io/${GITHUB_REPOSITORY,,}/k8s" "$GITHUB_SHA" "$GITHUB_REF")
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+          jq -r '.[] | "- `\(.)`"' <<< "$images" | { echo "### Released, after the release check"; cat; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Argo CD reads this commit from GitHub, as it would main: the policies first, in force before the app.
+      - name: Argo CD syncs the policies
+        env:
+          UNSIGNED: ${{ needs.fixtures.outputs.unsigned }}
+        run: |
+          kubectl kustomize deploy/argocd/kind \
+            | yq 'select(.kind == "AppProject" or .metadata.name == "undercover-policies")
+                  | (select(.kind == "Application") | .spec.source.targetRevision) = strenv(GITHUB_SHA)' \
+            | kubectl apply -f -
+          kubectl -n argocd wait application/undercover-policies --for=jsonpath='{.status.sync.status}'=Synced --timeout=5m
+          kubectl -n argocd wait application/undercover-policies --for=jsonpath='{.status.health.status}'=Healthy --timeout=5m
+          # Kyverno takes a moment to start enforcing a new policy: wait until it refuses an image nobody signed.
+          bash scripts/prove-k8s.sh --ready "$UNSIGNED"
+
+      # Never in Git: made here from the throwaway values above.
+      - name: The app's secret
+        run: |
+          kubectl -n undercover create secret generic undercover \
+            --from-literal=POSTGRES_USER="$POSTGRES_USER" --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+            --from-literal=POSTGRES_DB="$POSTGRES_DB" --from-literal=HANDLER_PASSWORD="$HANDLER_PASSWORD" \
+            --from-literal=UNDERCOVER_API_KEY="$UNDERCOVER_API_KEY" --from-literal=ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
+            --from-literal=ANTHROPIC_WORKSPACE_ID="$ANTHROPIC_WORKSPACE_ID"
+
+      - name: Argo CD syncs the app
+        env:
+          IMAGES: ${{ steps.release.outputs.images }}
+        run: |
+          kubectl kustomize deploy/argocd/kind \
+            | yq 'select(.kind == "Application" and .metadata.name == "undercover")
+                  | .spec.source.targetRevision = strenv(GITHUB_SHA)
+                  | .spec.source.kustomize.images = (strenv(IMAGES) | from_yaml)' \
+            | kubectl apply -f -
+          kubectl -n argocd wait application/undercover --for=jsonpath='{.status.sync.status}'=Synced --timeout=10m
+          kubectl -n argocd wait application/undercover --for=jsonpath='{.status.health.status}'=Healthy --timeout=15m
+          kubectl -n undercover get pods -o wide
+
+      - name: Browser tests, without model calls
+        run: >-
+          docker run --rm --network host --ipc host -v "$PWD/e2e:/e2e" -w /e2e
+          mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+          sh -c "npm ci --ignore-scripts && npx playwright test --grep-invert @model"
+
+      - name: The cluster's rules, both ways
+        env:
+          IMAGES: ${{ steps.release.outputs.images }}
+          UNSIGNED: ${{ needs.fixtures.outputs.unsigned }}
+          OTHER: ${{ needs.fixtures.outputs.other }}
+        run: |
+          # The "other" image gets a real keyless signature, just not from the workflow the cluster trusts.
+          cosign sign --yes "$OTHER" > /dev/null 2>&1 || { echo "::error::Couldn't sign $OTHER"; exit 1; }
+          signed=$(jq -r '.[] | select(startswith("undercover/home=")) | sub("^undercover/home="; "")' <<< "$IMAGES")
+          bash scripts/prove-k8s.sh "$signed" "$UNSIGNED" "$OTHER"
+
+      - name: State on failure
+        if: failure()
+        run: |
+          kubectl -n argocd get applications -o wide || true
+          kubectl -n argocd get application undercover -o jsonpath='{.status.conditions}{"\n"}{.status.operationState.message}{"\n"}' || true
+          kubectl -n undercover get all,events --sort-by=.lastTimestamp || true
+          for d in $(kubectl -n undercover get deploy,statefulset -o name 2>/dev/null); do
+            echo "== $d"; kubectl -n undercover logs "$d" --tail 80 --all-containers || true
+          done
+          kubectl -n kyverno logs deployment/kyverno-admission-controller --tail 100 || true
+
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kubernetes-evidence
+          path: k8s-evidence.json
+          if-no-files-found: ignore
+          retention-days: 90

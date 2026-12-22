@@ -1,0 +1,46 @@
+# The app on kind, in CI (.github/workflows/kubernetes.yml): local settings, with the sign-in stand-in the browser
+# tests use, as docker-compose.yml runs. The images have no digest here, so as written nothing is admitted; the
+# workflow's release step tells Argo CD each digest that passed the release check.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../app
+images:
+  - name: undercover/api
+    newName: ghcr.io/euginevd/travel-claims/k8s/api
+  - name: undercover/context
+    newName: ghcr.io/euginevd/travel-claims/k8s/context
+  - name: undercover/agent
+    newName: ghcr.io/euginevd/travel-claims/k8s/agent
+  - name: undercover/copilot
+    newName: ghcr.io/euginevd/travel-claims/k8s/copilot
+  - name: undercover/portal
+    newName: ghcr.io/euginevd/travel-claims/k8s/portal
+  - name: undercover/dashboard
+    newName: ghcr.io/euginevd/travel-claims/k8s/dashboard
+  - name: undercover/console
+    newName: ghcr.io/euginevd/travel-claims/k8s/console
+  - name: undercover/home
+    newName: ghcr.io/euginevd/travel-claims/k8s/home
+patches:
+  - target: { kind: ConfigMap, name: undercover }
+    patch: |-
+      - { op: replace, path: /data/ENVIRONMENT, value: local }
+      - { op: replace, path: /data/LOCAL_SIGN_IN, value: "true" }
+  # The web apps on the node's ports, which cluster.yaml maps to the browser tests' ports (e2e/compose.ports.yml).
+  - target: { kind: Service, name: home }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30272 }
+  - target: { kind: Service, name: portal }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30273 }
+  - target: { kind: Service, name: dashboard }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30274 }
+  - target: { kind: Service, name: console }
+    patch: |-
+      - { op: add, path: /spec/type, value: NodePort }
+      - { op: add, path: /spec/ports/0/nodePort, value: 30275 }

@@ -11,7 +11,9 @@ What to do when, one page each, all on [the template](template.md). Below them: 
 | [Suspected prompt injection](suspected-prompt-injection.md) | Text in a claim may have steered an agent |
 | [Wrong payout or data exposure](wrong-payout-or-data-exposure.md) | Money or customer data went where it shouldn't |
 | [Rotate or revoke credentials](rotate-credentials.md) | A key may have leaked, or a rotation is due |
+| [Signer compromised, or an image must not deploy](signer-compromised.md) | The sign workflow may be misused, or a signed image must not run again |
 | [Deploy to dev and tear it down](deploy-and-tear-down.md) | Setting up or removing the AWS build (switched off) |
+| [Set up the coding agent's identity, review and model evals](coding-agent.md) | Before the agent opens pull requests as itself, or to revoke it |
 
 ## Ownership
 
@@ -40,7 +42,7 @@ The alarms below are the design. Today the AI console raises alerts for stalled 
 | Guardian holds | Any, reviewed the same day |
 | Override rate | Up more than 10 points week on week |
 | Paid alone | A day's total well above normal (Key figures) |
-| Model cost | Daily budget reached, which switches the agent off |
+| Model cost | Daily budget reached, which switches the agent off and refuses every way of starting it |
 | Audit chain | Any record changed or missing |
 
 ## Incidents
@@ -49,7 +51,7 @@ The alarms below are the design. Today the AI console raises alerts for stalled 
 | --- | --- | --- |
 | 1 | Money paid wrongly, or customer data exposed | Pause payouts; switch the agent off; security told at once; CPS 234 assessment for APRA notice within 72 hours |
 | 2 | Injection changed a decision, or a wrong amount reached a handler | Switch the agent off; review decisions since the last good version |
-| 3 | Agent down or slow | Claims wait, and handlers keep deciding the ones already referred; replay the queue after. Deciding the rest by hand isn't built yet ([#197](https://github.com/euginevd/travel-claims/issues/197)) |
+| 3 | Agent down or slow | Claims wait; handlers keep deciding the ones already referred, and decide by hand any that can't wait; replay the queue after |
 | 4 | Cost or quality drift | Lower the budget or roll back a version through the pipeline |
 
 Incidents follow the insurer's own process; this table sets the agent-specific first moves.
@@ -68,7 +70,7 @@ Figures are from [costs.md](../costs.md) in Australian dollars.
 
 | Item | Target |
 | --- | --- |
-| Tier | Important, not critical: claims can wait. Handlers working them by hand is the planned fallback ([#197](https://github.com/euginevd/travel-claims/issues/197)) |
+| Tier | Important, not critical: claims can wait, and handlers decide by hand the ones that can't |
 | Primary | Sydney, across availability zones |
 | Standby | Later: copies in Melbourne. For now, Sydney's availability zones |
 | Recovery time | Within four hours |

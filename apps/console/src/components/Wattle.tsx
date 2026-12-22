@@ -105,10 +105,12 @@ export interface WattleAnswer {
   headline?: string;
   points?: { text: string; source: number }[];
   next?: string;
+  /** The conversation the api keeps; the next question goes in it. */
+  conversation?: string;
 }
 
 interface WattleProps {
-  ask: (question: string, history: WattleTurn[]) => Promise<WattleAnswer>;
+  ask: (question: string, conversation: string) => Promise<WattleAnswer>;
   scope: string;
   starters: string[];
   placeholder?: string;
@@ -182,6 +184,8 @@ export function WattlePanel({
   const field = useRef<HTMLInputElement>(null);
   // Bumped by New conversation, so an answer still on its way lands nowhere.
   const generation = useRef(0);
+  // The api keeps the conversation; the panel holds only its id.
+  const conversation = useRef("");
 
   useEscape(panel, onClose);
 
@@ -199,15 +203,15 @@ export function WattlePanel({
   async function send(question: string) {
     const trimmed = question.trim();
     if (!trimmed || busy) return;
-    const history = messages.map(({ role, text: said }) => ({ role, text: said }));
     setMessages([...messages, { role: "user", text: trimmed }]);
     setText("");
     setBusy(true);
     setError(null);
     const asked = generation.current;
     try {
-      const answer = await ask(trimmed, history);
+      const answer = await ask(trimmed, conversation.current);
       if (asked !== generation.current) return;
+      conversation.current = answer.conversation ?? "";
       setMessages((now) => [...now, { role: "assistant", text: answer.answer, answer }]);
     } catch (caught) {
       if (asked !== generation.current) return;
@@ -219,6 +223,7 @@ export function WattlePanel({
 
   function startOver() {
     generation.current += 1;
+    conversation.current = "";
     setMessages([]);
     setError(null);
     setBusy(false);

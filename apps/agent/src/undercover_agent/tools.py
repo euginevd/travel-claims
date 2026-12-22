@@ -286,6 +286,7 @@ def run_tool(  # noqa: C901, PLR0911, PLR0913, PLR0917 - one return per tool
     api: ApiClient,
     context: Context,
     claim_id: str,
+    thread_id: str,
     name: str,
     args: Json,
     consult: Callable[[str], Result] | None = None,
@@ -312,7 +313,8 @@ def run_tool(  # noqa: C901, PLR0911, PLR0913, PLR0917 - one return per tool
             case "calculate_payout":
                 return Result(as_text(api.calculate_payout(claim_id, args)))
             case "record_decision":
-                claim = api.record_decision(claim_id, args | {"maker": "claim_agent"})
+                decision = args | {"maker": "claim_agent"}
+                claim = api.record_decision(claim_id, thread_id, decision)
                 return Result("Recorded.", claim_after_decision=claim)
             case _:
                 return Result(f"There is no tool called {name}", is_error=True)

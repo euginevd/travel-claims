@@ -12,7 +12,17 @@ from typing import Any, cast
 
 import jwt
 import pytest
-from api_helpers import AGENT, DANA, FakeAgent, decide, line, make_settings, payout, start
+from api_helpers import (
+    AGENT,
+    DANA,
+    FakeAgent,
+    decide,
+    line,
+    make_settings,
+    payout,
+    start,
+    thread_of,
+)
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
@@ -130,7 +140,9 @@ def approve_under_the_limit(client: TestClient) -> float:
 
 def pay(client: TestClient, amount: float) -> int:
     return client.post(
-        "/api/agent/claims/CLM-1001/payment", json={"amount": amount}, headers=AGENT
+        "/api/agent/claims/CLM-1001/payment",
+        json={"thread_id": thread_of(client, "CLM-1001"), "amount": amount},
+        headers=AGENT,
     ).status_code
 
 
@@ -143,7 +155,9 @@ def test_with_no_limit_set_nothing_is_paid_and_it_waits_for_a_sign_off(
         db.execute(delete(settings).where(settings.c.key == "approval_limit"))
     engine.dispose()
     response = client.post(
-        "/api/agent/claims/CLM-1001/payment", json={"amount": amount}, headers=AGENT
+        "/api/agent/claims/CLM-1001/payment",
+        json={"thread_id": thread_of(client, "CLM-1001"), "amount": amount},
+        headers=AGENT,
     )
     assert response.status_code == 200
     claim = response.json()
@@ -160,7 +174,9 @@ def test_a_limit_lowered_after_the_decision_holds_the_payment_for_a_sign_off(
         db.execute(update(settings).where(settings.c.key == "approval_limit").values(value=100))
     engine.dispose()
     response = client.post(
-        "/api/agent/claims/CLM-1001/payment", json={"amount": amount}, headers=AGENT
+        "/api/agent/claims/CLM-1001/payment",
+        json={"thread_id": thread_of(client, "CLM-1001"), "amount": amount},
+        headers=AGENT,
     )
     assert response.status_code == 200
     claim = response.json()
@@ -335,7 +351,7 @@ def test_a_screening_referral_is_named_and_flagged(client: TestClient) -> None:
     body = {"decision": "refer", "payout": 0, "section": "Claims manual 3", "reason": "r"}
     referred = client.post(
         "/api/agent/claims/CLM-1901/decision",
-        json=body | {"maker": "hidden_instruction_check"},
+        json=body | {"maker": "hidden_instruction_check", "thread_id": "thread-1"},
         headers=AGENT,
     ).json()["decision"]
     assert (referred["decided_by"], referred["by_screening"]) == ("Hidden-instruction check", True)
@@ -346,7 +362,7 @@ def test_the_hidden_instruction_check_may_only_refer(client: TestClient) -> None
     body = {"decision": "decline", "payout": 0, "section": "s", "reason": "r"}
     response = client.post(
         "/api/agent/claims/CLM-1001/decision",
-        json=body | {"maker": "hidden_instruction_check"},
+        json=body | {"maker": "hidden_instruction_check", "thread_id": "thread-1"},
         headers=AGENT,
     )
     assert response.status_code == 422
@@ -462,7 +478,9 @@ def test_the_last_7_days_match_the_decisions_and_payments_on_record(
     for claim_id in ("CLM-1001", "CLM-1004"):
         amount = approve(client, claim_id, "trip_delay", 420, "expense")
         paid = client.post(
-            f"/api/agent/claims/{claim_id}/payment", json={"amount": amount}, headers=AGENT
+            f"/api/agent/claims/{claim_id}/payment",
+            json={"thread_id": thread_of(client, claim_id), "amount": amount},
+            headers=AGENT,
         )
         assert paid.status_code == 200, paid.text
     start(client, "CLM-1003")
@@ -506,7 +524,7 @@ def test_the_last_7_days_match_the_decisions_and_payments_on_record(
     flagged = {"decision": "refer", "payout": 0, "section": "Claims manual 3", "reason": "r"}
     client.post(
         "/api/agent/claims/CLM-1010/decision",
-        json=flagged | {"maker": "hidden_instruction_check"},
+        json=flagged | {"maker": "hidden_instruction_check", "thread_id": "thread-1"},
         headers=AGENT,
     )
     stopped = client.get(week, headers=sam).json()

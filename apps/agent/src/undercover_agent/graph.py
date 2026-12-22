@@ -113,8 +113,13 @@ def build_graph(  # noqa: C901, PLR0913, PLR0915 - the nodes are closures over t
     def record_call(claim_id: str, thread_id: str, call: Call) -> None:
         api.record_model_call(claim_id, thread_id, call)
 
-    def refer(
-        claim_id: str, reason: str, maker: str, section: str, checklist: list[Json] | None = None
+    def refer(  # noqa: PLR0913, PLR0917 - a referral's parts
+        claim_id: str,
+        thread_id: str,
+        reason: str,
+        maker: str,
+        section: str,
+        checklist: list[Json] | None = None,
     ) -> Json:
         request = {
             "decision": "refer",
@@ -124,7 +129,7 @@ def build_graph(  # noqa: C901, PLR0913, PLR0915 - the nodes are closures over t
             "maker": maker,
             "checklist": checklist or [],
         }
-        return api.record_decision(claim_id, request)
+        return api.record_decision(claim_id, thread_id, request)
 
     def screen(state: ClaimState, config: RunnableConfig) -> Json:
         claim_id, thread_id = ids(config)
@@ -151,7 +156,7 @@ def build_graph(  # noqa: C901, PLR0913, PLR0915 - the nodes are closures over t
                 "detail": found_reason[:500],
                 "source": "Claim",
             }
-            refer(claim_id, reason, "hidden_instruction_check", SCREEN_SECTION, [check])
+            refer(claim_id, thread_id, reason, "hidden_instruction_check", SCREEN_SECTION, [check])
             return {"outcome": "referred"}
         start = f"Your claim is {claim_id}. Work it and record your decision."
         first = {"role": "user", "content": [{"type": "text", "text": start}, *attached]}
@@ -199,7 +204,7 @@ def build_graph(  # noqa: C901, PLR0913, PLR0915 - the nodes are closures over t
         if state["model_calls"] >= max_model_calls:
             reason = "The agent reached its limit of model calls without deciding."
             api.record_step(claim_id, thread_id, "error", reason)
-            refer(claim_id, reason, "claim_agent", "Claims manual: referral")
+            refer(claim_id, thread_id, reason, "claim_agent", "Claims manual: referral")
             return {"outcome": "referred"}
         chosen = state.get("configuration") or {}
         reply, call = claude.turn(
@@ -215,7 +220,13 @@ def build_graph(  # noqa: C901, PLR0913, PLR0915 - the nodes are closures over t
         assistant = {"role": "assistant", "content": blocks(reply)}
         if reply.stop_reason == "refusal":
             api.record_step(claim_id, thread_id, "refusal", "The model declined to continue.")
-            refer(claim_id, "The model declined to work this claim.", "claim_agent", "Referral")
+            refer(
+                claim_id,
+                thread_id,
+                "The model declined to work this claim.",
+                "claim_agent",
+                "Referral",
+            )
             return {"messages": [assistant], "model_calls": 1, "outcome": "referred"}
         if reply.stop_reason != "tool_use":
             nudge = {"role": "user", "content": "Record your decision with record_decision."}
@@ -266,6 +277,7 @@ def build_graph(  # noqa: C901, PLR0913, PLR0915 - the nodes are closures over t
                     api,
                     context,
                     claim_id,
+                    thread_id,
                     name,
                     args,
                     lambda k: consult(claim_id, thread_id, k, used, state.get("screened")),
@@ -294,12 +306,12 @@ def build_graph(  # noqa: C901, PLR0913, PLR0915 - the nodes are closures over t
         claim_id, thread_id = ids(config)
         if state["outcome"] == "approved":
             try:
-                api.pay(claim_id, state["payout"])
+                api.pay(claim_id, thread_id, state["payout"])
             except ApiError as error:
                 if error.status != PAUSED:
                     raise
                 # Payouts were paused after the decision: hold it for a sign-off instead.
-                api.hold(claim_id, error.detail)
+                api.hold(claim_id, thread_id, error.detail)
                 api.record_step(claim_id, thread_id, "message", "Payouts are paused; held.")
                 return {"outcome": "held"}
             api.record_step(claim_id, thread_id, "message", "Paid the approved payout.")

@@ -1,0 +1,3 @@
+# Images that must never deploy again, though their signature would still pass (decision 95): one per line, the
+# digest then why, such as "sha256:<64 hex> signed while the signer was compromised, 2027-01-05".
+# Read by scripts/verify-release.sh at every release check; runbook: docs/runbooks/signer-compromised.md.

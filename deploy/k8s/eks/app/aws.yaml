@@ -1,0 +1,22 @@
+# The api, the agent and the Copilot reach AWS inside the VPC: the node's Pod Identity agent for credentials, and
+# Bedrock and Parameter Store through the platform's interface endpoints, which have private addresses the base's
+# model-api policy leaves out. Wider than those endpoints: any private 10/8 address on 443, as Git can't know the
+# VPC's range or the endpoints' addresses. It assumes the landing zone's VPC is in 10/8 with those endpoints.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: aws-apis
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [api, agent, copilot] }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: { cidr: 169.254.170.23/32 }
+      ports:
+        - { protocol: TCP, port: 80 }
+    - to:
+        - ipBlock: { cidr: 10.0.0.0/8 }
+      ports:
+        - { protocol: TCP, port: 443 }

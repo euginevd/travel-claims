@@ -12,7 +12,7 @@ dependencies = [
     "pydantic-settings==2.16.3",
     "pyjwt[crypto]==2.15.1",
     "python-multipart==0.0.34",
-    "sqlalchemy==2.1.8",
+    "sqlalchemy==2.1.10",
     "undercover-context",
     "uvicorn==0.54.0",
 ]

@@ -15,6 +15,7 @@ variables {
   permissions_boundary_arn = "arn:aws:iam::111122223333:policy/tcla-test-boundary"
   vpc_id                   = "vpc-0aa"
   subnet_ids               = ["subnet-0aa", "subnet-0bb"]
+  image_digests            = { api = "sha256:1111111111111111111111111111111111111111111111111111111111111111", context = "sha256:2222222222222222222222222222222222222222222222222222222222222222", copilot = "sha256:3333333333333333333333333333333333333333333333333333333333333333" }
 }
 
 run "landing_zone_uses_vended_parts" {
@@ -36,7 +37,7 @@ run "landing_zone_uses_vended_parts" {
   }
 
   assert {
-    condition     = one(aws_lambda_function.copilot.environment).variables["MODEL_PROFILES"] == "claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/vendedtest"
+    condition     = one(aws_lambda_function.copilot.environment).variables["MODEL_PROFILES"] == "claude-haiku-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testhaiku,claude-sonnet-5-5=arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testsonnet"
     error_message = "The Copilot calls the landing zone's profile."
   }
 }
@@ -96,4 +97,34 @@ run "test_sign_in_is_refused_on_prod" {
   }
 
   expect_failures = [var.test_sign_in]
+}
+
+# Decision 95: each function runs the digest that passed the release check, and nothing else.
+run "functions_run_the_checked_digests" {
+  command = plan
+
+  assert {
+    condition     = aws_lambda_function.service["api"].image_uri == "111122223333.dkr.ecr.ap-southeast-2.amazonaws.com/tcla/app@sha256:1111111111111111111111111111111111111111111111111111111111111111" && aws_lambda_function.copilot.image_uri == "111122223333.dkr.ecr.ap-southeast-2.amazonaws.com/tcla/app@sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    error_message = "Each function runs the digest it was given."
+  }
+}
+
+run "a_tag_cannot_deploy" {
+  command = plan
+
+  variables {
+    image_digests = { api = "latest", context = "sha256:2222222222222222222222222222222222222222222222222222222222222222", copilot = "sha256:3333333333333333333333333333333333333333333333333333333333333333" }
+  }
+
+  expect_failures = [var.image_digests]
+}
+
+run "every_function_needs_a_digest" {
+  command = plan
+
+  variables {
+    image_digests = { api = "sha256:1111111111111111111111111111111111111111111111111111111111111111", context = "sha256:2222222222222222222222222222222222222222222222222222222222222222" }
+  }
+
+  expect_failures = [var.image_digests]
 }

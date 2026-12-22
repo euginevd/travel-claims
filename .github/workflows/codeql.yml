@@ -1,11 +1,11 @@
 name: codeql
 
-# CodeQL code scanning, in place of GitHub's default setup so a docs-only PR can skip it.
-# Every other PR, every change to main and a weekly run analyse the whole repo.
+# CodeQL code scanning, in place of GitHub's default setup. Every PR, docs-only ones too, since the
+# main ruleset requires its three checks (decision 98), every change to main and a weekly run
+# analyse the whole repo.
 # Free on public repos; a private repo needs GitHub Advanced Security, so it is skipped there.
 on:
   pull_request:
-    paths-ignore: ["**/*.md", docs/**, LICENSE]
   push:
     branches: [main]
   # Operate: weekly (early Monday, Sydney time), so new CodeQL queries reach code that hasn't changed.

@@ -1,4 +1,5 @@
-# The claim agent on AgentCore Runtime, from the newest arm64 image; applied after the functions unit.
+# The claim agent on AgentCore Runtime, from the arm64 image that passed the release check (decision 95);
+# applied after the functions unit.
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 data "aws_region" "current" {}
@@ -24,11 +25,6 @@ locals {
 
 data "aws_ecr_repository" "agent" {
   name = "${var.project}/agent"
-}
-
-data "aws_ecr_image" "newest" {
-  repository_name = data.aws_ecr_repository.agent.name
-  most_recent     = true
 }
 
 # The app's settings parameter (secrets unit), named here so the plan never reads its value.
@@ -133,8 +129,8 @@ resource "aws_iam_role_policy" "agent" {
         Effect = "Allow"
         Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:ApplyGuardrail"]
         Resource = concat(module.vended.model_profile_arns, [
-          # Australia only (spec: customer data stays in Australia): the au. profiles, the landing zone's copy
-          # of one, and the models in the two Australian regions those profiles route to.
+          # Australia only (spec: customer data stays in Australia): the au. profiles, our own copies
+          # of them, and the models in the two Australian regions those profiles route to.
           "arn:${local.partition}:bedrock:ap-southeast-2::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:ap-southeast-4::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:${local.region}:${local.account}:inference-profile/au.anthropic.claude-*",
@@ -722,7 +718,7 @@ resource "aws_bedrockagentcore_agent_runtime" "agent" {
 
   agent_runtime_artifact {
     container_configuration {
-      container_uri = "${data.aws_ecr_repository.agent.repository_url}@${data.aws_ecr_image.newest.image_digest}"
+      container_uri = "${data.aws_ecr_repository.agent.repository_url}@${var.image_digests["agent"]}"
     }
   }
 
@@ -772,7 +768,7 @@ resource "aws_bedrockagentcore_agent_runtime" "agent" {
     SCREENING_MODEL     = local.haiku
     SPECIALIST_MODEL    = local.haiku
     DRAFTING_MODEL      = local.haiku
-    # The landing zone's own profile for a model, by the model's name; none when standalone.
+    # Our own profile for each model, by the model's name (decision 100); none when standalone.
     MODEL_PROFILES              = module.vended.model_profiles
     EXTRA_MODELS                = join(",", compact([local.opus, local.fable]))
     UNDERCOVER_API              = local.api_endpoint

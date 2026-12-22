@@ -1,4 +1,4 @@
-# The api, context and copilot on Lambda, each from the newest image the images workflow pushed.
+# The api, context and copilot on Lambda, each from the digest that passed the release check (decision 95).
 data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 data "aws_region" "current" {}
@@ -35,13 +35,6 @@ locals {
   workloads      = "arn:${local.partition}:bedrock-agentcore:${local.region}:${local.account}:workload-identity-directory/default"
   vault_secrets  = "arn:${local.partition}:secretsmanager:${local.region}:${local.account}:secret:bedrock-agentcore-identity!default"
   agent_provider = "${local.prefix}-agent-access"
-}
-
-data "aws_ecr_image" "newest" {
-  for_each = local.functions
-
-  repository_name = "${var.project}/${each.key}"
-  most_recent     = true
 }
 
 data "aws_ecr_repository" "app" {
@@ -137,8 +130,8 @@ locals {
       {
         actions = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:ApplyGuardrail"]
         resources = concat(module.vended.model_profile_arns, [
-          # Australia only (spec: customer data stays in Australia): the au. profiles, the landing zone's copy
-          # of one, and the models in the two Australian regions those profiles route to.
+          # Australia only (spec: customer data stays in Australia): the au. profiles, our own copies
+          # of them, and the models in the two Australian regions those profiles route to.
           "arn:${local.partition}:bedrock:ap-southeast-2::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:ap-southeast-4::foundation-model/anthropic.claude-*",
           "arn:${local.partition}:bedrock:${local.region}:${local.account}:inference-profile/au.anthropic.claude-*",
@@ -226,7 +219,7 @@ resource "aws_lambda_function" "service" {
   function_name = "${local.prefix}-${each.key}"
   role          = aws_iam_role.function[each.key].arn
   package_type  = "Image"
-  image_uri     = "${data.aws_ecr_repository.app[each.key].repository_url}@${data.aws_ecr_image.newest[each.key].image_digest}"
+  image_uri     = "${data.aws_ecr_repository.app[each.key].repository_url}@${var.image_digests[each.key]}"
   architectures = ["x86_64"]
   memory_size   = each.value.memory
   timeout       = each.value.timeout
@@ -262,7 +255,7 @@ resource "aws_lambda_function" "copilot" {
   function_name = "${local.prefix}-copilot"
   role          = aws_iam_role.function["copilot"].arn
   package_type  = "Image"
-  image_uri     = "${data.aws_ecr_repository.app["copilot"].repository_url}@${data.aws_ecr_image.newest["copilot"].image_digest}"
+  image_uri     = "${data.aws_ecr_repository.app["copilot"].repository_url}@${var.image_digests["copilot"]}"
   architectures = ["x86_64"]
   memory_size   = local.functions.copilot.memory
   timeout       = local.functions.copilot.timeout

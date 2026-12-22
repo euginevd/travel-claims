@@ -4,7 +4,7 @@ name: aws
 # read-only role, then apply with the deploy role.
 # dev: a merge to main plans every unit and applies the ones with changes. Standalone, a PR also plans the units
 # it changes; on the landing zone it can't, as each environment there takes jobs from main only.
-# test: by hand, or from promote.yml. prod: only from promote.yml, whose prod jobs are switched off.
+# test: by hand, or from promote.yml. prod: only from promote.yml, behind its prod gate (decision 96).
 #
 # Switched off until the repository variable PROJECT_NAME is set: tcla on the landing zone.
 # On the landing zone (decision 79) the GitHub environments are dev, test and prod, and the landing zone sets
@@ -35,6 +35,10 @@ on:
         type: choice
         options: [apply, destroy]
         default: apply
+      commit:
+        description: Deploy the images built from this commit (full SHA); empty, the newest built from main
+        type: string
+        default: ''
   # From promote.yml, the only way to name prod.
   workflow_call:
     inputs:
@@ -47,6 +51,9 @@ on:
       action:
         type: string
         default: apply
+      commit:
+        type: string
+        default: ''
     secrets:
       INFRACOST_API_KEY:
         required: false
@@ -148,6 +155,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      attestations: read # the release check reads each image's build record and SBOM
     strategy:
       fail-fast: false
       matrix:
@@ -176,12 +184,27 @@ jobs:
           VPC_ID: ${{ vars.VPC_ID }}
           SUBNET_IDS_JSON: ${{ vars.SUBNET_IDS_JSON }}
           TAGS_JSON: ${{ vars.TAGS_JSON }}
+          EKS_PERMISSIONS_BOUNDARY_ARN: ${{ vars.EKS_PERMISSIONS_BOUNDARY_ARN }}
         run: python3 ../../../scripts/aws-settings.py "$TARGET" >> "$GITHUB_ENV"
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+
+      # Decision 95: the Lambda and AgentCore units deploy only an image whose signature, build record and SBOM
+      # pass the release check, by its digest; Terraform never picks the newest image itself.
+      - name: Install cosign
+        if: matrix.unit == 'functions' || matrix.unit == 'agent'
+        run: bash ../../../scripts/install-cosign.sh
+
+      - name: Release check
+        if: matrix.unit == 'functions' || matrix.unit == 'agent'
+        env:
+          COMMIT: ${{ inputs.commit }}
+          ACTION: ${{ inputs.action || 'apply' }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash ../../../scripts/release-digests.sh "$UNIT" "$COMMIT" >> "$GITHUB_ENV"
 
       - run: terraform fmt -check -recursive
       - run: terraform init -input=false -backend-config="region=$AWS_REGION" -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=$PROJECT_NAME/$TARGET/$UNIT.tfstate"
@@ -200,7 +223,7 @@ jobs:
           [ "$ec" -eq 1 ] && exit 1
           terraform show -json tfplan > plan.json
           # No changes: no plan and no zip are kept, so nothing is uploaded and no approval is asked for.
-          [ "$ec" -eq 2 ] || rm -f tfplan ./*.zip
+          [ "$ec" -eq 2 ] || rm -f tfplan ./*.zip release-checked.json
           {
             echo "## Terraform plan: $UNIT in $TARGET ${DESTROY}"
             if [ -f tfplan ]; then
@@ -242,6 +265,7 @@ jobs:
           path: |
             infra/aws/${{ matrix.unit }}/tfplan
             infra/aws/${{ matrix.unit }}/*.zip
+            infra/aws/${{ matrix.unit }}/release-checked.json
           if-no-files-found: ignore
           retention-days: 1
 
@@ -313,6 +337,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      attestations: read # the release check, again before applying
     strategy:
       fail-fast: false
       matrix:
@@ -355,6 +380,21 @@ jobs:
         run: terraform init -input=false -backend-config="region=$AWS_REGION" -backend-config="bucket=$TF_STATE_BUCKET" -backend-config="key=$PROJECT_NAME/$TARGET/$UNIT.tfstate"
         env:
           TF_STATE_BUCKET: ${{ vars.STATE_BUCKET || vars.TF_STATE_BUCKET }}
+
+      # The plan may have waited for approval: check its images again, so a digest revoked since can't deploy.
+      - name: Release check, again
+        if: steps.has_plan.outputs.found == 'true' && hashFiles(format('infra/aws/{0}/release-checked.json', matrix.unit)) != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -t images < <(jq -r '.[] | "\(.image) \(.commit)"' release-checked.json)
+          [ "${#images[@]}" -gt 0 ] || exit 0
+          bash ../../../scripts/install-cosign.sh > /dev/null
+          PATH="${RUNNER_TEMP}/cosign-bin:$PATH"
+          aws ecr get-login-password | docker login --username AWS --password-stdin "${images[0]%%/*}" > /dev/null
+          for entry in "${images[@]}"; do
+            bash ../../../scripts/verify-release.sh "${entry% *}" "${entry#* }" refs/heads/main || exit 1
+          done
 
       # Applies the reviewed plan exactly; fails if state changed since.
       - if: steps.has_plan.outputs.found == 'true'

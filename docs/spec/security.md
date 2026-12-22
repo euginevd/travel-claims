@@ -14,10 +14,10 @@ AI threats, an identity per agent, prompt injection, payments and guardrails, on
 | Limit raised to let the agent pay more | One senior lifts the limit quietly | LLM03, ASI03 | Range fixed in code; on the record; a handler proposes and a senior approves |
 | Poisoned memory | A customer's words steer a later decision | ASI06 | Memory holds facts and decisions only, one namespace per customer |
 | A bad improvement | The improver proposes a weaker instruction | ASI10 | An engineer approves; kept only if the exam and red team hold |
-| Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; guardrail on letters |
-| Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, daily budget that switches the agent off, dispatch caps |
+| Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; the output guard scrubs each step the agent records; guardrail on letters |
+| Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, a daily budget that stops every way of starting the agent, dispatch caps |
 | Tampered audit record | Someone with database access rewrites an override | A09 | Hash chain checked on every read, each seal copied once to S3 Object Lock and compared |
-| Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, images by digest, Trivy and an SBOM |
+| Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, Trivy and an SBOM; each image signed, and deployed only by a digest that passes the release check (decision 95); on Kubernetes, admitted only if signed (decision 97) |
 
 Each check works on its own, so a planted instruction has to beat the instruction check, the guardrail, the tool rules, the payout code and the guardian to move money, and the last line is a person.
 
@@ -41,7 +41,7 @@ Security follows the four phases of the Australian Signals Directorate (ASD) gui
 | Testing | Test like any software, plus AI cases | Unit, web and browser tests with an accessibility scan; injection cases in the suite |
 | Evaluation | Measure quality before release | Exam floors in the quality gate; see [assurance](assurance.md) |
 | Input management | Treat all inputs as untrusted | Claims, receipts and messages treated as data; file type from content, size limits |
-| Red teaming | Attack it before attackers do | 27 attacks, each on one layer, every agent a customer or handler reaches |
+| Red teaming | Attack it before attackers do | 31 attacks, each on one layer, every agent a customer or handler reaches |
 | Third-party parts | Manage models, libraries, tools | Pinned and scanned; models pinned per agent |
 
 ## 4. Deploy
@@ -92,9 +92,9 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | LLM01 | Prompt injection | Same | On AWS a Bedrock guardrail on the customer's text, then the hidden-instruction check on a separate model, before the agent reads a claim or receipt |
 | LLM02 | Sensitive information disclosure | Same | Tools take the claim and customer from the session, never the model; an output guard removes personal data; logs redact it |
 | LLM03 | Excessive agency | LLM06 | The agent decides; code pays. An approval limit that takes two people to change, one payment per claim, the guardian, the payouts switch and the Copilot's confirm cards |
-| LLM04 | Supply chain | LLM03 | Packages pinned a week old, images by digest, Dependabot with a cooldown, an SBOM and scans on every PR |
+| LLM04 | Supply chain | LLM03 | Packages pinned a week old, Dependabot with a cooldown, an SBOM and scans on every PR; images signed with their build record and SBOM, deployed by checked digest (decision 95) |
 | LLM05 | Data and model poisoning | LLM04 | Memory keeps decisions, section numbers and check counts only, one namespace per customer, never the customer's words or the model's |
-| LLM06 | Unbounded consumption | LLM10 | At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a daily budget that switches the agent off, spending limits on exams and improvement |
+| LLM06 | Unbounded consumption | LLM10 | At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a daily budget that stops every way of starting the agent, spending limits on exams and improvement |
 | LLM07 | Misinformation | LLM09 | Answers rest on the policy wording; on AWS a grounding guardrail and Automated Reasoning; the judge grades explanations |
 | LLM08 | Hidden context exposure | LLM07 | Instructions are never repeated; tools return the customer's own data only |
 | LLM09 | Vector and embedding weaknesses | LLM08 | The knowledge base holds the policy documents only, no customer data |
@@ -122,7 +122,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | MCP01 | Token mismanagement and secret exposure | AgentCore Identity's vault holds the keys; no token reaches a model |
 | MCP02 | Privilege escalation by scope creep | A Cedar allow-list per gateway |
 | MCP03 | Tool poisoning | Our own server; tool descriptions in code, reviewed in PRs |
-| MCP04 | Supply chain and dependency tampering | Pinned packages, images by digest, scans on every PR |
+| MCP04 | Supply chain and dependency tampering | Pinned packages, scans on every PR; the context server's image signed and deployed by checked digest (decision 95) |
 | MCP05 | Command injection and execution | No tool runs a command; lookups are read-only |
 | MCP06 | Prompt injection through contextual payloads | What a tool returns is data, never instructions; receipts are screened before a tool reads them |
 | MCP07 | Insufficient authentication and authorisation | Context is IAM-only on AWS; gateways check the caller |
@@ -157,10 +157,11 @@ The profile decides what happens to them ([AGENTS.md](../../AGENTS.md) rules 11 
 | 5 | A PR's checks cover only what it changes | Scans and app jobs run on the PR's changes only; older code is caught only on `main` or weekly. | Alerts on failed `main` and weekly runs; review the `changes` job's paths when the layout changes. |
 | 6 | Cost is a warning, not a gate | The cost comment flags a plan over `MONTHLY_COST_LIMIT` but doesn't block, and misses usage like tokens. | A required cost check, plus AWS Budgets and Cost Anomaly Detection. |
 | 7 | The api and copilot URLs are open | Every route checks its token, but floods and probing that skip CloudFront reach the functions. | `API_GATEWAY=true`: no function URLs, a REST API with its own WAF and authorizers. |
-| 8 | Some of the agent's rules aren't enforced on the machine | `.claude/settings.json` denies force-pushes, `--no-verify`, `terraform apply` and `destroy`, ruleset changes, approving PRs and reading `*.tfvars`; a prototype may read `.env` (rule 26), and nothing stops the `aws` CLI changing the cloud but rule 25. | A sandbox, and deny rules for `.env*` and `aws` writes once the project moves to `production`. |
+| 8 | Some of the agent's rules aren't enforced on the machine | `.claude/settings.json` denies force-pushes, `--no-verify`, `terraform apply` and `destroy`, ruleset changes, approving PRs and reading `*.tfvars` and the App's key; its hooks make edits to workflows, policies and cloud code wait for a person, but a shell command can still get past their guess (decision 98). A prototype may read `.env` (rule 26), and nothing stops the `aws` CLI changing the cloud but rule 25. | A sandbox, and deny rules for `.env*` and `aws` writes once the project moves to `production`. |
 | 9 | Plans run unreviewed code and are kept as files | A PR's Terraform can read state before review, and the saved plan holds state in plain text for a day. | A private repo, a reviewer on the plan environments, encrypted plans. |
 | 10 | Some checks are missing | No tflint; evals and the red team run only when someone starts the `quality` workflow, since each run calls Claude. Workflow lint (actionlint, zizmor, shellcheck), the report scripts' tests and axe in the browser tests now run on every PR. | tflint as a required check, and the `quality` workflow after every deploy that changes the agent. |
 | 11 | CodeQL needs a paid plan on private repos | On a private repo without Code Security, Semgrep is the only static analysis. | Buy GitHub Code Security, or record Semgrep alone as a decision. |
 | 12 | A prototype runs without human gates | Only the owner approves, and the agent settles unclear points itself (`AGENTS.md` rules 12 and 21). | The `production` profile, with the second reviewer in 1. |
 | 13 | A prototype is tested and reviewed lightly | Main-path tests and one review per branch, so edge cases surface late. | Abuse-case tests for every feature, a review per phase, the threat model re-approved. |
 | 14 | Machine clients' secrets are in Terraform state | The api's and agent's Cognito client secrets sit in the identity unit's state, readable by the plan and deploy roles. | Create the clients by a script that pipes each secret to the vault, so it never enters the state. |
+| 15 | Not everything that ships is signed, and the ECR path hasn't run | The four web apps on S3 aren't signed. The signing and the release check run in CI against GHCR, not yet against ECR, and the landing zone's plan role lacks the ECR pull grant (decision 95). | Sign the web apps' bundles; add the grant to the landing zone, then check the first deploy's release check. |

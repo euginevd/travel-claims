@@ -107,6 +107,22 @@ export function ClaimPage({ api, claimId, handler, pollMs }: ClaimPageProps) {
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const heading = useFocusHeading();
   const [tab, setTab] = useState<Tab>("story");
+  // Whether the agent is switched off: only then is a waiting claim a handler's to decide by
+  // hand. Unknown (not loaded, or the call failed) counts as on.
+  const [agentOff, setAgentOff] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    api.getAgent().then(
+      (found) => {
+        if (current) setAgentOff(!found.on);
+      },
+      () => undefined,
+    );
+    return () => {
+      current = false;
+    };
+  }, [api, claim?.status]);
 
   // Keyboard: S to the sign-off button, B to the send-back note, U for the queue.
   useEffect(() => {
@@ -261,6 +277,10 @@ export function ClaimPage({ api, claimId, handler, pollMs }: ClaimPageProps) {
       decision?.decision === "refer" &&
       !decision.override &&
       (claim.status === "decided" || claim.status === "left_for_handler");
+    // The agent hasn't got to it (waiting while it's switched off, or stopped before deciding): a
+    // handler decides it by hand, within the same limits as a referral.
+    const unworked =
+      decision === null && ((claim.status === "waiting" && agentOff) || claim.stalled === true);
     const received = claim.receipts.length + claim.documents.length;
     const itemsTotal = claim.items.reduce((sum, item) => sum + item.amount, 0);
     const updated = (next: Claim, message: string) => {
@@ -363,6 +383,30 @@ export function ClaimPage({ api, claimId, handler, pollMs }: ClaimPageProps) {
       );
     } else if (decision && claim.status === "decided" && decision.decision !== "refer") {
       action = <LetterPanel api={api} claim={claim} onUpdated={setClaim} />;
+    }
+    if (unworked) {
+      more = (
+        <>
+          <p className="muted small">
+            The agent {claim.stalled ? "stopped" : "is off"}. Decide it yourself, without the agent
+            {senior ? "" : `, within your ${dollars(claim.approval_limit)} limit`}
+          </p>
+          <OverridePanel
+            mode="decide"
+            customerName={claim.customer_name}
+            limit={senior ? null : claim.approval_limit}
+            onOverride={(request) =>
+              act(
+                () => api.decide(claimId, request),
+                (done) =>
+                  done.payment
+                    ? `Decided by hand and paid ${dollars(done.payment.amount)}.`
+                    : "Decided by hand. Your decision is on the record.",
+              )
+            }
+          />
+        </>
+      );
     }
     if (canOverride && !referred) {
       more = (

@@ -76,7 +76,7 @@ class Settings(BaseSettings):
         return value
 
     def called_as(self, model: str) -> str:
-        """What a call names for this model: its vended profile when there is one."""
+        """What a call names for this model: the app's own profile when there is one."""
         pairs = (p.strip().split("=", 1) for p in self.model_profiles.split(",") if p.strip())
         return next((arn for name, arn in pairs if name in model), model)
 

@@ -21,6 +21,8 @@ VENDED = {
     "SUBNET_IDS_JSON": "subnet_ids",
     "TAGS_JSON": "tags",
 }
+# Vended only where a unit needs it: the EKS boundary, for the kubernetes unit (decision 97).
+OPTIONAL = {"EKS_PERMISSIONS_BOUNDARY_ARN": "eks_permissions_boundary_arn"}
 
 
 def lines(environment: str, given: dict[str, str]) -> list[str]:
@@ -37,6 +39,7 @@ def lines(environment: str, given: dict[str, str]) -> list[str]:
         )
     settings = json.loads((SETTINGS / f"{environment}.json").read_text(encoding="utf-8"))
     values = settings | {name: given[env] for env, name in VENDED.items()}
+    values |= {name: given[env] for env, name in OPTIONAL.items() if given.get(env)}
     found = ["TF_VAR_standalone=false"]
     for name, value in values.items():
         text = value if isinstance(value, str) else json.dumps(value)

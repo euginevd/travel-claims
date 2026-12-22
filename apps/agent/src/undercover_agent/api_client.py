@@ -88,24 +88,27 @@ class ApiClient:
     def calculate_payout(self, claim_id: str, request: Json) -> Json:
         return cast(Json, self._call("POST", f"/api/agent/claims/{claim_id}/payout", request))
 
-    def record_decision(self, claim_id: str, request: Json) -> Json:
-        return cast(Json, self._call("POST", f"/api/agent/claims/{claim_id}/decision", request))
+    def record_decision(self, claim_id: str, thread_id: str, request: Json) -> Json:
+        """Record the claim's decision from the attempt on this thread; the api refuses another."""
+        body = request | {"thread_id": thread_id}
+        return cast(Json, self._call("POST", f"/api/agent/claims/{claim_id}/decision", body))
 
-    def pay(self, claim_id: str, amount: float) -> Json:
+    def pay(self, claim_id: str, thread_id: str, amount: float) -> Json:
         """Pay a claim. On Aurora DSQL two payments at once can conflict on the settings both
         read; the loser was rolled back whole, and a claim is paid at most once, so one retry is
         safe."""
         path = f"/api/agent/claims/{claim_id}/payment"
+        body: Json = {"thread_id": thread_id, "amount": amount}
         try:
-            return cast(Json, self._call("POST", path, {"amount": amount}))
+            return cast(Json, self._call("POST", path, body))
         except ApiError as error:
             if error.status != HTTPStatus.CONFLICT or LOST_RACE not in error.detail:
                 raise
-            return cast(Json, self._call("POST", path, {"amount": amount}))
+            return cast(Json, self._call("POST", path, body))
 
-    def hold(self, claim_id: str, reason: str) -> Json:
+    def hold(self, claim_id: str, thread_id: str, reason: str) -> Json:
         path = f"/api/agent/claims/{claim_id}/hold"
-        return cast(Json, self._call("POST", path, {"reason": reason}))
+        return cast(Json, self._call("POST", path, {"thread_id": thread_id, "reason": reason}))
 
     def start(self, claim_id: str, thread_id: str) -> Json:
         path = f"/api/agent/claims/{claim_id}/start"

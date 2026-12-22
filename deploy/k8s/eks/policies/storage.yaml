@@ -1,0 +1,14 @@
+# EKS Auto Mode has no StorageClass of its own: the database's and the receipts' volumes are encrypted gp3 on
+# EBS, made by Auto Mode's block storage, and deleted with their claims.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: auto-ebs
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.eks.amazonaws.com
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Delete
+parameters:
+  type: gp3
+  encrypted: "true"

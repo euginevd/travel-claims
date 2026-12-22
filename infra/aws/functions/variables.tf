@@ -31,3 +31,13 @@ variable "test_sign_in" {
     error_message = "test_sign_in must be false on prod: anyone could sign in as a claims handler."
   }
 }
+
+variable "image_digests" {
+  description = "The digest each app deploys: set by scripts/release-digests.sh once its signature, build record and SBOM pass the release check (decision 95)"
+  type        = map(string)
+
+  validation {
+    condition     = alltrue([for app in ["api", "context", "copilot"] : can(regex("^sha256:[0-9a-f]{64}$", lookup(var.image_digests, app, "")))])
+    error_message = "image_digests needs a sha256 digest for api, context and copilot: a tag, or whatever image is newest, can't deploy."
+  }
+}

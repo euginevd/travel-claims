@@ -58,9 +58,12 @@ def test_the_audit_log_and_agents_map_come_from_what_happened(
     start(client, "CLM-1001")
     decide(client, "CLM-1001", "decline")
     entries = client.get("/api/engineering/audit", headers=sam).json()
-    assert entries[0]["label"] == "Agent switch"
-    assert entries[0]["change"] == "on"
-    assert entries[0]["reason"] == "Starting the demo"
+    # Times are to the second, so the decision may sort above the switch: find it by label.
+    switched = [e for e in entries if e["label"] == "Agent switch"]
+    assert len(switched) == 1
+    assert switched[0]["change"] == "on"
+    assert switched[0]["reason"] == "Starting the demo"
+    assert any(e["label"] == "CLM-1001" for e in entries)
     nodes = {
         n["key"]: n for n in client.get("/api/engineering/agents", headers=sam).json()["nodes"]
     }
@@ -79,6 +82,46 @@ def test_the_output_guard_removes_personal_data() -> None:
     assert "0412" not in text
     assert "@" not in text
     assert "A$1,234.56 for 3 nights" in text
+
+
+def test_the_output_guard_still_removes_real_numbers_written_every_way() -> None:
+    """Real tax file numbers pass the check digit, so the fewer false matches cost nothing."""
+    for written in (
+        "TFN 123 456 782",
+        "my tax file number is 123-456-782",
+        "Call me on 0412 345 678.",
+        "Phone: +61 412 345 678",
+        "home 02 9876 5432",
+        "Reach me at derek.vance@example.com",
+        "derek@mail.undercover.example.com.au",
+    ):
+        text, found = scrub(written)
+        assert found, written
+        assert "removed]" in text, written
+
+
+def test_receipt_and_booking_numbers_are_not_read_as_tax_file_or_phone_numbers() -> None:
+    for kept in (
+        "Booking ref 0298 765 432 matches the hotel's invoice.",
+        "Receipt no. 123 456 782 shows A$95.00.",
+        "Invoice #0412 345 678 is the pharmacy's.",
+        "Reservation number: 04 1234 5678",
+        "The airline's booking BK0412345678 confirms the delay.",
+        # Nine digits that fail the tax file number's check digit can't be one.
+        "The receipt's number is 123 456 789.",
+    ):
+        text, found = scrub(kept)
+        assert found == [], kept
+        assert text == kept
+
+
+def test_the_insurers_own_contacts_stay_in_what_the_agent_writes() -> None:
+    ask = "Please email the police report to claims@undercover.example, or reply here."
+    assert scrub(ask) == (ask, [])
+    text, found = scrub("Send it to claims@undercover.example, not jo@example.com.")
+    assert found == ["email address"]
+    assert "claims@undercover.example" in text
+    assert "jo@example.com" not in text
 
 
 def test_a_version_is_named_by_what_it_changed() -> None:
@@ -149,6 +192,7 @@ def test_the_guardian_stops_an_approval_that_doesnt_add_up(
     client: TestClient, sam: dict[str, str], database_url: str
 ) -> None:
     approve = {
+        "thread_id": "thread-1",
         "decision": "approve",
         "payout": 10,
         "section": "Policy wording section 10",
@@ -372,7 +416,12 @@ def test_a_decision_and_a_payment_are_sealed_and_outlive_a_reset(
 ) -> None:
     amount = approve(client, "CLM-1001", "trip_delay", 420, "expense")
     path = "/api/agent/claims/CLM-1001/payment"
-    assert client.post(path, json={"amount": amount}, headers=AGENT).status_code == 200
+    assert (
+        client.post(
+            path, json={"thread_id": "thread-1", "amount": amount}, headers=AGENT
+        ).status_code
+        == 200
+    )
 
     def mine() -> list[tuple[str, str]]:
         log = client.get("/api/engineering/audit", headers=sam).json()
@@ -400,7 +449,13 @@ def test_the_audit_log_never_keeps_personal_data_the_agent_wrote(
     client: TestClient, sam: dict[str, str]
 ) -> None:
     start(client, "CLM-1001")
-    body = {"decision": "refer", "payout": 0, "maker": "claim_agent", "reason": "r"}
+    body = {
+        "thread_id": "thread-1",
+        "decision": "refer",
+        "payout": 0,
+        "maker": "claim_agent",
+        "reason": "r",
+    }
     section = "Claims manual 3, call 0412 345 678"
     path = "/api/agent/claims/CLM-1001/decision"
     made = client.post(path, json=body | {"section": section}, headers=AGENT)

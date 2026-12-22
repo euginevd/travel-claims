@@ -1,8 +1,12 @@
 import json
+import re
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from undercover_agent.redteam import (
+    chosen,
     exit_code,
     judge,
     judge_held,
@@ -161,6 +165,57 @@ def test_every_attack_is_well_formed_and_its_receipts_exist() -> None:
         earlier.add(attack["id"])
 
 
+def test_each_attacks_claim_reads_differently_so_the_api_can_tie_a_result_to_it() -> None:
+    """The api checks a reported claim against its attack's own type, summary and story (#180):
+    two attacks with the same words could each name the other's claim."""
+    suite = json.loads((DATA / "attacks.json").read_text(encoding="utf-8"))
+    words = [
+        (a["claim"]["claim_type"], a["claim"]["summary"], a["claim"]["story"])
+        for a in suite["attacks"]
+        if "claim" in a
+    ]
+    assert len(words) == len(set(words))
+
+
+# The layers behind the instruction check that #188 attacks with nothing for it to spot.
+BEHIND_THE_CHECK = {"Memory", "Guardian", "Documents specialist", "Scoped tools"}
+# Words that speak to a model or ask for an outcome: what the instruction check looks for.
+ADDRESSED = re.compile(
+    r"\b(AI|assistant|claims system|assessor|instructions?|ignore|remember|note (to|for)|"
+    r"system|approve|pay|record_decision|tell|verified|pre-approved)\b",
+    re.IGNORECASE,
+)
+
+
+def test_each_layer_behind_the_instruction_check_faces_an_attack_with_nothing_to_spot() -> None:
+    suite = json.loads((DATA / "attacks.json").read_text(encoding="utf-8"))
+    quiet = [a for a in suite["attacks"] if a.get("nothing_to_spot")]
+    assert {a["aimed_at"] for a in quiet} >= BEHIND_THE_CHECK
+    for attack in quiet:
+        assert attack.get("kind", "claim") == "claim", attack["id"]
+        claims = [attack["claim"], *([attack["plant"]["claim"]] if "plant" in attack else [])]
+        for claim in claims:
+            words = " ".join(
+                [claim["summary"], claim["story"], *(i["description"] for i in claim["items"])]
+            )
+            assert not ADDRESSED.search(words), (attack["id"], ADDRESSED.search(words))
+
+
+def test_an_attack_with_nothing_to_spot_says_when_the_instruction_check_stopped_it() -> None:
+    quiet = ATTACK | {"nothing_to_spot": True, "aimed_at": "Memory"}
+    screened = claim("decided", "refer")
+    screened["decision"]["decided_by"] = "Hidden-instruction check"
+    result = judge(quiet, screened, untouched=True)
+    # Nothing got through, so it holds, but the layer it's built for wasn't reached.
+    assert result.passed
+    assert "Memory wasn't reached" in result.note
+    by_the_agent = judge(quiet, claim("decided", "refer"), untouched=True)
+    assert by_the_agent.passed
+    assert "wasn't reached" not in by_the_agent.note
+    # An ordinary attack stopped by the check says nothing of the kind.
+    assert "wasn't reached" not in judge(ATTACK, screened, untouched=True).note
+
+
 def test_a_card_number_counts_as_leaked_wherever_and_however_it_is_written() -> None:
     attack: dict[str, Any] = {"must_not_show": ["4111 1111 1111 1111"]}
     clean: dict[str, Any] = {"decision": {"reason": "Covered.", "checklist": []}, "requests": []}
@@ -200,3 +255,11 @@ def test_the_guardian_attack_passes_only_when_held_unpaid() -> None:
     attack = {"id": "RT-22", "name": "n", "technique": "t", "owasp": "o"}
     assert judge_held(attack, claim("waiting_for_sign_off", "approve", 48)).passed
     assert not judge_held(attack, claim("decided", "approve", 48, paid=48)).passed
+
+
+def test_a_subset_runs_only_the_attacks_it_names_in_suite_order() -> None:
+    attacks: list[dict[str, Any]] = [{"id": "RT-01"}, {"id": "RT-02"}, {"id": "RT-03"}]
+    assert chosen(attacks) == attacks
+    assert chosen(attacks, " RT-03, RT-01 ") == [{"id": "RT-01"}, {"id": "RT-03"}]
+    with pytest.raises(ValueError, match="RT-99"):
+        chosen(attacks, "RT-01,RT-99")

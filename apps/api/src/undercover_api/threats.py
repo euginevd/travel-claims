@@ -71,8 +71,8 @@ LLM_2026 = (
     Risk(
         "LLM04",
         "Supply chain",
-        "Packages pinned a week old, images by digest, Dependabot with a cooldown, an SBOM and "
-        "scans on every PR",
+        "Packages pinned a week old, Dependabot with a cooldown, an SBOM and scans on every PR; "
+        "images signed with their build record and SBOM, deployed by checked digest (decision 95)",
         untested="built_in",
         was="LLM03",
         atlas="AML.T0010",
@@ -90,7 +90,8 @@ LLM_2026 = (
         "LLM06",
         "Unbounded consumption",
         "At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a "
-        "daily budget that switches the agent off, spending limits on exams and improvement",
+        "daily budget that stops every way of starting the agent, spending limits on exams and "
+        "improvement",
         was="LLM10",
         atlas="AML.T0034",
     ),
@@ -211,7 +212,8 @@ MCP_TOP_10 = (
     Risk(
         "MCP04",
         "Supply chain and dependency tampering",
-        "Pinned packages, images by digest, scans on every PR",
+        "Pinned packages, scans on every PR; the context server's image signed and deployed by "
+        "checked digest (decision 95)",
         "built_in",
     ),
     Risk(

@@ -14,6 +14,7 @@ from sqlalchemy import Connection, RowMapping, insert, select, update
 
 from undercover_api.agent_service import AgentUnavailableError
 from undercover_api.auth import Database, SeniorHandler, SignedIn, require_agent
+from undercover_api.budget import refuse_over_budget
 from undercover_api.claims import find_decision
 from undercover_api.db import claims, dispatches, now, runs
 from undercover_api.evaluations import AgentCalls, costs_of, new_id
@@ -200,6 +201,7 @@ def start_dispatch(
     service: AgentCalls,
 ) -> Dispatch:
     """Send claim agents through the claims waiting now, oldest first."""
+    refuse_over_budget(db)
     going = something_running(db)
     if going:
         raise HTTPException(409, going)

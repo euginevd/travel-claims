@@ -21,4 +21,4 @@ The same Terraform serves three environments, each with its own settings, state 
 
 ## Status
 
-Accepted. Built as code; nothing is deployed
+Accepted. Built as code; nothing is deployed. Decision 96 turns the prod jobs on behind a gate; prod is still never deployed from this repo

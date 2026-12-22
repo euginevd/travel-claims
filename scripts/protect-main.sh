@@ -61,14 +61,34 @@ JSON
 fi
 
 # A prod deploy waits for the reviewer, who can't be the person who started it, and runs from main only.
+# Admins can't bypass it either, or the owner could approve their own release (decision 96's prod gate checks this).
 if [ -n "$reviewer" ]; then
   api -X PUT "repos/$repo/environments/prod" --input - <<JSON
-{"reviewers": [{"type": "User", "id": $reviewer}], "prevent_self_review": true,
+{"reviewers": [{"type": "User", "id": $reviewer}], "prevent_self_review": true, "can_admins_bypass": false,
  "deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
 JSON
   policies="repos/$repo/environments/prod/deployment-branch-policies"
   gh api "$policies" --jq '.branch_policies[].name' | grep -qx main || api -X POST "$policies" -f name=main -f type=branch
 fi
+
+# Model evals run a pull request's code with a real model key (decision 98), so a person approves each
+# run: the production reviewer, or in a prototype the owner. The key goes in this environment only.
+evals_reviewer=${reviewer:-$(gh api user --jq .id)}
+api -X PUT "repos/$repo/environments/model-evals" --input - <<JSON
+{"reviewers": [{"type": "User", "id": $evals_reviewer}], "prevent_self_review": false, "can_admins_bypass": false}
+JSON
+
+# The required checks, each only from GitHub Actions (app 15368), so a status someone posts by hand
+# with the same name doesn't count. CodeQL's only where it runs: on a public repo.
+contexts=(python api-on-postgres portal dashboard console e2e workflows kickoff secrets packages-and-iac
+  terraform code agent-approval)
+if [ "$public" = true ]; then
+  contexts+=("Analyze (actions)" "Analyze (python)" "Analyze (javascript-typescript)")
+fi
+checks=
+for context in "${contexts[@]}"; do
+  checks+="${checks:+, }{ \"context\": \"$context\", \"integration_id\": 15368 }"
+done
 
 # Updates the ruleset in place when it exists, so a change here reaches repos made earlier.
 id=$(gh api "repos/$repo/rulesets" --jq '.[] | select(.name == "main") | .id' 2>/dev/null)
@@ -91,12 +111,7 @@ gh api "${target[@]}" --input - >/dev/null <<JSON || { echo "Could not set the r
       "type": "required_status_checks",
       "parameters": {
         "strict_required_status_checks_policy": true,
-        "required_status_checks": [
-          { "context": "python" }, { "context": "api-on-postgres" }, { "context": "portal" },
-          { "context": "dashboard" }, { "context": "console" }, { "context": "e2e" }, { "context": "workflows" },
-          { "context": "kickoff" }, { "context": "secrets" }, { "context": "packages-and-iac" },
-          { "context": "terraform" }, { "context": "code" }
-        ]
+        "required_status_checks": [$checks]
       }
     },
     {
