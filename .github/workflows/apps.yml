@@ -102,6 +102,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # jq for the release scripts' tests (scripts/tests/test_supply_chain.py), as the deploy runners have it.
+      - run: apt-get update -qq && apt-get install -y -qq --no-install-recommends jq > /dev/null
       - run: uv sync --locked
       - run: uv run ruff format --check
       - run: uv run ruff check

@@ -10,6 +10,7 @@
 #   other:    signed here, by this workflow's own identity rather than sign.yml's
 set -uo pipefail
 
+command -v jq > /dev/null || { echo "::error::prove-release-check.sh needs jq"; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
 signed=${1:?signed} unsigned=${2:?unsigned} other=${3:?other} commit=${4:?commit} ref=${5:?ref}
 zeros=$(printf '0%.0s' {1..40})

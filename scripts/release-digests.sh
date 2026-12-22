@@ -9,6 +9,7 @@
 # Usage: bash scripts/release-digests.sh <unit> [commit]   (env: PROJECT_NAME, ACTION, AWS credentials, GH_TOKEN)
 set -euo pipefail
 
+command -v jq > /dev/null || { echo "::error::release-digests.sh needs jq" >&2; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
 verify=${VERIFY:-$here/verify-release.sh}
 unit=${1:?unit}
