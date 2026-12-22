@@ -17,7 +17,7 @@ UnderCover is a fictional Australian travel insurer. Its claim agent checks each
 <a href="https://github.com/euginevd/travel-claims/actions/workflows/security.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/security.yml/badge.svg?branch=main" alt="Security scans"></a>
 <a href="https://github.com/euginevd/travel-claims/actions/workflows/codeql.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
 <br>
-<a href="#status-and-evidence"><img src="https://img.shields.io/badge/tests-861%20python%2C%20351%20web-2EA44F?style=flat-square" alt="Tests"></a>
+<a href="#status-and-evidence"><img src="https://img.shields.io/badge/tests-911%20python%2C%20355%20web-2EA44F?style=flat-square" alt="Tests"></a>
 <a href="docs/redteam-report.md"><img src="https://img.shields.io/badge/red%20team-27%2F27%20held-0B6B74?style=flat-square" alt="Red team"></a>
 <a href="#run-it-locally"><img src="https://img.shields.io/badge/runs%20locally-no%20AWS%20account%20needed-0B6B74?style=flat-square" alt="Runs locally"></a>
 
@@ -224,10 +224,10 @@ Built and tested end to end in Docker, on a fictional insurer. Five kinds of evi
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Automated tests | The rules, limits, sign-in and audit log behave as designed | 861 Python tests and 351 web tests, held at the 80% coverage floor, plus browser tests with an accessibility scan. They run in CI for the apps a pull request changes |
+| Automated tests | The rules, limits, sign-in and audit log behave as designed | 911 Python tests and 355 web tests, held at the 80% coverage floor, plus browser tests with an accessibility scan. They run in CI for the apps a pull request changes |
 | Infrastructure checks | The Terraform is valid and passes Checkov and Trivy | On every pull request that touches it |
 | Cluster rules, on kind | Each change the cluster must refuse is refused, naming the rule that guards it, and Argo CD undoes a break-glass change | 15 of 15 cases on every pull request and push that touches the cluster ([record](docs/evidence/rejected-changes.md)) |
-| Red team, on a real model | Each attack is stopped, and by which layer | 27 of 27 attacks held on the last run ([report](docs/redteam-report.md)). The 27 attacks in [`data/redteam`](data/redteam/attacks.json) cover OWASP LLM, Agentic, API and MCP risks |
+| Red team, on a real model | Each attack is stopped, and by which layer | 27 of 27 attacks held on the last run ([report](docs/redteam-report.md)). The 31 attacks in [`data/redteam`](data/redteam/attacks.json) cover OWASP LLM, Agentic, API and MCP risks |
 | Exam, on a real model | The agent's decisions and amounts match a handler's, on 25 labelled claims. Another 25, held out, judge the improver's changes | Floors of 80% right decisions and 70% right amounts; the targets are 90% and 95% |
 
 The exam and the red team call a real model, so they run by hand, not on every pull request: on a laptop now, and through the `quality` workflow once dev is deployed. How a model risk team, an auditor or a regulator would test this is in the [assurance spec](docs/spec/assurance.md).

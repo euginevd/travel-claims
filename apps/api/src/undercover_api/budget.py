@@ -1,20 +1,25 @@
 """The agents' daily budget: what their model calls cost today, against a limit engineers set.
 
-When today's spend reaches the limit, the agent switch turns off on its own (agent_switch
-checks this each time the watcher asks for work), and the audit log says why. Evaluation runs
-keep their own per-run spending limits, so only live and red-team calls count here."""
+When today's spend reaches the limit, nothing new that calls a model starts, whichever way it's
+asked for: the watcher, Work this claim, a retry or send-back, a dispatch, the agent's own start
+or recovery of a live claim, the red team, an evaluation, round or comparison, and the
+assistants. The agent switch turns off, and the audit log says why. Evaluation runs keep their
+own per-run spending limits, so only live and red-team calls count towards the day's spend."""
 
+import logging
 from datetime import UTC, datetime
 from typing import Annotated
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import Connection, func, insert, select, update
 
 from undercover_api.auth import Database, SignedInEngineer
 from undercover_api.db import claims, model_calls, now, setting_changes, settings
-from undercover_api.dispatches import EVALUATION
+from undercover_api.evaluations import EVALUATION
 from undercover_api.models import Strict
+
+log = logging.getLogger(__name__)
 
 BUDGET = "agent_daily_budget"
 DEFAULT_BUDGET = 5.0
@@ -83,6 +88,23 @@ def spent_today(db: Connection) -> float:
 
 def over_budget(db: Connection) -> bool:
     return spent_today(db) >= budget_limit(db)
+
+
+def refuse_over_budget(db: Connection) -> None:
+    """Refuse work that would call a model once today's spend has reached the budget. The agent
+    switch goes off as the watcher turns it, saved before the refusal rolls the request back."""
+    if not over_budget(db):
+        return
+    from undercover_api.agent_switch import stop_for_budget  # noqa: PLC0415 - it imports this
+
+    stop_for_budget(db)
+    db.commit()
+    log.warning("model work refused: today's budget is spent")
+    raise HTTPException(
+        429,
+        f"Today's budget of A${budget_limit(db):,.2f} for model calls is spent, so nothing that "
+        "calls a model starts until tomorrow (UTC)",
+    )
 
 
 def budget_of(db: Connection) -> Budget:

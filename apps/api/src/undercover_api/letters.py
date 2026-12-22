@@ -9,8 +9,10 @@ from sqlalchemy import Connection, delete, insert
 
 from undercover_api.agent_service import AgentUnavailableError
 from undercover_api.auth import Database, SignedIn
+from undercover_api.budget import refuse_over_budget
 from undercover_api.claims import claim_in_full, find_claim, find_decision, find_payment
 from undercover_api.db import letters, now
+from undercover_api.limits import LETTERS, refuse_past
 from undercover_api.models import (
     Claim,
     ClaimId,
@@ -20,7 +22,7 @@ from undercover_api.models import (
     Status,
 )
 from undercover_api.notices import EMAIL, first_name, send
-from undercover_api.portal import Drafting
+from undercover_api.portal import Assistant
 
 log = logging.getLogger(__name__)
 
@@ -44,13 +46,16 @@ def decided(db: Connection, claim_id: str) -> tuple[DecisionKind, float]:
 
 
 @letters_router.post("/claims/{claim_id}/letter/draft", operation_id="draft_letter")
-def draft_letter(claim_id: ClaimId, _: SignedIn, db: Database, tools: Drafting) -> LetterDraft:
+def draft_letter(
+    claim_id: ClaimId, handler: SignedIn, db: Database, service: Assistant
+) -> LetterDraft:
     """The assistant's draft of the customer's letter about the decision, never sent by itself."""
+    refuse_over_budget(db)
+    refuse_past(db, LETTERS, handler.handler_id)
     kind, payout = decided(db, claim_id)
     claim = find_claim(db, claim_id)
     decision = find_decision(db, claim_id)
     payment = find_payment(db, claim_id)
-    service, _limiter = tools
     request: dict[str, object] = {
         "first_name": first_name(db, claim["customer_id"]),
         "claim_id": claim_id,

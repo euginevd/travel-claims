@@ -5,7 +5,18 @@ import json
 from typing import Any
 
 import pytest
-from api_helpers import AGENT, MAYA, OLIVER, FakeAgent, decide, line, payout, sign_in, start
+from api_helpers import (
+    AGENT,
+    MAYA,
+    OLIVER,
+    FakeAgent,
+    decide,
+    line,
+    payout,
+    sign_in,
+    start,
+    thread_of,
+)
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
@@ -40,7 +51,9 @@ def approve(client: TestClient, claim_id: str, amount: float) -> None:
     worked = payout(client, claim_id, "trip_delay", [line("Hotel", amount, kind="expense")])
     assert decide(client, claim_id, "approve", worked["payout"]).status_code == 200
     paid = client.post(
-        f"/api/agent/claims/{claim_id}/payment", json={"amount": worked["payout"]}, headers=AGENT
+        f"/api/agent/claims/{claim_id}/payment",
+        json={"thread_id": thread_of(client, claim_id), "amount": worked["payout"]},
+        headers=AGENT,
     )
     assert paid.status_code == 200, paid.text
 

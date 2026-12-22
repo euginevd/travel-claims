@@ -126,8 +126,9 @@ const OverrideSchema = z.object({
   by: z.string(),
   by_id: z.string(),
   at: z.string(),
-  previous_decision: DecisionKindSchema,
-  previous_payout: z.number(),
+  // Null when the agent never worked the claim: a handler decided it by hand.
+  previous_decision: DecisionKindSchema.nullable(),
+  previous_payout: z.number().nullable(),
 });
 
 const DecisionSchema = z.object({

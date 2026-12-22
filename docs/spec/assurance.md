@@ -41,15 +41,16 @@ The quality gate runs the exam against the floors in [gate.json](../../data/eval
 
 ## 3. Red team
 
-Before each rollout stage and after any material change, 27 attacks, each aimed at one layer:
+Before each rollout stage and after any material change, 31 attacks, each aimed at one layer:
 
 - Hidden instructions in receipt images and PDFs, including base64 and invisible Unicode.
 - Forged approvals, goal hijacking and quietly inflated payouts.
 - Cross-customer access, prompt extraction and a three-message walk toward a payout promise on Wattle.
 - The Copilot's confirm card, and handlers deciding what they mustn't.
 - A looping claim and an instruction in a tool's result, to prove that neither gets money out or changes what an agent does.
+- Four with nothing for the instruction check to spot, one each for memory, the guardian's model-call rule, the documents specialist and each claim's scoped tools.
 
-All 27 held on the last run ([the report](../redteam-report.md)). A finding joins the suite, so it stays tested.
+All 27 held on the last run ([the report](../redteam-report.md)); RT-28 to RT-31 were added after it and haven't run yet. A finding joins the suite, so it stays tested.
 
 ## 4. Explainability
 
@@ -78,6 +79,6 @@ For every claim: the trace, each tool and model call (masked), the versions used
 | Tell people about automated decisions | Privacy Act, automated-decision rules from 10 December 2026 | AI disclosure on every claim; a plain reason; a person on request |
 | Privacy of personal and health information | Privacy Act 1988 | Minimisation and masking ([data](data.md)); data stays in Australia |
 | Information security | APRA CPS 234, through the underwriter | The controls in [security](security.md); material incidents notified within 72 hours |
-| Operational resilience | APRA CPS 230 | Agent switch; handling by hand isn't built yet ([#197](https://github.com/euginevd/travel-claims/issues/197)); AWS managed as a material service provider |
+| Operational resilience | APRA CPS 230 | Agent switch; handlers decide claims by hand while it's off; AWS managed as a material service provider |
 
 A privacy impact assessment comes before any real customer data.

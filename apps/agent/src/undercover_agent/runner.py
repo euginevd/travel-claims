@@ -142,6 +142,7 @@ class Runner:
             self._api.record_step(claim_id, thread_id, "error", UNREADABLE_DETAIL)
             self._api.record_decision(
                 claim_id,
+                thread_id,
                 {
                     "decision": "refer",
                     "payout": 0,

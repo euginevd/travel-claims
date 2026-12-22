@@ -119,12 +119,12 @@ A decision that doesn't validate isn't recorded.
 | --- | --- |
 | Agent stalls | A heartbeat hands the claim back for Retry after 90 seconds |
 | Model or AgentCore down | The claim waits, then the agent picks it up from its last saved step |
-| Daily budget reached | The agent switches off; claims wait until it's back on |
+| Daily budget reached | The agent switches off and nothing that calls a model starts, however it's asked for; claims wait until the next day |
 | Decision fails its checks | Not recorded; the claim goes to a handler |
 | Guardian holds an approval | Waits for a senior handler, with the reason |
 | Agent switch off | No agent takes a claim by itself; claims wait until it's back on |
 
-Whatever fails, no claim is lost and nothing is paid twice. A handler can't yet decide a claim the agent hasn't worked ([#197](https://github.com/euginevd/travel-claims/issues/197)).
+Whatever fails, no claim is lost and nothing is paid twice. A handler can decide a claim the agent hasn't worked (waiting while the agent is switched off, or stalled before a decision), within the same limits as a referral, and the agent can't then take it up.
 
 ## 10. Handler step
 
@@ -133,6 +133,7 @@ Whatever fails, no claim is lost and nothing is paid twice. A handler can't yet 
 | Sign off | A held payout is paid, once |
 | Send back | The claim goes back to the agent with the handler's note |
 | Override | The handler's decision stands, with a reason code; it can feed the exam |
+| Decide by hand | A claim the agent hasn't worked, while it's switched off or after it stalled: approve or decline with a reason code, within the handler's approval limit, as for a referral |
 | Request documents | The customer is asked, in plain words |
 
 Over the limit, only a senior handler can sign off.

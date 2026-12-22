@@ -19,6 +19,7 @@ from sqlalchemy import Connection, RowMapping, func, insert, select, update
 
 from undercover_api.agent_service import AgentService, AgentUnavailableError
 from undercover_api.auth import Database, SignedInEngineer
+from undercover_api.budget import refuse_over_budget
 from undercover_api.claims import find_claim
 from undercover_api.db import configurations, now, rounds, setting_changes, settings
 from undercover_api.evaluations import (
@@ -228,6 +229,7 @@ def start_round(engineer: SignedInEngineer, db: Database, service: AgentCalls) -
 def start_round_with(
     db: Connection, service: AgentService, by: str, preset: dict[str, Any] | None = None
 ) -> int:
+    refuse_over_budget(db)
     """Open a round and its baseline runs; with a preset (from Compare), its model and effort
     are proposed in the improver's place once the baselines finish."""
     if db.execute(select(func.count()).where(rounds.c.status.in_(OPEN))).scalar_one():

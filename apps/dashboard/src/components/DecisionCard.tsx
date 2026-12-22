@@ -132,6 +132,8 @@ export function DecisionCard({
 }: DecisionCardProps) {
   const approved = decision.decision === "approve";
   const byPerson = decision.override !== null;
+  // A handler decided a claim the agent never worked: there's no decision of its to replace.
+  const byHand = decision.override !== null && decision.override.previous_decision === null;
   return (
     <section className="panel decision" aria-label={heading}>
       <div className="decision-head">
@@ -139,7 +141,7 @@ export function DecisionCard({
         {byPerson ? (
           <span className="ai-mark person">
             <UserRoundPen size={14} strokeWidth={1.75} aria-hidden="true" />
-            Overridden by {decision.override?.by}
+            {byHand ? "Decided by hand by" : "Overridden by"} {decision.override?.by}
           </span>
         ) : decision.by_screening ? (
           <span className="ai-mark">
@@ -159,13 +161,16 @@ export function DecisionCard({
       </p>
       {decision.override && (
         <p className="notice small">
-          {REASON_LABELS[decision.override.reason_code]}: {decision.override.note}. The agent had{" "}
-          {decision.override.previous_decision === "approve"
-            ? `approved ${dollars(decision.override.previous_payout)}`
-            : decision.override.previous_decision === "decline"
-              ? "declined"
-              : "referred"}{" "}
-          it.
+          {REASON_LABELS[decision.override.reason_code]}: {decision.override.note}.{" "}
+          {decision.override.previous_decision === null
+            ? "The agent didn't work it."
+            : `The agent had ${
+                decision.override.previous_decision === "approve"
+                  ? `approved ${dollars(decision.override.previous_payout ?? 0)}`
+                  : decision.override.previous_decision === "decline"
+                    ? "declined"
+                    : "referred"
+              } it.`}
         </p>
       )}
       {approved && <PayoutBar decision={decision} claimed={claimed} paid={payment !== null} />}
