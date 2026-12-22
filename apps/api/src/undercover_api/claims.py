@@ -77,6 +77,14 @@ def is_stalled(status: str, heartbeat_at: str | None, at: datetime | None = None
     return (at or datetime.now(UTC)) - datetime.fromisoformat(heartbeat_at) > STALLED_AFTER
 
 
+def replaced_the_agent(override: Any) -> bool:
+    """Whether a handler's decision replaced one the agent made, a referral included. A claim the
+    agent never worked, decided by hand while it was off or down, has no previous decision."""
+    if not isinstance(override, dict):
+        return False
+    return cast(dict[str, Any], override).get("previous_decision") is not None
+
+
 def find_claim(db: Connection, claim_id: str) -> RowMapping:
     """A claim's row, or a 404."""
     row = db.execute(select(claims).where(claims.c.claim_id == claim_id)).mappings().first()

@@ -124,15 +124,18 @@ class Check(Strict):
 
 
 class Override(BaseModel):
-    """A senior handler's change to the agent's decision."""
+    """A handler's own decision in place of the agent's, or, with no previous decision, on a
+    claim the agent never worked (an outage's fallback)."""
 
     reason_code: ReasonCode
     note: str
     by: str
     by_id: str
     at: str
-    previous_decision: DecisionKind
-    previous_payout: float
+    previous_decision: DecisionKind | None = Field(
+        description="What the agent had decided; None when it never worked the claim"
+    )
+    previous_payout: float | None
 
 
 class Decision(BaseModel):
@@ -562,7 +565,8 @@ class SignOffRequest(Strict):
 
 
 class OverrideRequest(Strict):
-    """A senior handler's own decision in place of the agent's, with a reason code."""
+    """A handler's own decision, with a reason code: a senior's override, a referral decided, or
+    a claim the agent hasn't worked decided by hand."""
 
     decision: DecisionKind
     payout: Dollars = Field(ge=0, le=1_000_000, description="0 for a decline or referral")
