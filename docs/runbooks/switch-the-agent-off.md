@@ -2,7 +2,7 @@
 type: runbook
 owner: Senior handlers
 status: active
-last-reviewed: 2026-12-20
+last-reviewed: 2026-12-22
 ---
 
 # Switch the agent off, and back on
@@ -13,20 +13,26 @@ The agent is deciding claims wrongly, an attack may have got through, or the mod
 
 ## Who runs it
 
-A senior handler, from the dashboard. An AI engineer can switch it off from the AI console, and can't switch it on.
+A senior handler, from the dashboard. An AI engineer can switch it off from the AI console, and can't switch it on. While it's off, any handler decides by hand the claims that can't wait.
 
 ## Steps
 
 1. Dashboard: select **Agent on** in the header, then **Turn the agent off**. Say why.
 2. No senior handler about? AI console: select the agent's green pill in the header, say why, then **Turn the agent off**.
 3. Claims the agent has already started will finish. If money is the worry, [pause payouts](pause-payouts.md) too.
-4. Handlers carry on with the claims the agent already referred. A claim it hasn't worked can't be decided by hand yet ([#197](https://github.com/euginevd/travel-claims/issues/197)), so it waits for the agent to come back. Don't press **Work this claim**: it starts the agent on that one claim, even with the switch off.
+4. Handlers carry on with the claims the agent already referred. Claims it hasn't worked wait for it to come back. Don't press **Work this claim**: it starts the agent on that one claim, even with the switch off.
+5. A claim that can't wait (close to its due date, or the customer is in hardship) is decided by hand. Any handler opens it on the dashboard, selects **Approve** or **Decline** under *The agent is off. Decide it yourself*, enters the amount for an approval, picks the reason and writes a note for the record, then **Confirm decision**.
+   - Only while the agent is off: with it on, a waiting claim is the agent's, and the api refuses. A claim it stopped partway can be decided by hand either way.
+   - The limits are a referral's: a handler approves up to their approval limit, and a senior handler decides anything over it. No approval pays more than was claimed, within the plan.
+   - An approval is paid at once, as the handler's sign-off. With payouts paused it's refused and the claim stays waiting: decline, or wait for payouts to be back on.
+   - Once decided, the agent can't take the claim up when it's back on. A claim the agent has started can't be decided by hand unless it has stalled; let it finish.
 
 ## How to confirm it worked
 
 - The header shows the agent as off, with your name and reason.
 - Today shows no claim in progress once the last one finishes.
 - AI console, **Govern > Audit log > Switches**: the newest entry is the switch, with who and why.
+- Each claim decided by hand shows *Decided by hand by* the handler under **Decision in full**, and the audit log has a decision entry with the handler, the reason code and the note, then the payment for an approval.
 
 ## How to undo it
 

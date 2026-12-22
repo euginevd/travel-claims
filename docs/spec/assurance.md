@@ -79,6 +79,6 @@ For every claim: the trace, each tool and model call (masked), the versions used
 | Tell people about automated decisions | Privacy Act, automated-decision rules from 10 December 2026 | AI disclosure on every claim; a plain reason; a person on request |
 | Privacy of personal and health information | Privacy Act 1988 | Minimisation and masking ([data](data.md)); data stays in Australia |
 | Information security | APRA CPS 234, through the underwriter | The controls in [security](security.md); material incidents notified within 72 hours |
-| Operational resilience | APRA CPS 230 | Agent switch; handling by hand isn't built yet ([#197](https://github.com/euginevd/travel-claims/issues/197)); AWS managed as a material service provider |
+| Operational resilience | APRA CPS 230 | Agent switch; handlers decide claims by hand while it's off; AWS managed as a material service provider |
 
 A privacy impact assessment comes before any real customer data.
