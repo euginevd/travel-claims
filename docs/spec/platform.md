@@ -200,7 +200,7 @@ The sandbox works about 25 claims a day. This section works out what changes at 
 3. **Bedrock quotas, raised ahead of time.** Tokens and requests a minute for each model in Sydney. Australian data stays in Australia, so there's no overflow to other regions: the quota is the ceiling.
 4. **One session per claim on AgentCore Runtime** ([#185](https://github.com/euginevd/travel-claims/issues/185)), and claims picked up again after a restart, so a long day never loses work in flight.
 5. **Cost controls for each agent.** Prompt caching for the instructions and the policy wording, which every claim reads; the judge grading a sample rather than every claim; a budget for each agent, with a circuit breaker that stops it, not the whole team.
-6. **Limits and contention in the database.** Rate limits counted in the database ([#187](https://github.com/euginevd/travel-claims/issues/187)), and care with rows every worker writes (the queue, the settings) on Aurora DSQL.
+6. **Contention in the database.** Rate limits are already counted in the database, one row per person an hour; the care is with rows every worker writes (the queue, the settings, a busy person's count) on Aurora DSQL.
 7. **Observability by sampling.** Every referral's trace kept in full, a sample of the rest, and the Overview's figures from aggregates rather than a count of every row.
 
 ### 10.3 What stays the same

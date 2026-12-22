@@ -525,6 +525,9 @@ def start_run(
 ) -> Run:
     """Start a practice run of the current configuration on the evaluation set. The held-out
     set is the exam: only an improvement round runs it, so it isn't worn out by hand."""
+    from undercover_api.budget import refuse_over_budget  # noqa: PLC0415 - it imports this
+
+    refuse_over_budget(db)
     if body.label_set != "evaluation":
         raise HTTPException(409, "The held-out set is the exam: only an improvement round runs it")
     run_id, ids = create_run(db, body, need_current(db), engineer.name)
@@ -548,7 +551,10 @@ def start_shadow_run(
     """A shadow run: another version decides copies of the newest live claims, beside what was
     decided on each (copies are never paid). It answers "would this version have decided our
     real claims the same way?" before it goes live."""
+    from undercover_api.budget import refuse_over_budget  # noqa: PLC0415 - it imports this
     from undercover_api.redteam import REDTEAM_CUSTOMER  # noqa: PLC0415 - redteam imports this
+
+    refuse_over_budget(db)
 
     if body.version == current_version(db):
         raise HTTPException(409, "That version is the one in use: shadow another version")
@@ -585,6 +591,9 @@ def start_shadow_run(
 def resume_run(run_id: int, _: SignedInEngineer, db: Database, service: AgentCalls) -> Run:
     """Hand a run's unfinished copies to the dispatcher again, after a restart: each carries on
     from its saved progress, and nothing is decided twice."""
+    from undercover_api.budget import refuse_over_budget  # noqa: PLC0415 - it imports this
+
+    refuse_over_budget(db)
     row = run_row(db, run_id)
     left = unfinished(db, run_id)
     if row["status"] == "finished" or not left:

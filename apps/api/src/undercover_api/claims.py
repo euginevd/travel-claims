@@ -85,6 +85,19 @@ def find_claim(db: Connection, claim_id: str) -> RowMapping:
     return row
 
 
+def lock_claim(db: Connection, claim_id: str) -> RowMapping:
+    """A claim's row, held until the transaction ends, so two changes to it at once take turns
+    and the second reads what the first did; or a 404. SQLite has one writer, so needs none."""
+    row = (
+        db.execute(select(claims).where(claims.c.claim_id == claim_id).with_for_update())
+        .mappings()
+        .first()
+    )
+    if row is None:
+        raise not_found(claim_id)
+    return row
+
+
 def move_claim(db: Connection, claim_id: str, start: Status, end: Status, **values: Any) -> bool:
     """Move a claim from one status to another only if it's still in the first, with any other
     values given. Says whether it moved. A claim moved into progress starts its heartbeat."""

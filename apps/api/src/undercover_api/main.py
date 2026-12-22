@@ -41,7 +41,7 @@ from undercover_api.auth import (
     TokenVerifier,
     require_agent,
 )
-from undercover_api.budget import budget_router
+from undercover_api.budget import budget_router, refuse_over_budget
 from undercover_api.business_settings import engineer_settings_router, staff_settings_router
 from undercover_api.claim_records import record as keep_record
 from undercover_api.claims import (
@@ -59,6 +59,7 @@ from undercover_api.claims import (
     keep_calculation,
     list_claims,
     list_steps,
+    lock_claim,
     manual_version,
     move_claim,
     plans,
@@ -97,6 +98,7 @@ from undercover_api.kill_switch import (
     set_payouts,
 )
 from undercover_api.letters import letters_router
+from undercover_api.limits import WORK, refuse_past
 from undercover_api.live import live_router
 from undercover_api.local_sign_in import LocalIssuer
 from undercover_api.logs import configure_logging, log_requests, redact_names
@@ -212,7 +214,9 @@ def get_steps(claim_id: ClaimId, _: SignedIn, db: Database) -> list[Step]:
 
 @agent_router.post("/start", operation_id="start_claim")
 def start_claim(claim_id: ClaimId, request: StartRequest, db: Database) -> Claim:
-    """Start a new attempt on a waiting claim, once."""
+    """Start a new attempt on a waiting claim, once; a live one not past the daily budget."""
+    if find_claim(db, claim_id)["source"] != EVALUATION:
+        refuse_over_budget(db)
     if not start_attempt(db, claim_id, request.thread_id):
         find_claim(db, claim_id)
         raise HTTPException(409, f"Claim {claim_id} isn't waiting")
@@ -283,7 +287,7 @@ def record_decision(
     """Record the claim's decision once, as claims manual section 14 asks. The api names who
     made it."""
     check_request(request)
-    claim = find_claim(db, claim_id)
+    claim = on_thread(db, claim_id, request.thread_id)
     # The output guard: personal data the agent wrote never reaches a handler or the customer.
     request, removed = guarded(request)
     current = find_decision(db, claim_id)
@@ -333,6 +337,15 @@ def record_decision(
     return claim_in_full(db, claim_id)
 
 
+def on_thread(db: Connection, claim_id: str, thread_id: str) -> RowMapping:
+    """The claim, if the agent's attempt asking is the one working it now; an attempt the api
+    has since replaced, or a thread the caller made up, is refused."""
+    claim = find_claim(db, claim_id)
+    if claim["thread_id"] != thread_id:
+        raise HTTPException(409, f"Claim {claim_id} isn't being worked on that thread")
+    return claim
+
+
 def maker_name(request: DecisionRequest, version: int) -> str:
     """Who made a decision, as the record names it: never the caller's own words."""
     if request.maker == "hidden_instruction_check":
@@ -343,7 +356,7 @@ def maker_name(request: DecisionRequest, version: int) -> str:
 @agent_router.post("/payment", operation_id="pay_claim")
 def pay_claim(claim_id: ClaimId, request: PaymentRequest, db: Database) -> Claim:
     """Pay an approved claim its payout once; never over the approval limit."""
-    if pay(db, claim_id, request.amount):
+    if pay(db, claim_id, request.thread_id, request.amount):
         set_status(db, claim_id, Status.DECIDED)
     return claim_in_full(db, claim_id)
 
@@ -351,6 +364,7 @@ def pay_claim(claim_id: ClaimId, request: PaymentRequest, db: Database) -> Claim
 @agent_router.post("/hold", operation_id="hold_payment")
 def hold_payment(claim_id: ClaimId, request: HoldRequest, db: Database) -> Claim:
     """Hold an approval's payment for a handler's sign-off, with the reason."""
+    on_thread(db, claim_id, request.thread_id)
     decision = find_decision(db, claim_id)
     if decision is None or decision.decision != DecisionKind.APPROVE:
         find_claim(db, claim_id)
@@ -470,9 +484,11 @@ def refuse_evaluation_copy(db: Connection, claim_id: str) -> None:
 
 
 @staff_router.post("/claims/{claim_id}/work", operation_id="work_claim")
-def work_claim(claim_id: ClaimId, _: SignedIn, db: Database, service: AgentCalls) -> Claim:
+def work_claim(claim_id: ClaimId, handler: SignedIn, db: Database, service: AgentCalls) -> Claim:
     """Ask the agent to work a waiting claim, or to take a sent-back one up again."""
     refuse_evaluation_copy(db, claim_id)
+    refuse_over_budget(db)
+    refuse_past(db, WORK, handler.handler_id)
     handover = hand_over(db, claim_id, service)
     try:
         ask_agent(db, handover.ask)
@@ -488,6 +504,8 @@ def retry_claim(claim_id: ClaimId, handler: SignedIn, db: Database, service: Age
     """Ask the agent to carry a stalled claim on from where it stopped, as the handler signed
     in."""
     refuse_evaluation_copy(db, claim_id)
+    refuse_over_budget(db)
+    refuse_past(db, WORK, handler.handler_id)
     recovery = take_stalled(db, claim_id)
     try:
         ask_agent(db, lambda: service.carry_on(claim_id, recovery.thread_id))
@@ -576,6 +594,7 @@ def send_back_claim(
 ) -> Claim:
     """Send a held decision back to the agent with a note, as the handler signed in; the
     agent decides again."""
+    refuse_over_budget(db)
     decision = held(db, claim_id, Status.SENT_BACK)
     db.execute(
         insert(sent_back).values(
@@ -618,8 +637,9 @@ def override_decision(
 ) -> Claim:
     """Put a senior handler's own decision in place of the agent's, with a reason code. An
     approval is paid at once as the handler's sign-off; nothing already paid can change."""
+    # Locked first: a second decision at the same moment waits, then sees this one.
+    claim = lock_claim(db, claim_id)
     refuse_evaluation_copy(db, claim_id)
-    claim = find_claim(db, claim_id)
     current = find_decision(db, claim_id)
     if current is None or claim["status"] not in OVERRIDABLE:
         raise HTTPException(409, f"Claim {claim_id} has no decision to override")
@@ -632,8 +652,9 @@ def decide_referral(
 ) -> Claim:
     """Decide a claim the agent referred to a person, as any handler: approve or decline, with a
     reason code. An approval over the approval limit is a senior handler's to decide."""
+    # Locked first: a second decision at the same moment waits, then sees this one.
+    claim = lock_claim(db, claim_id)
     refuse_evaluation_copy(db, claim_id)
-    claim = find_claim(db, claim_id)
     current = find_decision(db, claim_id)
     referred = current is not None and current.decision == DecisionKind.REFER
     if not referred or claim["status"] not in (Status.DECIDED, Status.LEFT_FOR_HANDLER):

@@ -26,10 +26,17 @@ AGENT_ROUTES: list[Route] = [
     (
         "post",
         "/api/agent/claims/CLM-1001/decision",
-        {"decision": "refer", "payout": 0, "section": "s", "reason": "r", "maker": "claim_agent"},
+        {
+            "thread_id": "thread-1",
+            "decision": "refer",
+            "payout": 0,
+            "section": "s",
+            "reason": "r",
+            "maker": "claim_agent",
+        },
     ),
-    ("post", "/api/agent/claims/CLM-1001/payment", {"amount": 10}),
-    ("post", "/api/agent/claims/CLM-1001/hold", {"reason": "r"}),
+    ("post", "/api/agent/claims/CLM-1001/payment", {"thread_id": "t", "amount": 10}),
+    ("post", "/api/agent/claims/CLM-1001/hold", {"thread_id": "t", "reason": "r"}),
     (
         "post",
         "/api/agent/claims/CLM-1001/steps",

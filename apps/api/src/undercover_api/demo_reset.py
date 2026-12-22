@@ -24,6 +24,7 @@ from undercover_api.agent_switch import agent_on, set_agent
 from undercover_api.auth import Database, SeniorHandler
 from undercover_api.claims import is_stalled
 from undercover_api.db import (
+    ask_turns,
     calculations,
     claim_drafts,
     claims,
@@ -214,6 +215,7 @@ def reset_claims(db: Connection) -> None:
             )
         )
     db.execute(delete(claim_drafts))
+    db.execute(delete(ask_turns))
     db.execute(delete(dispatches))
 
 

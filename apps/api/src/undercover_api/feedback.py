@@ -2,20 +2,19 @@
 explanation. The customer is the one signed in, never one named in the body. The comment and
 question are the customer's own words: kept and shown as plain text, never sent to a model."""
 
-from datetime import UTC, datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import Connection, RowMapping, select, update
 
 from undercover_api.auth import Database, SignedInCustomer
 from undercover_api.db import feedback, insert_if_new, now
+from undercover_api.limits import FEEDBACK, refuse_past
 from undercover_api.models import ClaimId, Status, Strict
-from undercover_api.portal import DraftLimiter, own_claim
+from undercover_api.portal import own_claim
 
 feedback_router = APIRouter(prefix="/api/customer")
-FEEDBACK_PER_HOUR = 30
 ANSWER = "answer"
 DECISION = "decision"
 Words = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
@@ -38,16 +37,6 @@ class Feedback(BaseModel):
     claim_id: str | None
     helpful: bool
     comment: str | None
-
-
-def limiter(request: Request) -> DraftLimiter:
-    state = request.app.state
-    if not hasattr(state, "feedback_limiter"):
-        state.feedback_limiter = DraftLimiter(FEEDBACK_PER_HOUR)
-    return state.feedback_limiter
-
-
-Limiter = Annotated[DraftLimiter, Depends(limiter)]
 
 
 def earlier_vote(db: Connection, customer_id: str, body: FeedbackRequest) -> RowMapping | None:
@@ -99,13 +88,10 @@ def save_vote(
 
 
 @feedback_router.post("/feedback", operation_id="give_feedback")
-def give_feedback(
-    body: FeedbackRequest, customer: SignedInCustomer, db: Database, limit: Limiter
-) -> Feedback:
+def give_feedback(body: FeedbackRequest, customer: SignedInCustomer, db: Database) -> Feedback:
     """Keep the signed-in customer's vote on an answer or on their own decided claim's
     explanation. Voting again on the same one changes the vote."""
-    if not limit.allow(customer.customer_id, datetime.now(UTC).timestamp()):
-        raise HTTPException(429, "That's a lot of feedback in an hour. Please try again later.")
+    refuse_past(db, FEEDBACK, customer.customer_id)
     if body.subject == DECISION and body.claim_id is None:
         raise HTTPException(422, "Feedback on a decision needs its claim")
     if body.claim_id is not None:

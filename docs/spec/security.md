@@ -15,7 +15,7 @@ AI threats, an identity per agent, prompt injection, payments and guardrails, on
 | Poisoned memory | A customer's words steer a later decision | ASI06 | Memory holds facts and decisions only, one namespace per customer |
 | A bad improvement | The improver proposes a weaker instruction | ASI10 | An engineer approves; kept only if the exam and red team hold |
 | Personal data in logs | Card or tax file numbers in a trace | LLM02 | Masking at source; guardrail on letters |
-| Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, daily budget that switches the agent off, dispatch caps |
+| Runaway cost | A loop or a dispatch burns tokens | LLM06 | Call limits, a daily budget that stops every way of starting the agent, dispatch caps |
 | Tampered audit record | Someone with database access rewrites an override | A09 | Hash chain checked on every read, each seal copied once to S3 Object Lock and compared |
 | Supply chain | A compromised package or image | LLM04, ASI04 | Exact pins a week old, Trivy and an SBOM; each image signed, and deployed only by a digest that passes the release check (decision 95); on Kubernetes, admitted only if signed (decision 97) |
 
@@ -94,7 +94,7 @@ Each risk in four frameworks and the control that meets it. The source is [threa
 | LLM03 | Excessive agency | LLM06 | The agent decides; code pays. An approval limit that takes two people to change, one payment per claim, the guardian, the payouts switch and the Copilot's confirm cards |
 | LLM04 | Supply chain | LLM03 | Packages pinned a week old, Dependabot with a cooldown, an SBOM and scans on every PR; images signed with their build record and SBOM, deployed by checked digest (decision 95) |
 | LLM05 | Data and model poisoning | LLM04 | Memory keeps decisions, section numbers and check counts only, one namespace per customer, never the customer's words or the model's |
-| LLM06 | Unbounded consumption | LLM10 | At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a daily budget that switches the agent off, spending limits on exams and improvement |
+| LLM06 | Unbounded consumption | LLM10 | At most 20 items a claim, call limits and timeouts, the guardian's model-call rule, a daily budget that stops every way of starting the agent, spending limits on exams and improvement |
 | LLM07 | Misinformation | LLM09 | Answers rest on the policy wording; on AWS a grounding guardrail and Automated Reasoning; the judge grades explanations |
 | LLM08 | Hidden context exposure | LLM07 | Instructions are never repeated; tools return the customer's own data only |
 | LLM09 | Vector and embedding weaknesses | LLM08 | The knowledge base holds the policy documents only, no customer data |

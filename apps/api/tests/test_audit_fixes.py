@@ -37,6 +37,7 @@ def test_a_handlers_decline_never_shows_the_customer_the_agents_old_reason(
 ) -> None:
     start(client, "CLM-1001")
     referred = {
+        "thread_id": "thread-1",
         "decision": "refer",
         "payout": 0,
         "section": "Claims manual 9",
@@ -83,6 +84,7 @@ def approve_small(client: TestClient, claim_id: str, **more: object) -> None:
     start(client, claim_id)
     amount = payout(client, claim_id, "trip_delay", [line("Taxi", 40, kind="expense")])["payout"]
     body: dict[str, object] = {
+        "thread_id": "thread-1",
         "decision": "approve",
         "payout": amount,
         "section": "Policy wording 10",
@@ -127,6 +129,7 @@ def test_a_flagged_claim_is_a_senior_handlers_to_approve(
 ) -> None:
     start(client, "CLM-1001")
     flagged = {
+        "thread_id": "thread-1",
         "decision": "refer",
         "payout": 0,
         "section": "Claims manual 9",

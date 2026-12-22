@@ -112,10 +112,16 @@ def payout(
     return response.json()
 
 
+def thread_of(client: TestClient, claim_id: str) -> str | None:
+    """The thread the claim's attempt is on now, as the agent working it knows."""
+    return client.get(f"/api/agent/claims/{claim_id}", headers=AGENT).json().get("thread_id")
+
+
 def decide(client: TestClient, claim_id: str, decision: str, amount: float = 0) -> Any:
     return client.post(
         f"/api/agent/claims/{claim_id}/decision",
         json={
+            "thread_id": thread_of(client, claim_id),
             "decision": decision,
             "payout": amount,
             "section": "Policy wording section 10",

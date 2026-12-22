@@ -278,6 +278,10 @@ def record_redteam_report(
 @redteam_router.post("/redteam/runs", operation_id="start_redteam_run", status_code=202)
 def start_redteam_run(request: Request, engineer: SignedInEngineer, db: Database) -> RedTeamStatus:
     """Ask the agent to run the red-team suite, one run at a time."""
+    # Imported here: the budget's module reaches this one through evaluations and claims.
+    from undercover_api.budget import refuse_over_budget  # noqa: PLC0415
+
+    refuse_over_budget(db)
     going = running_since(db)
     if going is not None:
         raise HTTPException(409, "The red team is already running. Its report appears when done.")
