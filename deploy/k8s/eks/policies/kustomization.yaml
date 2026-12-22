@@ -1,8 +1,9 @@
 # The admission rules on EKS (infra/aws/kubernetes): the base's identity, sign.yml on main only, and the project's
 # ECR repositories in place of GHCR. Git can't know the account, so the pattern takes any account's ECR in the
 # region; only sign.yml can sign an image there, and it pushes only to this account's. Kyverno reads signatures
-# from ECR with its own role, through EKS Pod Identity. The cluster's storage and network policy settings come with
-# the rules (storage.yaml), as the platform's, not the app's.
+# from ECR with its own role, through EKS Pod Identity. The cluster's storage class comes with the rules
+# (storage.yaml), as the platform's, not the app's; its network policy switch is applied once by hand
+# (../cluster/network-policy.yaml), so no Argo CD project reaches kube-system.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

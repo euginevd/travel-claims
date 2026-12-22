@@ -5,9 +5,12 @@
 # Identity; the agent and the Copilot call Claude on Bedrock with theirs. The database and the
 # receipts stay in the cluster, on encrypted EBS volumes (deploy/k8s/eks/policies/storage.yaml). The images have
 # no registry or digest here: the release step gives Argo CD each ECR digest that passed the release check, as
-# on kind. Implemented, not deployed.
+# on kind. The settings parameters are dev's, the one environment a prototype runs (AGENTS.md rule 27); test and
+# prod would each need an overlay of their own. Nothing outside the namespace reaches the backend yet: no load
+# balancer or ingress, so the CloudFront apps still use the Lambda api. Implemented, not deployed.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+namespace: undercover
 resources:
   - ../../app
   - service-accounts.yaml
@@ -38,15 +41,24 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value: { name: APP_SECRET, value: /tcla/dev/k8s/api }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: AWS_REGION, value: ap-southeast-2 }
   - target: { kind: Deployment, name: agent }
     patch: |-
       - { op: add, path: /spec/template/spec/serviceAccountName, value: agent }
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value: { name: APP_SECRET, value: /tcla/dev/k8s/agent }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: AWS_REGION, value: ap-southeast-2 }
   - target: { kind: Deployment, name: copilot }
     patch: |-
       - { op: add, path: /spec/template/spec/serviceAccountName, value: copilot }
       - op: add
         path: /spec/template/spec/containers/0/env/-
         value: { name: APP_SECRET, value: /tcla/dev/k8s/copilot }
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value: { name: AWS_REGION, value: ap-southeast-2 }

@@ -184,6 +184,7 @@ jobs:
           VPC_ID: ${{ vars.VPC_ID }}
           SUBNET_IDS_JSON: ${{ vars.SUBNET_IDS_JSON }}
           TAGS_JSON: ${{ vars.TAGS_JSON }}
+          EKS_PERMISSIONS_BOUNDARY_ARN: ${{ vars.EKS_PERMISSIONS_BOUNDARY_ARN }}
         run: python3 ../../../scripts/aws-settings.py "$TARGET" >> "$GITHUB_ENV"
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2

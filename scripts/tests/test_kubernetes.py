@@ -329,7 +329,7 @@ def test_each_aws_caller_runs_as_the_account_its_pod_identity_role_trusts() -> N
     assert 'name  = "/${var.project}/${var.environment}/k8s/${each.key}"' in terraform
 
 
-def test_eks_reaches_aws_only_inside_the_vpc() -> None:
+def test_eks_reaches_aws_only_by_the_node_agent_and_private_addresses() -> None:
     (policy,) = docs(EKS_APP / "aws.yaml")
     selector = policy["spec"]["podSelector"]["matchExpressions"][0]
     assert set(selector["values"]) == AWS_CALLERS
@@ -343,7 +343,15 @@ def test_eks_volumes_are_encrypted() -> None:
     assert klass["provisioner"] == "ebs.csi.eks.amazonaws.com"
     assert klass["parameters"] == {"type": "gp3", "encrypted": "true"}
     assert klass["metadata"]["annotations"]["storageclass.kubernetes.io/is-default-class"] == "true"
-    assert storage["ConfigMap"]["data"] == {"enable-network-policy-controller": "true"}
+    assert set(storage) == {"StorageClass"}
+
+
+def test_eks_network_policy_switch_stays_out_of_argo_cd() -> None:
+    (switch,) = docs(K8S / "eks/cluster/network-policy.yaml")
+    assert switch["metadata"] == {"name": "amazon-vpc-cni", "namespace": "kube-system"}
+    assert switch["data"] == {"enable-network-policy-controller": "true"}
+    projects = read(ROOT / "deploy/argocd/projects/projects.yaml")
+    assert "kube-system" not in projects
 
 
 def test_argo_cd_on_eks_syncs_the_backend_by_digest_only() -> None:

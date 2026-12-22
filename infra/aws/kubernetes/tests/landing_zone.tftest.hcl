@@ -116,5 +116,5 @@ run "the_landing_zone_must_name_the_eks_boundary" {
     enabled = true
   }
 
-  expect_failures = [check.eks_boundary]
+  expect_failures = [aws_iam_role.cluster]
 }

@@ -8,12 +8,6 @@ locals {
   name = "${var.project}-${var.environment}"
 }
 
-check "eks_boundary" {
-  assert {
-    condition     = !var.enabled || local.eks_boundary != ""
-    error_message = "On the landing zone, the cluster needs eks_permissions_boundary_arn."
-  }
-}
 
 data "aws_partition" "current" {}
 
@@ -25,6 +19,13 @@ resource "aws_iam_role" "cluster" {
 
   name                 = "${local.name}-eks-cluster"
   permissions_boundary = local.eks_boundary
+
+  lifecycle {
+    precondition {
+      condition     = local.eks_boundary != ""
+      error_message = "On the landing zone, the cluster needs eks_permissions_boundary_arn (EKS_PERMISSIONS_BOUNDARY_ARN)."
+    }
+  }
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{

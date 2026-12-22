@@ -12,12 +12,3 @@ reclaimPolicy: Delete
 parameters:
   type: gp3
   encrypted: "true"
----
-# Auto Mode enforces NetworkPolicies only once its network policy controller is switched on.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: amazon-vpc-cni
-  namespace: kube-system
-data:
-  enable-network-policy-controller: "true"
