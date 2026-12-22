@@ -1,0 +1,20 @@
+# Git is the source: Argo CD syncs what's merged to main, prunes what's removed, and puts back any change made by
+# hand (self-heal).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: undercover-policies
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/euginevd/travel-claims.git
+    targetRevision: main
+    path: deploy/k8s/eks/policies
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: undercover
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

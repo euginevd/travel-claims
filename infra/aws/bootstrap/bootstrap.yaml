@@ -225,6 +225,8 @@ Resources:
                       - malware-protection-plan.guardduty.amazonaws.com
                       - bedrock-agentcore.amazonaws.com
                       - bedrock.amazonaws.com
+                      - eks.amazonaws.com
+                      - pods.eks.amazonaws.com
               # Services that make their own service-linked role on first use; only these.
               - Sid: IamServiceLinkedRoles
                 Effect: Allow
@@ -237,6 +239,7 @@ Resources:
                       - '*.bedrock-agentcore.amazonaws.com'
                       - dsql.amazonaws.com
                       - delivery.logs.amazonaws.com
+                      - eks.amazonaws.com
                       - ops.apigateway.amazonaws.com
               - Sid: DenyPipelineRoles
                 Effect: Deny
@@ -267,7 +270,7 @@ Resources:
             comment: Pricing plans and log deliveries have no resource ARN before they exist; paid plans are denied
     Properties:
       ManagedPolicyName: !Sub '${ProjectName}-github-deploy-compute'
-      Description: !Sub 'Lambda, AgentCore, ECR, CloudFront and logs for the ${ProjectName} deploy role'
+      Description: !Sub 'Lambda, AgentCore, ECR, EKS, CloudFront and logs for the ${ProjectName} deploy role'
       PolicyDocument:
         Version: '2012-10-17'
         Statement:
@@ -290,6 +293,57 @@ Resources:
           - Sid: EcrLogin
             Effect: Allow
             Action: ecr:GetAuthorizationToken
+            Resource: '*'
+          # The kubernetes unit's cluster, access entries and Pod Identity (decision 97), off unless turned on. Listed,
+          # not eks:*: no identity providers, which could map an outside issuer to a cluster group.
+          - Sid: EksProject
+            Effect: Allow
+            Action:
+              - eks:CreateCluster
+              - eks:DeleteCluster
+              - eks:DescribeCluster
+              - eks:DescribeUpdate
+              - eks:UpdateClusterConfig
+              - eks:UpdateClusterVersion
+              - eks:ListTagsForResource
+              - eks:TagResource
+              - eks:UntagResource
+              - eks:DeleteAccessEntry
+              - eks:DescribeAccessEntry
+              - eks:ListAccessEntries
+              - eks:ListAssociatedAccessPolicies
+              - eks:DisassociateAccessPolicy
+              - eks:CreatePodIdentityAssociation
+              - eks:DeletePodIdentityAssociation
+              - eks:DescribePodIdentityAssociation
+              - eks:ListPodIdentityAssociations
+              - eks:UpdatePodIdentityAssociation
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/${ProjectName}-*'
+              - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:access-entry/${ProjectName}-*/*'
+              - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:podidentityassociation/${ProjectName}-*/*'
+          # Access only for the project's own roles, and the only Kubernetes group it may give is break-glass.
+          - Sid: EksProjectAccess
+            Effect: Allow
+            Action:
+              - eks:AssociateAccessPolicy
+              - eks:CreateAccessEntry
+              - eks:UpdateAccessEntry
+            Resource:
+              - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:cluster/${ProjectName}-*'
+              - !Sub 'arn:${AWS::Partition}:eks:${AWS::Region}:${AWS::AccountId}:access-entry/${ProjectName}-*/*'
+            Condition:
+              ArnLike:
+                eks:principalArn: !Sub 'arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${ProjectName}-*'
+              ForAllValues:StringEquals:
+                eks:kubernetesGroups: undercover:break-glass
+          - Sid: EksList
+            Effect: Allow
+            Action:
+              - eks:DescribeAccessPolicy
+              - eks:DescribeClusterVersions
+              - eks:ListAccessPolicies
+              - eks:ListClusters
             Resource: '*'
           # CloudFront is global and its IDs are generated, so it's limited to this account.
           - Sid: CloudFrontAccount
@@ -326,6 +380,7 @@ Resources:
               - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${ProjectName}-*'
               - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/bedrock-agentcore/*'
               - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/vendedlogs/${ProjectName}-*'
+              - !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/eks/${ProjectName}-*'
           # Log delivery for API Gateway's access logs and AgentCore observability.
           - Sid: LogsDelivery
             Effect: Allow
@@ -749,6 +804,8 @@ Resources:
                   - ecr:GetLifecyclePolicy
                   - ecr:GetRepositoryPolicy
                   - ecr:List*
+                  - eks:Describe*
+                  - eks:List*
                   - guardduty:GetMalwareProtectionPlan
                   - guardduty:ListMalwareProtectionPlans
                   - guardduty:ListTagsForResource

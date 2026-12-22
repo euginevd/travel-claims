@@ -110,7 +110,7 @@ AWS
 40. An internal service on a public URL still needs auth (#46): make service-to-service URLs IAM-only.
 41. A new IAM role isn't usable for a few seconds (#60): rerun the apply; don't change a trust policy that's right.
 42. Cognito names allow only letters, digits, spaces and `+=,.@-`: keep apostrophes out of AWS names; descriptions are fine.
-43. The base Python image's `pip` bundles old `urllib3`, `msgpack` and `setuptools`, and lags Debian's fixes, failing the image scan: runtime stages uninstall `pip` and run `apt-get upgrade`.
+43. The base Python image's `pip` bundles old `urllib3`, `msgpack` and `setuptools`, and lags Debian's fixes, failing the image scan: runtime stages uninstall `pip` and run `apt-get upgrade`. The nginx base of the web images lags Alpine's the same way (33 fixable HIGH and CRITICAL when the kubernetes workflow first scanned them): their runtime stages run `apk upgrade`.
 44. An AgentCore Gateway Lambda target takes `gateway_iam_role {}` with no `service`.
 45. CloudFront's `web_acl_id` is optional and computed, so `null` leaves an attached web ACL in place: set `""` to detach, `null` only where Firewall Manager owns it.
 67. Terraform tests only `plan`: an `apply` runs a unit's `local-exec` scripts for real, even on mocked providers.
@@ -149,3 +149,4 @@ Docker
 
 59. Docker Compose 5 builds through bake, which on Windows refuses with *additional privileges requested: fs.read*: build locally with `BUILDX_BAKE_ENTITLEMENTS_FS=0 docker compose ... up -d --build`.
 65. Git Bash rewrites a container path such as `/tmp/x` in `docker compose exec -e` or `cp` into a Windows path (the red-team report was lost): prefix the command with `MSYS_NO_PATHCONV=1`.
+68. A ValidatingAdmissionPolicy rule for every resource (`"*"`) also matches cluster-wide kinds, which a binding's namespace selector doesn't narrow: it refused the API server's own IPAddress for each Service, and no Service got an address. Give such a rule `scope: Namespaced`.

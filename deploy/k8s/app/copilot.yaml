@@ -1,0 +1,91 @@
+# The handlers' Copilot, as in docker-compose.yml: it holds no api key and acts with each handler's own sign-in.
+apiVersion: v1
+kind: Service
+metadata:
+  name: copilot
+spec:
+  selector:
+    app.kubernetes.io/name: copilot
+  ports:
+    - name: http
+      port: 8090
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: copilot
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: copilot
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: copilot
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: copilot
+          image: undercover/copilot
+          ports:
+            - name: http
+              containerPort: 8090
+          env:
+            - name: ENVIRONMENT
+              valueFrom:
+                configMapKeyRef: { name: undercover, key: ENVIRONMENT }
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef: { name: undercover, key: ANTHROPIC_API_KEY }
+            - name: ANTHROPIC_WORKSPACE_ID
+              valueFrom:
+                secretKeyRef: { name: undercover, key: ANTHROPIC_WORKSPACE_ID }
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: undercover, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: undercover, key: POSTGRES_PASSWORD }
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef: { name: undercover, key: POSTGRES_DB }
+            - name: CHECKPOINT_DATABASE_URL
+              value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+            - name: UNDERCOVER_API
+              value: http://api:8000
+            - name: UNDERCOVER_CONTEXT
+              value: http://context:8006/mcp
+            - name: HOME
+              value: /tmp
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}

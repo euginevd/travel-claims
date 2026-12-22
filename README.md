@@ -17,7 +17,7 @@ UnderCover is a fictional Australian travel insurer. Its claim agent checks each
 <a href="https://github.com/euginevd/travel-claims/actions/workflows/security.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/security.yml/badge.svg?branch=main" alt="Security scans"></a>
 <a href="https://github.com/euginevd/travel-claims/actions/workflows/codeql.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
 <br>
-<a href="#status-and-evidence"><img src="https://img.shields.io/badge/tests-781%20python%2C%20351%20web-2EA44F?style=flat-square" alt="Tests"></a>
+<a href="#status-and-evidence"><img src="https://img.shields.io/badge/tests-809%20python%2C%20351%20web-2EA44F?style=flat-square" alt="Tests"></a>
 <a href="docs/redteam-report.md"><img src="https://img.shields.io/badge/red%20team-27%2F27%20held-0B6B74?style=flat-square" alt="Red team"></a>
 <a href="#run-it-locally"><img src="https://img.shields.io/badge/runs%20locally-no%20AWS%20account%20needed-0B6B74?style=flat-square" alt="Runs locally"></a>
 
@@ -137,7 +137,7 @@ The [threat model](docs/threat-model.md) has all 33 risks with their controls. T
 
 ### Secure delivery
 
-Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest. Each change to main gets an SBOM; each built image gets its own once the deploy workflows are on. Each image is signed with cosign, its build record and SBOM are attested, and a deploy runs only a digest that passes the release check ([decision 95](docs/decisions/0095-signed-images-checked-digests.md)), proved in CI on GHCR. GitHub reaches AWS through OIDC, with no stored keys.
+Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest. Each change to main gets an SBOM; each built image gets its own once the deploy workflows are on. Each image is signed with cosign, its build record and SBOM are attested, and a deploy runs only a digest that passes the release check ([decision 95](docs/decisions/0095-signed-images-checked-digests.md)), proved in CI on GHCR. The whole app also runs on Kubernetes, deployed by Argo CD from Git, where admission refuses an image that wasn't signed, a tag, a root container, and changes made by hand rather than through Git ([decision 97](docs/decisions/0097-kubernetes-gitops.md)), proved on a kind cluster in CI with the browser tests. GitHub reaches AWS through OIDC, with no stored keys.
 
 <details>
 <summary><b>Security at every stage,</b> from plan to monitor</summary>
@@ -222,7 +222,7 @@ Built and tested end to end in Docker, on a fictional insurer. Four kinds of evi
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
-| Automated tests | The rules, limits, sign-in and audit log behave as designed | 781 Python tests and 351 web tests, held at the 80% coverage floor, plus browser tests with an accessibility scan. They run in CI for the apps a pull request changes |
+| Automated tests | The rules, limits, sign-in and audit log behave as designed | 809 Python tests and 351 web tests, held at the 80% coverage floor, plus browser tests with an accessibility scan. They run in CI for the apps a pull request changes |
 | Infrastructure checks | The Terraform is valid and passes Checkov and Trivy | On every pull request that touches it |
 | Red team, on a real model | Each attack is stopped, and by which layer | 27 of 27 attacks held on the last run ([report](docs/redteam-report.md)). The 27 attacks in [`data/redteam`](data/redteam/attacks.json) cover OWASP LLM, Agentic, API and MCP risks |
 | Exam, on a real model | The agent's decisions and amounts match a handler's, on 25 labelled claims. Another 25, held out, judge the improver's changes | Floors of 80% right decisions and 70% right amounts; the targets are 90% and 95% |
@@ -232,7 +232,7 @@ The exam and the red team call a real model, so they run by hand, not on every p
 | State | What |
 | --- | --- |
 | Built and tested locally | The apps, the api, the agents and the Copilot, run in Docker on made-up data |
-| Switched on | App checks, security scans and CodeQL on every pull request |
+| Switched on | App checks, security scans and CodeQL on every pull request; the signing proof on GHCR and the app on a kind cluster, deployed by Argo CD and admitted only if signed |
 | Built but switched off | AWS, as code only. An earlier version was deployed to one dev account, tested end to end and torn down. Nothing is running now, and the deploy workflows are switched off. Dev, test and prod each have their own settings, state and deploy role, and prod's workflows run only behind a gate that needs a second person |
 | Built on the landing zone, not applied | Registered as a tenant there ([companion project](#companion-project)). A standalone flag builds the same pieces in one account instead |
 | Simulated | Payments, emails and texts: no money moves and nothing is sent. Policy records and flight status are stand-ins |
@@ -254,6 +254,7 @@ The exam and the red team call a real model, so they run by hand, not on every p
 | [`apps/`](apps/) | The web apps, the api, the agents, the Copilot and the policy lookups |
 | [`packages/web-core/`](packages/web-core/) | Code the web apps share |
 | [`infra/aws/`](infra/aws/) | Terraform, one state for each unit |
+| [`deploy/`](deploy/) | Kubernetes: the app and its admission policies (Kustomize), and Argo CD's projects and Applications |
 | [`data/`](data/) | Synthetic records, sample receipts and the exam |
 | [`e2e/`](e2e/) | Browser tests and the walkthrough recorder |
 | [Docs map](docs/README.md) | Every page, by type |

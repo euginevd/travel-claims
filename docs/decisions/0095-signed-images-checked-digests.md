@@ -25,7 +25,7 @@ A signature only counts if something checks it, so the check sits where the depl
 - **The ECR lifecycle rule counts only commit-tagged images.** Signatures and attestations sit beside each image as untagged OCI referrers, so counting every image would have expired the images and kept their signatures.
 - **Not tested on AWS.** The ECR path hasn't run on AWS yet, as nothing is deployed. Tags stay immutable, and that relies on ECR's OCI referrers support: a signer that fell back to tag-based storage would be refused on its second write. The first deploy will show whether it holds.
 - **One extra permission.** The sign job asks for `packages: write` for the GHCR proof, so ECR's runs are granted it too, though they never use it. Splitting the job by registry would remove it.
-- **Not covered yet.** The four static web apps on S3 aren't signed. A Kubernetes admission check is next, and will verify the same identity.
+- **Not covered yet.** The four static web apps on S3 aren't signed. A Kubernetes admission check now verifies the same identity where images run ([decision 97](0097-kubernetes-gitops.md)).
 
 ## Status
 

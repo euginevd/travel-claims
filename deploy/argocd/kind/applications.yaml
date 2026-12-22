@@ -1,0 +1,45 @@
+# Git is the source: Argo CD syncs what's merged, prunes what's removed, and puts back any change made by hand
+# (self-heal). The policies sync first; the app only once they're in force.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: undercover-policies
+  namespace: argocd
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/euginevd/travel-claims.git
+    targetRevision: main
+    path: deploy/k8s/kind/policies
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: undercover
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: undercover
+  namespace: argocd
+spec:
+  project: undercover
+  source:
+    repoURL: https://github.com/euginevd/travel-claims.git
+    targetRevision: main
+    path: deploy/k8s/kind/app
+    kustomize:
+      # Set at release, each "undercover/<app>=<registry>/<app>@sha256:<digest>", only after the release check.
+      images: []
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: undercover
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # The namespace is the platform's (deploy/k8s/policies), never the app's.
+      - CreateNamespace=false

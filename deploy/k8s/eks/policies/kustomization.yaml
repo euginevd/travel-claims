@@ -1,0 +1,31 @@
+# The admission rules on EKS (infra/aws/kubernetes): the base's identity, sign.yml on main only, and the project's
+# ECR repositories in place of GHCR. Git can't know the account, so the pattern takes any account's ECR in the
+# region; only sign.yml can sign an image there, and it pushes only to this account's. Kyverno reads signatures
+# from ECR with its own role, through EKS Pod Identity.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../policies
+patches:
+  - target: { kind: ValidatingAdmissionPolicy, name: undercover-images }
+    patch: |-
+      - op: replace
+        path: /spec/variables/0/expression
+        value: "'^[0-9]{12}[.]dkr[.]ecr[.]ap-southeast-2[.]amazonaws[.]com/tcla/'"
+  - target: { kind: ImageValidatingPolicy, name: undercover-signed-images }
+    patch: |-
+      - op: replace
+        path: /spec/matchImageReferences
+        value:
+          - glob: "*.dkr.ecr.ap-southeast-2.amazonaws.com/tcla/*"
+      - op: replace
+        path: /spec/variables/0/expression
+        value: >-
+          (object.spec.containers.map(c, c.image)
+          + (has(object.spec.initContainers) ? object.spec.initContainers.map(c, c.image) : [])
+          + (has(object.spec.ephemeralContainers) ? object.spec.ephemeralContainers.map(c, c.image) : []))
+          .filter(i, i.matches('^[0-9]{12}[.]dkr[.]ecr[.]ap-southeast-2[.]amazonaws[.]com/tcla/'))
+      - op: add
+        path: /spec/credentials
+        value:
+          providers: [amazon]

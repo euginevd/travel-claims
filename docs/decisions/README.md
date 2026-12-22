@@ -157,3 +157,4 @@ The choices in force, by the question they answer.
 | 0094 | [A second reviewer is designed, not required here](0094-second-reviewer-by-design.md) | Delivery | Accepted |
 | 0095 | [Signed images, deployed by a checked digest](0095-signed-images-checked-digests.md) | Delivery | Accepted, proved in CI; the ECR path hasn't run |
 | 0096 | [The prod jobs are on, behind a gate](0096-prod-behind-a-gate.md) | Delivery | Accepted, never run here |
+| 0097 | [Kubernetes as a second runtime, deployed by Argo CD and admitted only if signed](0097-kubernetes-gitops.md) | Delivery | Accepted, proved in CI on kind; EKS not deployed |

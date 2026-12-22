@@ -1,0 +1,14 @@
+# What the undercover namespace admits (decision 97), owned apart from the app: Argo CD syncs it as its own
+# Application, in a project the app's Application can't write to, so a change to the app can't loosen it.
+#   namespace.yaml       the namespace, with Pod Security "restricted" enforced: no root, no privilege
+#   admission.yaml       Kubernetes' own admission policies: images by digest from the allowed registry, read-only
+#                        roots and resource limits, and changes only through Git (Argo CD) or break-glass
+#   signed-images.yaml   Kyverno: only images signed by sign.yml, with its build record and SBOM
+#   break-glass.yaml     who may change things by hand in an incident, and is logged doing it
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - admission.yaml
+  - signed-images.yaml
+  - break-glass.yaml

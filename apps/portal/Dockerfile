@@ -22,6 +22,9 @@ ENV VITE_PROJECT_URL=$VITE_PROJECT_URL
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.31.7-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
+# Alpine's security fixes since the base image was built, as the Python images take Debian's (AGENTS.md 43).
+USER root
+RUN apk upgrade --no-cache
 COPY apps/portal/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /web/apps/portal/dist /usr/share/nginx/html
 USER 101

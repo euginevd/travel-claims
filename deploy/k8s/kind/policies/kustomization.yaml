@@ -1,0 +1,12 @@
+# The admission rules on kind, in CI: the same rules, but a pull request's run is trusted as a signer as well
+# as main's, so a pull request is proved before it merges. Its signatures name refs/pull/<n>/merge.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../policies
+patches:
+  - target: { kind: ImageValidatingPolicy, name: undercover-signed-images }
+    patch: |-
+      - op: replace
+        path: /spec/attestors/0/cosign/keyless/identities/0/subjectRegExp
+        value: ^https://github\.com/euginevd/travel-claims/\.github/workflows/sign\.yml@refs/(heads/main|pull/[0-9]+/merge)$

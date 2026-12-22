@@ -1,0 +1,10 @@
+# Settings that aren't secret. The secret ones are in the Secret "undercover", which is never in Git: the
+# kind workflow makes it from throwaway values, and on EKS it comes from Secrets Manager.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: undercover
+data:
+  # An overlay says where it runs: the api refuses to start without it (settings.py).
+  ENVIRONMENT: dev
+  LOCAL_SIGN_IN: "false"

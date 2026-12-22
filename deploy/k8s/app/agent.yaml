@@ -1,0 +1,100 @@
+# The claim agent, as in docker-compose.yml. A crashed agent comes back (Kubernetes restarts it), and its
+# watchdog carries its stalled claims on.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent
+spec:
+  selector:
+    app.kubernetes.io/name: agent
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agent
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agent
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent
+          image: undercover/agent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ENVIRONMENT
+              valueFrom:
+                configMapKeyRef: { name: undercover, key: ENVIRONMENT }
+            - name: ANTHROPIC_API_KEY
+              valueFrom:
+                secretKeyRef: { name: undercover, key: ANTHROPIC_API_KEY }
+            - name: ANTHROPIC_WORKSPACE_ID
+              valueFrom:
+                secretKeyRef: { name: undercover, key: ANTHROPIC_WORKSPACE_ID }
+            - name: UNDERCOVER_API_KEY
+              valueFrom:
+                secretKeyRef: { name: undercover, key: UNDERCOVER_API_KEY }
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: undercover, key: POSTGRES_USER }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: undercover, key: POSTGRES_PASSWORD }
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef: { name: undercover, key: POSTGRES_DB }
+            - name: CHECKPOINT_DATABASE_URL
+              value: postgresql://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@postgres:5432/$(POSTGRES_DB)
+            - name: UNDERCOVER_API
+              value: http://api:8000
+            - name: REDTEAM_DATA
+              value: /app/data/redteam
+            # The red team's Copilot attack reaches the Copilot here.
+            - name: COPILOT_URL
+              value: http://copilot:8090
+            - name: UNDERCOVER_CONTEXT
+              value: http://context:8006/mcp
+            - name: HOME
+              value: /tmp
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 100m, memory: 384Mi }
+            limits: { memory: 1536Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: {}
