@@ -46,7 +46,35 @@
       "Bash(gh pr review*--approve*)",
       "Bash(gh api *rulesets*)",
       "Bash(bash scripts/protect-main.sh*)",
-      "Read(**/*.tfvars)"
+      "Read(**/*.tfvars)",
+      "Bash(bash scripts/agent-as.sh gh pr merge*)",
+      "Read(**/*.pem)",
+      "Read(~/.config/undercover-agent/**)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && uv run --no-project --quiet python .claude/hooks/guard.py",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && uv run --no-project --quiet python .claude/hooks/finish.py",
+            "timeout": 600
+          }
+        ]
+      }
     ]
   }
 }

@@ -71,6 +71,13 @@ JSON
   gh api "$policies" --jq '.branch_policies[].name' | grep -qx main || api -X POST "$policies" -f name=main -f type=branch
 fi
 
+# Model evals run a pull request's code with a real model key (decision 98), so a person approves each
+# run: the production reviewer, or in a prototype the owner. The key goes in this environment only.
+evals_reviewer=${reviewer:-$(gh api user --jq .id)}
+api -X PUT "repos/$repo/environments/model-evals" --input - <<JSON
+{"reviewers": [{"type": "User", "id": $evals_reviewer}], "prevent_self_review": false, "can_admins_bypass": false}
+JSON
+
 # Updates the ruleset in place when it exists, so a change here reaches repos made earlier.
 id=$(gh api "repos/$repo/rulesets" --jq '.[] | select(.name == "main") | .id' 2>/dev/null)
 if [ -n "$id" ]; then
@@ -96,7 +103,9 @@ gh api "${target[@]}" --input - >/dev/null <<JSON || { echo "Could not set the r
           { "context": "python" }, { "context": "api-on-postgres" }, { "context": "portal" },
           { "context": "dashboard" }, { "context": "console" }, { "context": "e2e" }, { "context": "workflows" },
           { "context": "kickoff" }, { "context": "secrets" }, { "context": "packages-and-iac" },
-          { "context": "terraform" }, { "context": "code" }
+          { "context": "terraform" }, { "context": "code" }, { "context": "agent-approval" },
+          { "context": "Analyze (actions)" }, { "context": "Analyze (python)" },
+          { "context": "Analyze (javascript-typescript)" }
         ]
       }
     },
