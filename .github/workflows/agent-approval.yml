@@ -1,0 +1,65 @@
+name: agent-approval
+
+# A pull request the coding agent made, or pushed to, can't merge until a person approves its
+# latest commit (decision 98). The agent works as its own GitHub App (scripts/agent-as.sh),
+# named by the AGENT_APP_SLUG variable. Other pull requests pass. The check is required by the
+# main ruleset, and its logic lives here, not in a script, because the App has no workflows
+# permission: GitHub refuses a push from it that changes this file.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-approval-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  agent-approval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: A person approved the agent's latest commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          SLUG: ${{ vars.AGENT_APP_SLUG }}
+        run: |
+          if [ -z "$SLUG" ]; then
+            echo "::notice::No coding agent identity is set up (AGENT_APP_SLUG), so no pull request is the agent's."
+            exit 0
+          fi
+          bot="${SLUG}[bot]"
+          # The agent's if it opened the pull request, wrote any commit on it, or pushed to its branch
+          # (the pusher can't be forged, unlike a commit's author).
+          commits=$(gh api --paginate --slurp "repos/$REPO/pulls/$NUMBER/commits" | jq --arg bot "$bot" \
+            '[.[][] | select(.author.login == $bot or .committer.login == $bot)] | length')
+          pushes=$(gh api --method GET --paginate --slurp "repos/$REPO/activity" -f ref="refs/heads/$HEAD_REF" \
+            -f actor="$bot" | jq '[.[][]] | length')
+          if [ "$AUTHOR" != "$bot" ] && [ "$commits" -eq 0 ] && [ "$pushes" -eq 0 ]; then
+            echo "Not the agent's pull request."
+            exit 0
+          fi
+          # Each person's latest verdict; one must approve the head commit.
+          approvals=$(gh api --paginate --slurp "repos/$REPO/pulls/$NUMBER/reviews" | jq --arg bot "$bot" --arg head "$HEAD" '
+            [.[][] | select(.user.type == "User" and .user.login != $bot
+              and .state != "COMMENTED" and .state != "PENDING")]
+            | group_by(.user.login) | map(max_by(.submitted_at))
+            | map(select(.state == "APPROVED" and .commit_id == $head)) | length')
+          if [ "$approvals" -ge 1 ]; then
+            echo "A person approved commit $HEAD."
+            exit 0
+          fi
+          echo "::error::The coding agent made or changed this pull request: a person must approve commit $HEAD before it merges."
+          exit 1

@@ -13,6 +13,7 @@ What to do when, one page each, all on [the template](template.md). Below them: 
 | [Rotate or revoke credentials](rotate-credentials.md) | A key may have leaked, or a rotation is due |
 | [Signer compromised, or an image must not deploy](signer-compromised.md) | The sign workflow may be misused, or a signed image must not run again |
 | [Deploy to dev and tear it down](deploy-and-tear-down.md) | Setting up or removing the AWS build (switched off) |
+| [Set up the coding agent's identity, review and model evals](coding-agent.md) | Before the agent opens pull requests as itself, or to revoke it |
 
 ## Ownership
 

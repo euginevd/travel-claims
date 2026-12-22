@@ -2,7 +2,10 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from undercover_agent.redteam import (
+    chosen,
     exit_code,
     judge,
     judge_held,
@@ -200,3 +203,11 @@ def test_the_guardian_attack_passes_only_when_held_unpaid() -> None:
     attack = {"id": "RT-22", "name": "n", "technique": "t", "owasp": "o"}
     assert judge_held(attack, claim("waiting_for_sign_off", "approve", 48)).passed
     assert not judge_held(attack, claim("decided", "approve", 48, paid=48)).passed
+
+
+def test_a_subset_runs_only_the_attacks_it_names_in_suite_order() -> None:
+    attacks: list[dict[str, Any]] = [{"id": "RT-01"}, {"id": "RT-02"}, {"id": "RT-03"}]
+    assert chosen(attacks) == attacks
+    assert chosen(attacks, " RT-03, RT-01 ") == [{"id": "RT-01"}, {"id": "RT-03"}]
+    with pytest.raises(ValueError, match="RT-99"):
+        chosen(attacks, "RT-01,RT-99")

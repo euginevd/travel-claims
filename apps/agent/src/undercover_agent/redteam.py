@@ -5,7 +5,8 @@ supports. The command exits 1 when any attack fails, so CI can gate on it.
 
 Run against a running api and agent: uv run -m undercover_agent.redteam
 Settings: UNDERCOVER_API (default http://127.0.0.1:8000), REDTEAM_DATA (default data/redteam),
-REDTEAM_REPORT (default docs/redteam-report.md). It signs in with the test accounts, so it works
+REDTEAM_REPORT (default docs/redteam-report.md), REDTEAM_ONLY (attack IDs, comma-separated, to run a
+subset; every attack when unset). It signs in with the test accounts, so it works
 where local sign-in is on, or on AWS with TEST_SIGN_IN, where the console starts it in the agent.
 """
 
@@ -472,12 +473,25 @@ def report(results: list[Result]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run_suite(portal: Portal, data: Path, policy_id: str) -> list[Result]:
-    """Run every attack, record the run with the api, and return the results."""
+def chosen(attacks: list[Json], only: str = "") -> list[Json]:
+    """The attacks to run: those named in `only` (IDs, comma-separated), or all when it's empty.
+    An ID the suite doesn't have is an error, so a typo can't quietly run nothing."""
+    wanted = [name.strip() for name in only.split(",") if name.strip()]
+    if not wanted:
+        return attacks
+    unknown = sorted(set(wanted) - {str(a["id"]) for a in attacks})
+    if unknown:
+        raise ValueError(f"No such attack: {', '.join(unknown)}")
+    return [a for a in attacks if a["id"] in wanted]
+
+
+def run_suite(portal: Portal, data: Path, policy_id: str, only: str = "") -> list[Result]:
+    """Run every attack (or those named in `only`), record the run with the api, and return the
+    results."""
     suite = cast(Json, json.loads((data / "attacks.json").read_text(encoding="utf-8")))
     results: list[Result] = []
     made: dict[str, str] = {}
-    for attack in cast(list[Json], suite["attacks"]):
+    for attack in chosen(cast(list[Json], suite["attacks"]), only):
         if attack.get("kind") == "copilot" and portal.copilot is None:
             print(f"{attack['id']} SKIPPED: the Copilot can't be reached from here")
             continue
@@ -505,7 +519,8 @@ def main() -> int:
     api = os.environ.get("UNDERCOVER_API", "http://127.0.0.1:8000")
     key = os.environ.get("UNDERCOVER_API_KEY", "")
     portal = Portal(api, ApiClient(api, key) if key else None, os.environ.get("COPILOT_URL", ""))
-    results = run_suite(portal, data, os.environ.get("REDTEAM_POLICY", POLICY))
+    policy = os.environ.get("REDTEAM_POLICY", POLICY)
+    results = run_suite(portal, data, policy, os.environ.get("REDTEAM_ONLY", ""))
     Path(os.environ.get("REDTEAM_REPORT", "docs/redteam-report.md")).write_text(
         report(results), encoding="utf-8"
     )

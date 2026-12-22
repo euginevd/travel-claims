@@ -158,3 +158,4 @@ The choices in force, by the question they answer.
 | 0095 | [Signed images, deployed by a checked digest](0095-signed-images-checked-digests.md) | Delivery | Accepted, proved in CI; the ECR path hasn't run |
 | 0096 | [The prod jobs are on, behind a gate](0096-prod-behind-a-gate.md) | Delivery | Accepted, never run here |
 | 0097 | [Kubernetes as a second runtime, deployed by Argo CD and admitted only if signed](0097-kubernetes-gitops.md) | Delivery | Accepted, proved in CI on kind; EKS not deployed |
+| 0098 | [The coding agent in the pipeline: its own identity, guarded edits, and model changes tested](0098-ai-in-the-pipeline.md) | Delivery | Accepted; the App, review and evals not set up here |
