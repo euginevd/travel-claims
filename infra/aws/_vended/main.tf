@@ -1,5 +1,5 @@
 # What the landing zone vends into each account (decisions 79 and 82), in one place for every unit that
-# needs it: the permissions boundary, network, KMS key and Claude's inference profiles. With standalone on
+# needs it: the permissions boundary, network and KMS key, and the Claude profiles the guardrail unit makes there. With standalone on
 # (the sandbox account, no landing zone) the same names come from this repo's own bootstrap stack and settings.
 terraform {
   required_providers {
@@ -76,7 +76,8 @@ data "aws_bedrock_inference_profiles" "australia" {
   type  = "SYSTEM_DEFINED"
 }
 
-# Application profiles have generated IDs, so the vended one is found by its name.
+# Our own profiles, one per model, made by the guardrail unit (decision 100). Their IDs are generated, so they're
+# found by name.
 data "aws_bedrock_inference_profiles" "app" {
   count = local.lz && local.needs.models ? 1 : 0
   type  = "APPLICATION"
@@ -84,14 +85,17 @@ data "aws_bedrock_inference_profiles" "app" {
 
 locals {
   available = flatten(data.aws_bedrock_inference_profiles.australia[*].inference_profile_summaries[*].inference_profile_id)
-  # Each model's Australian profile, or "" where Australia doesn't offer it.
+  # Each model's Australian profile, or "" where Australia doesn't offer it. The landing zone's approved list leaves
+  # Fable out, so it isn't offered there.
   models = { for name in ["claude-sonnet-5-5", "claude-haiku-5-5", "claude-opus-5-5", "claude-fable-5-2"] :
-    name => try(sort([for id in local.available : id if startswith(id, "au.anthropic.${name}")])[0], "")
+    name => local.lz && name == "claude-fable-5-2" ? "" : try(sort([for id in local.available : id if startswith(id, "au.anthropic.${name}")])[0], "")
   }
-  app_profile = one([
-    for p in flatten(data.aws_bedrock_inference_profiles.app[*].inference_profile_summaries) : p.inference_profile_arn
-    if p.inference_profile_name == "${local.prefix}-syd"
-  ])
+  # Model name => our profile's ARN.
+  own_profiles = {
+    for p in flatten(data.aws_bedrock_inference_profiles.app[*].inference_profile_summaries) :
+    trimprefix(p.inference_profile_name, "${local.prefix}-syd-") => p.inference_profile_arn
+    if startswith(p.inference_profile_name, "${local.prefix}-syd-")
+  }
 }
 
 # A missing piece fails the plan with its name, rather than an apply halfway through.
@@ -108,8 +112,8 @@ resource "terraform_data" "found" {
       error_message = "vpc_id or subnet_ids is empty: the landing zone passes VPC_ID and SUBNET_IDS_JSON. No landing zone? Set standalone."
     }
     precondition {
-      condition     = !local.lz || !local.needs.models || local.app_profile != null
-      error_message = "The landing zone's inference profile ${local.prefix}-syd wasn't found."
+      condition     = !local.lz || !local.needs.models || alltrue([for name in ["claude-sonnet-5-5", "claude-haiku-5-5"] : contains(keys(local.own_profiles), name)])
+      error_message = "The inference profiles ${local.prefix}-syd-<model> weren't found: apply the guardrail unit first, which makes them."
     }
     precondition {
       condition     = !local.needs.models || (local.models["claude-sonnet-5-5"] != "" && local.models["claude-haiku-5-5"] != "")

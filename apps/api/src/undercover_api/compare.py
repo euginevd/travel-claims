@@ -19,6 +19,7 @@ from sqlalchemy import Connection, func, insert, select, update
 from undercover_api.agent_service import AgentService, AgentUnavailableError
 from undercover_api.assurance import wilson
 from undercover_api.auth import Database, SignedInEngineer
+from undercover_api.budget import refuse_over_budget
 from undercover_api.business_settings import accuracy_objective, straight_through_objective
 from undercover_api.claims import find_decision
 from undercover_api.db import claims, comparisons, configurations, model_calls, now, runs, steps
@@ -513,6 +514,7 @@ def start(
 ) -> Comparison:
     """Compare up to three models and efforts on the same practice claims, each run the times
     asked, one run after another."""
+    refuse_over_budget(db)
     can = offered(request)
     for pick in body.picks:
         if pick.model not in can:

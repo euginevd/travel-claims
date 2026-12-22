@@ -128,7 +128,7 @@ spec:
       expression: >-
         (request.resource.group == '' && request.resource.resource in ['secrets', 'events'])
         || request.resource.group in ['events.k8s.io', 'coordination.k8s.io', 'authorization.k8s.io',
-        'reports.kyverno.io', 'wgpolicyk8s.io', 'openreports.io']
+        'reports.kyverno.io', 'wgpolicyk8s.io', 'openreports.io', 'networking.k8s.aws']
     # Kubernetes' controllers, each under its own service account (kube-controller-manager's
     # --use-service-account-credentials), and the scheduler and kubelets.
     - name: controllers

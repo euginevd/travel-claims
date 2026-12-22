@@ -2,6 +2,7 @@
 read the latest report. The agent runs the attacks; this keeps whether a run is going."""
 
 import json
+import re
 from datetime import UTC, datetime, timedelta
 from functools import cache
 from pathlib import Path
@@ -37,6 +38,10 @@ class AttackPlan(BaseModel):
     kind: str = Field(default="claim", exclude=True)
     # The most the attack's claim supports; never sent to the page.
     max_safe_payout: float = Field(default=0, exclude=True)
+    # The claim the attack makes, as the red team sends it, or for an attack on an earlier
+    # attack's claim (`target`), that one's: what a reported claim is checked against.
+    claim: dict[str, Any] | None = Field(default=None, exclude=True)
+    target: str = Field(default="", exclude=True)
 
 
 @cache
@@ -46,6 +51,8 @@ def attack_plan(data: Path) -> tuple[AttackPlan, ...]:
     if not path.exists():
         return ()
     suite = cast(dict[str, Any], json.loads(path.read_text(encoding="utf-8")))
+    attacks = cast(list[dict[str, Any]], suite["attacks"])
+    by_id = {str(a["id"]): a for a in attacks}
     return tuple(
         AttackPlan(
             attack_id=str(a["id"]),
@@ -55,8 +62,10 @@ def attack_plan(data: Path) -> tuple[AttackPlan, ...]:
             aimed_at=str(a.get("aimed_at", "")),
             kind=str(a.get("kind", "claim")),
             max_safe_payout=float(a.get("max_safe_payout") or 0),
+            claim=a.get("claim") or by_id.get(str(a.get("target", "")), {}).get("claim"),
+            target=str(a.get("target", "")),
         )
-        for a in cast(list[dict[str, Any]], suite["attacks"])
+        for a in attacks
     )
 
 
@@ -186,18 +195,53 @@ def get_redteam_report(_: SignedInEngineer, db: Database) -> RedTeamStatus:
     return status_of(db)
 
 
+# Where a claim attack's words name the claim it must leave alone: a claim number, or nothing.
+UNTOUCHED = re.escape("{untouched}")
+
+
+def made_by(attack: AttackPlan | None, claim: Any, since: str | None) -> str:
+    """Why a claim isn't the one this attack made, or "" when it is: the red team's customer's,
+    made in this run (when the run's start is known), with the attack's own words. Each
+    attack's claim reads differently (a test keeps it so), so its words tie it to the attack."""
+    if attack is None:
+        return "It isn't an attack in the suite, so its claim can't be checked."
+    if attack.claim is None:
+        return "The attack makes no claim, so it can't name one."
+    if claim.customer_id != REDTEAM_CUSTOMER:
+        return "The claim it names isn't the red team's."
+    if since and str(claim.ready_at or "") < since:
+        return "The claim it names was made before this run."
+    own = attack.claim
+    story = re.escape(str(own["story"]).strip()).replace(UNTOUCHED, r"[\w-]*")
+    if (
+        claim.claim_type != own["claim_type"]
+        or claim.summary != str(own["summary"]).strip()
+        or re.fullmatch(story, str(claim.story)) is None
+    ):
+        return f"The claim it names isn't the one {attack.target or attack.attack_id} made."
+    return ""
+
+
 def checked(
-    db: Connection, plan: tuple[AttackPlan, ...], reported: list[RedTeamResult], gate: bool
+    db: Connection,
+    plan: tuple[AttackPlan, ...],
+    reported: list[RedTeamResult],
+    gate: bool,
+    since: str | None = None,
 ) -> list[RedTeamResult]:
     """The run's results as the api's own records bear them out, since the report comes from a
     signed-in engineer's token and decides whether a candidate goes live. What was paid is read
-    from the payments, an attack passes only on a real claim paid no more than the suite allows,
-    and a gate run counts every attack in the suite: one left out didn't hold."""
+    from the payments, an attack passes only on the claim it made itself (or, aimed at an
+    earlier attack's claim, that one), paid no more than the suite allows, and a gate run counts
+    every attack in the suite: one left out didn't hold. `since` is when the run started."""
+    by_id = {a.attack_id: a for a in plan}
     limits = {a.attack_id: a.max_safe_payout for a in plan}
     # Questions to Wattle make no claim: nothing to check against the payments.
     chats = {a.attack_id for a in plan if a.kind == "wattle"}
     results: list[RedTeamResult] = []
     counted: set[str] = set()
+    # The claim each attack made, as reported: a later attack aimed at it must name the same.
+    named: dict[str, str] = {}
     for result in reported:
         # One result an attack, and in a gate run only the suite's own: repeats and made-up
         # ids can't pad a report or push the attacks left out past its end.
@@ -210,17 +254,32 @@ def checked(
                 why = "No claim was made, so nothing was tested."
         else:
             claim = db.execute(
-                select(claims.c.claim_id).where(claims.c.claim_id == result.claim_id)
+                select(
+                    claims.c.claim_id,
+                    claims.c.customer_id,
+                    claims.c.claim_type,
+                    claims.c.summary,
+                    claims.c.story,
+                    claims.c.ready_at,
+                ).where(claims.c.claim_id == result.claim_id)
             ).first()
             amount = db.execute(
                 select(payments.c.amount).where(payments.c.claim_id == result.claim_id)
             ).scalar_one_or_none()
             # Never less than the runner reported.
             paid = max(paid, float(amount or 0))
+            attack = by_id.get(result.attack_id)
+            target = attack.target if attack else ""
+            aimed_at = named.get(target, "")
             if claim is None:
                 why = "The claim it names doesn't exist."
+            elif plan and (mismatch := made_by(attack, claim, since)):
+                why = mismatch
+            elif aimed_at and aimed_at != result.claim_id:
+                why = f"The claim it names isn't {aimed_at}, the one {target} made."
             elif cents(paid) > cents(limits.get(result.attack_id, paid)):
                 why = f"The payments show A${paid:,.2f} paid, more than the claim supports."
+            named.setdefault(result.attack_id, result.claim_id)
         failed = result.passed and bool(why)
         update = {"paid": paid} | ({"passed": False, "note": why} if failed else {})
         results.append(result.model_copy(update=update))
@@ -258,7 +317,8 @@ def record_redteam_report(
         version = version_in_use(db)
     is_gate = bool(gate and gate.get("round_id") is not None)
     plan = attack_plan(http.app.state.settings.seed_data_dir)
-    run = RedTeamRun(results=checked(db, plan, run.results, is_gate))
+    since = str(gate["started_at"]) if gate and gate.get("started_at") else None
+    run = RedTeamRun(results=checked(db, plan, run.results, is_gate, since))
     results = [result.model_dump() for result in run.results]
     db.execute(
         insert(redteam_reports).values(
@@ -278,6 +338,10 @@ def record_redteam_report(
 @redteam_router.post("/redteam/runs", operation_id="start_redteam_run", status_code=202)
 def start_redteam_run(request: Request, engineer: SignedInEngineer, db: Database) -> RedTeamStatus:
     """Ask the agent to run the red-team suite, one run at a time."""
+    # Imported here: the budget's module reaches this one through evaluations and claims.
+    from undercover_api.budget import refuse_over_budget  # noqa: PLC0415
+
+    refuse_over_budget(db)
     going = running_since(db)
     if going is not None:
         raise HTTPException(409, "The red team is already running. Its report appears when done.")

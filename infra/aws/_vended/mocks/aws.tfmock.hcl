@@ -21,15 +21,17 @@ mock_data "aws_vpc" {
   defaults = { cidr_block = "10.20.0.0/22" }
 }
 
-# Australia's own profiles, and the landing zone's copy of one.
+# Australia's own profiles, and the app's own copies in test and prod (the guardrail unit's).
 mock_data "aws_bedrock_inference_profiles" {
   defaults = {
     inference_profile_summaries = [
       { inference_profile_id = "au.anthropic.claude-haiku-5-5-v1:0", inference_profile_name = "AU Claude Haiku 5.5", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:inference-profile/au.anthropic.claude-haiku-5-5-v1:0" },
       { inference_profile_id = "au.anthropic.claude-sonnet-5-5-v1:0", inference_profile_name = "AU Claude Sonnet 5.5", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:inference-profile/au.anthropic.claude-sonnet-5-5-v1:0" },
       { inference_profile_id = "global.anthropic.claude-sonnet-5-5-v1:0", inference_profile_name = "Global Claude Sonnet 5.5", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:inference-profile/global.anthropic.claude-sonnet-5-5-v1:0" },
-      { inference_profile_id = "vendedtest", inference_profile_name = "tcla-test-syd", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/vendedtest" },
-      { inference_profile_id = "vendedprod", inference_profile_name = "tcla-prod-syd", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/vendedprod" },
+      { inference_profile_id = "testhaiku", inference_profile_name = "tcla-test-syd-claude-haiku-5-5", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testhaiku" },
+      { inference_profile_id = "testsonnet", inference_profile_name = "tcla-test-syd-claude-sonnet-5-5", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/testsonnet" },
+      { inference_profile_id = "prodhaiku", inference_profile_name = "tcla-prod-syd-claude-haiku-5-5", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/prodhaiku" },
+      { inference_profile_id = "prodsonnet", inference_profile_name = "tcla-prod-syd-claude-sonnet-5-5", inference_profile_arn = "arn:aws:bedrock:ap-southeast-2:111122223333:application-inference-profile/prodsonnet" },
     ]
   }
 }

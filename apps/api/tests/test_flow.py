@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from api_helpers import AGENT, FakeAgent, decide, line, payout, start
+from api_helpers import AGENT, FakeAgent, decide, line, payout, start, thread_of
 from fastapi.testclient import TestClient
 
 
@@ -19,8 +19,12 @@ def approve(client: TestClient, claim_id: str, benefit: str, amount: float, kind
 
 
 def pay(client: TestClient, claim_id: str, amount: float) -> int:
+    # A claim that doesn't exist has no thread: any will do, as the limit is checked first.
+    thread_id = thread_of(client, claim_id) or "thread-1"
     return client.post(
-        f"/api/agent/claims/{claim_id}/payment", json={"amount": amount}, headers=AGENT
+        f"/api/agent/claims/{claim_id}/payment",
+        json={"thread_id": thread_id, "amount": amount},
+        headers=AGENT,
     ).status_code
 
 
@@ -117,6 +121,7 @@ def test_section_14_refusals(client: TestClient) -> None:
     blank = client.post(
         "/api/agent/claims/CLM-1001/decision",
         json={
+            "thread_id": "thread-1",
             "decision": "refer",
             "payout": 0,
             "section": " ",
@@ -161,18 +166,28 @@ def test_a_payout_needs_a_claim_in_progress(client: TestClient) -> None:
 def test_a_hold_waits_for_sign_off(client: TestClient) -> None:
     approve(client, "CLM-1001", "trip_delay", 80, "expense")
     held = client.post(
-        "/api/agent/claims/CLM-1001/hold", json={"reason": "Gateway said no"}, headers=AGENT
+        "/api/agent/claims/CLM-1001/hold",
+        json={"thread_id": "thread-1", "reason": "Gateway said no"},
+        headers=AGENT,
     )
     assert held.json()["status"] == "waiting_for_sign_off"
     assert held.json()["decision"]["hold_reason"] == "Gateway said no"
-    again = client.post("/api/agent/claims/CLM-1001/hold", json={"reason": "again"}, headers=AGENT)
+    again = client.post(
+        "/api/agent/claims/CLM-1001/hold",
+        json={"thread_id": "thread-1", "reason": "again"},
+        headers=AGENT,
+    )
     assert again.status_code == 200
     assert pay(client, "CLM-1001", 80) == 403
 
 
 def test_a_hold_needs_an_approval(client: TestClient) -> None:
     start(client, "CLM-1001")
-    held = client.post("/api/agent/claims/CLM-1001/hold", json={"reason": "x"}, headers=AGENT)
+    held = client.post(
+        "/api/agent/claims/CLM-1001/hold",
+        json={"thread_id": "thread-1", "reason": "x"},
+        headers=AGENT,
+    )
     assert held.status_code == 409
 
 

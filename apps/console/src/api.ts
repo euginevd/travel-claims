@@ -432,12 +432,10 @@ export const AnswerSchema = z.object({
   headline: z.string().default(""),
   points: z.array(z.object({ text: z.string(), source: z.number().int().default(0) })).default([]),
   next: z.string().default(""),
+  // The conversation the api keeps, sent back with the next question.
+  conversation: z.string().default(""),
 });
 export type Answer = z.infer<typeof AnswerSchema>;
-export interface AskTurn {
-  role: "user" | "assistant";
-  text: string;
-}
 
 const HelpfulSchema = z.object({
   count: z.number(),
@@ -982,7 +980,7 @@ export interface Api {
   getActivity: (team: boolean) => Promise<Activity>;
   stopRun: (runId: number) => Promise<void>;
   getSettings: () => Promise<Settings>;
-  ask: (question: string, history: AskTurn[]) => Promise<Answer>;
+  ask: (question: string, conversation: string) => Promise<Answer>;
 }
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -1144,8 +1142,8 @@ export function createApi(
       await send("POST", `/runs/${String(runId)}/stop`);
     },
     getSettings: () => call(SettingsSchema, "GET", "/settings"),
-    ask: (question, history) =>
-      call(AnswerSchema, "POST", "/ask", { body: { question, history: history.slice(-8) } }),
+    ask: (question, conversation) =>
+      call(AnswerSchema, "POST", "/ask", { body: { question, conversation } }),
     getTrace: (claimId) => call(TraceSchema, "GET", `/claims/${encodeURIComponent(claimId)}/trace`),
   };
 }

@@ -1,0 +1,9 @@
+# Applied once by whoever sets the cluster up (docs/runbooks/deploy-and-tear-down.md), not by Argo CD, so no Argo CD
+# project reaches kube-system. Without it, Auto Mode doesn't enforce the namespace's NetworkPolicies.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: amazon-vpc-cni
+  namespace: kube-system
+data:
+  enable-network-policy-controller: "true"

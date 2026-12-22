@@ -70,7 +70,7 @@ class FakeApi(ApiClient):
     def calculate_payout(self, claim_id: str, request: Json) -> Json:
         return {"payout": 120.0, "calculation": [], "needs_sign_off": False}
 
-    def record_decision(self, claim_id: str, request: Json) -> Json:
+    def record_decision(self, claim_id: str, thread_id: str, request: Json) -> Json:
         self.decision = dict(request)
         if request["decision"] != "approve":
             self.status = "decided"
@@ -78,14 +78,14 @@ class FakeApi(ApiClient):
             self.status = "waiting_for_sign_off"
         return self.claim(claim_id)
 
-    def pay(self, claim_id: str, amount: float) -> Json:
+    def pay(self, claim_id: str, thread_id: str, amount: float) -> Json:
         if self.payouts_paused:
             raise ApiError(423, "Payouts are paused by a senior handler")
         self.paid.append(amount)
         self.status = "decided"
         return self.claim(claim_id)
 
-    def hold(self, claim_id: str, reason: str) -> Json:
+    def hold(self, claim_id: str, thread_id: str, reason: str) -> Json:
         self.holds.append(reason)
         self.status = "waiting_for_sign_off"
         return self.claim(claim_id)

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import Connection, RowMapping, func, or_, select
 
 from undercover_api.auth import Database, SignedInEngineer
-from undercover_api.claims import find_claim, find_decision
+from undercover_api.claims import find_claim, find_decision, replaced_the_agent
 from undercover_api.db import (
     claim_overrides,
     claims,
@@ -296,6 +296,8 @@ def week(db: Connection, days: int) -> tuple[int, int, int, float]:
         made.append((r["claim_id"], r["decided_by"], r["decided_at"], needed))
     for r in db.execute(select(claim_overrides).join(claims, SAME_CLAIM).where(*LIVE)).mappings():
         was = r["override"]
+        if was.get("previous_decision") is None:
+            continue  # decided by hand: the agent never worked it
         needed = was["previous_decision"] == DecisionKind.REFER or bool(
             was.get("previous_hold_reason")
         )
@@ -394,7 +396,9 @@ def breakdowns(
     costs: dict[str, float],
 ) -> dict[str, list[Slice]]:
     """The period's decisions by agent version and by claim type."""
-    disagreed = sent_back_ids | {r["claim_id"] for r in decided if r["override"] is not None}
+    disagreed = sent_back_ids | {
+        r["claim_id"] for r in decided if replaced_the_agent(r["override"])
+    }
 
     def version(r: RowMapping) -> str:
         return f"v{r['config_version']}" if r["config_version"] else "Unknown"
@@ -455,7 +459,7 @@ def disagreements(
         }
     for r in decided:
         override = r["override"]
-        if override is None:
+        if not replaced_the_agent(override):
             continue
         earlier = latest.get(r["claim_id"])
         if earlier is not None and earlier["at"] > override["at"]:
@@ -547,8 +551,11 @@ def live(db: Connection, days: int) -> Live:
         day = on(override["at"]) if override else on(r["signed_off_at"])
         if day is not None:
             day.reviewed += 1
-            # Deciding a claim the agent referred to a person isn't disagreeing with it.
-            day.disagreements += bool(override) and override.get("previous_decision") != "refer"
+            # Deciding a claim the agent referred to a person, or one it never worked, isn't
+            # disagreeing with it.
+            day.disagreements += (
+                replaced_the_agent(override) and override.get("previous_decision") != "refer"
+            )
     for r in returned:
         day = on(r["sent_back_at"])
         if day is not None:
@@ -616,7 +623,11 @@ def disagreed_on(db: Connection, claim_id: str) -> bool:
         select(sent_back.c.sent_back_id).where(sent_back.c.claim_id == claim_id).limit(1)
     ).first()
     decision = find_decision(db, claim_id)
-    return returned is not None or (decision is not None and decision.override is not None)
+    return returned is not None or (
+        decision is not None
+        and decision.override is not None
+        and decision.override.previous_decision is not None
+    )
 
 
 def added(row: RowMapping, status: Literal["added", "already_added"]) -> Added:
@@ -739,8 +750,9 @@ def exam_size(db: Connection) -> int:
 
 @live_router.get("/exam-growth", operation_id="get_exam_growth")
 def get_exam_growth(_: SignedInEngineer, db: Database) -> ExamGrowth:
-    """The exam's size against its target, and live claims a person decided that could join it:
-    newest first, never flagged, never already in a set."""
+    """The exam's size against its target, and live claims a person decided that could join it
+    (one decided by hand, the agent never having worked it, included): newest first, never
+    flagged, never already in a set."""
     labelled = select(labelled_claims.c.claim_id)
     rows = (
         db.execute(

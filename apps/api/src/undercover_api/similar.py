@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from undercover_api.auth import Database, SignedIn
-from undercover_api.claims import find_claim
+from undercover_api.claims import find_claim, replaced_the_agent
 from undercover_api.db import claims, decisions, policies
 from undercover_api.evaluations import EVALUATION
 from undercover_api.models import ClaimId, DecisionKind, Status
@@ -103,7 +103,7 @@ def similar_claims(claim_id: ClaimId, _: SignedIn, db: Database) -> SimilarClaim
             section=r["section"],
             # An overridden decision's reason is the handler's note, not the agent's.
             reason=one_line(r["override"]["note"] if r["override"] else r["reason"]),
-            overridden=r["override"] is not None,
+            overridden=replaced_the_agent(r["override"]),
             same_plan=r["policy"]["plan"] == mine["plan"],
             same_destination=r["policy"]["trip"]["destination"] == mine["trip"]["destination"],
         )

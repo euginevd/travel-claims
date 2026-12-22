@@ -46,7 +46,39 @@
       "Bash(gh pr review*--approve*)",
       "Bash(gh api *rulesets*)",
       "Bash(bash scripts/protect-main.sh*)",
-      "Read(**/*.tfvars)"
+      "Read(**/*.tfvars)",
+      "Bash(bash scripts/agent-as.sh gh pr merge*)",
+      "Read(**/*.pem)",
+      "Read(~/.config/undercover-agent/**)",
+      "Bash(gh pr review*-a*)",
+      "Bash(gh api *pending_deployments*)",
+      "Bash(gh api *statuses*)",
+      "Bash(gh api *check-runs*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && uv run --no-project --quiet python .claude/hooks/guard.py || echo '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"The edit guard did not run\"}}'",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && uv run --no-project --quiet python .claude/hooks/finish.py",
+            "timeout": 600
+          }
+        ]
+      }
     ]
   }
 }
