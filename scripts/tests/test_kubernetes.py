@@ -279,7 +279,7 @@ def test_the_cluster_job_runs_the_tests_and_the_proof() -> None:
     steps = workflow()["jobs"]["cluster"]["steps"]
     runs = "\n".join(s.get("run", "") for s in steps)
     assert "k8s-release.sh" in runs
-    assert "--grep-invert @model" in runs
+    assert "--grep-invert '@model|@agent-api'" in runs  # kind publishes no api port
     assert "prove-k8s.sh --ready" in runs
     assert 'prove-k8s.sh "$signed"' in runs
     # The policies are in force before the app is synced.
