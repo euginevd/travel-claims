@@ -11,6 +11,7 @@ The choices in force, by the question they answer.
 | Area | Topic | Choice | Records |
 | --- | --- | --- | --- |
 | Agents | Pattern | One claim agent with tools, a check before it and a guardian after it | [0017](0017-agentcore-scope.md), [0061](0061-guardian-in-code.md) |
+| Agents | Build or buy | Built in-house, an exception to "buy before build"; a draft until signed | [0103](0103-buy-before-build-exception.md) |
 | Agents | Money | The agent decides; code pays, once at most | [0004](0004-agent-decides-code-pays.md), [0018](0018-no-gateway-policy-on-payments.md) |
 | Agents | Approval limit | A$1,000, changed by two people | [0075](0075-approval-limit-a1000-two-people.md) |
 | Agents | Currency | Australian dollars, at one fixed rate | [0092](0092-australian-dollars.md) |
@@ -163,3 +164,4 @@ The choices in force, by the question they answer.
 | 0100 | [The app makes its own model profiles](0100-own-model-profiles.md) | Platform | Accepted |
 | 0101 | [Advisories with no fix yet: orjson and Pillow](0101-unfixed-advisories.md) | Security | Accepted |
 | 0102 | [The alerts reuse the audit chain check for five minutes](0102-alerts-reuse-the-chain-check.md) | Build | Accepted |
+| 0103 | [An exception to "buy before build": the agents are built in-house](0103-buy-before-build-exception.md) | Agents | Draft |
