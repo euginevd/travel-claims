@@ -196,7 +196,8 @@ jobs:
       - run: npm run build
 
   # The browser tests against the whole Docker Compose stack, as on a laptop: each app signs in,
-  # each audience's token is refused on the others' routes, and axe finds nothing serious. The
+  # each audience's token is refused on the others' routes, axe finds nothing serious, and the
+  # main paths (a referral decided, a held payout signed off, the agent switch) work. The
   # Claude key is a dummy, so tests that call a model (tagged @model) run only on a laptop.
   e2e:
     needs: changes
