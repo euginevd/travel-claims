@@ -353,20 +353,21 @@ def test_an_entry_sealed_by_another_read_meanwhile_isnt_called_missing(
     client: TestClient, sam: dict[str, str], dana: dict[str, str], bucket: FakeS3, database_url: str
 ) -> None:
     switch(client, dana, "One")
+    chain(client, sam)  # another read seals every entry, the newest included
     engine = make_engine(database_url)
     stale: list[Any] = []
     real = assurance.audit
 
     def audit_once_stale(db: Connection, limit: int = 100) -> list[Any]:
-        # The entries read to compare with were read before another read sealed one more.
+        # The entries read to compare with were read before that read sealed the newest.
         entries = real(db, limit)
         stale.append(entries)
-        return entries[1:] if len(stale) == 2 else entries
+        return entries[1:] if len(stale) == 1 else entries
 
     with engine.connect() as db, patch.object(assurance, "audit", audit_once_stale):
         found = assurance.chain_status(db, S3Anchor("audit", bucket))
     engine.dispose()
-    assert (found.intact, found.missing, len(stale)) == (True, [], 3)
+    assert (found.intact, found.missing, len(stale)) == (True, [], 2)
 
 
 def test_every_override_of_a_claim_keeps_its_own_sealed_entry(
@@ -552,3 +553,35 @@ def test_the_activity_feed_shows_who_did_what_and_never_the_claims_words(
     assert len(team) == 9
     # Handlers don't see the console's records.
     assert client.get("/api/engineering/activity", headers=dana).status_code in (401, 403)
+
+
+def test_polling_the_alerts_reuses_the_last_chain_check(
+    client: TestClient, sam: dict[str, str], dana: dict[str, str], database_url: str
+) -> None:
+    """The bell polls every 30 seconds: the alerts read the whole log once in a while, not on
+    every poll, and the Audit page's own check is always fresh and shows on the bell at once."""
+    switch(client, dana, "One", "Two")
+    reads: list[int] = []
+    real = assurance.audit
+
+    def counted(db: Connection, limit: int | None = 100) -> list[Any]:
+        if limit is None:
+            reads.append(1)
+        return real(db, limit)
+
+    with patch.object(assurance, "audit", counted):
+        client.get("/api/engineering/alerts", headers=sam)
+        client.get("/api/engineering/alerts", headers=sam)
+        assert len(reads) == 1  # one read for sealing and checking, none for the second poll
+        engine = make_engine(database_url)
+        with engine.begin() as db:
+            db.execute(
+                update(setting_changes).where(setting_changes.c.reason == "One").values(reason="x")
+            )
+        engine.dispose()
+        assert chain(client, sam)["intact"] is False
+        alerts = client.get("/api/engineering/alerts", headers=sam).json()
+    assert any("changed after it was sealed" in a["text"] for a in alerts)
+    with patch.object(assurance, "CHAIN_KEPT_FOR", 0.0):
+        later = client.get("/api/engineering/alerts", headers=sam).json()
+    assert any("changed after it was sealed" in a["text"] for a in later)
