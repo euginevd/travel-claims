@@ -26,7 +26,7 @@ The choices in force, by the question they answer.
 | Build | Models | Claude on Bedrock in Australia; the Anthropic API only locally | [0078](0078-australian-inference-profile.md) |
 | Build | Receipts | Textract reads receipts before any model | [0048](0048-textract-and-automated-reasoning.md) |
 | Build | Answers | Automated Reasoning checks them against the wording | [0048](0048-textract-and-automated-reasoning.md) |
-| Build | Audit | A hash chain sealed to S3 Object Lock | [0060](0060-audit-log-hash-chain.md), [0089](0089-audit-seals-written-once.md) |
+| Build | Audit | A hash chain sealed to S3 Object Lock | [0060](0060-audit-log-hash-chain.md), [0089](0089-audit-seals-written-once.md), [0102](0102-alerts-reuse-the-chain-check.md) |
 | Build | Customer sign-in | MFA for every customer | [0088](0088-customer-mfa.md) |
 | Delivery | Platform | The workload consumes the landing zone | [0041](0041-consume-the-platform.md), [0090](0090-narrow-deploy-role.md) |
 | Delivery | Accounts | Dev, test and prod from the landing zone; prod is code only | [0079](0079-environments-from-the-landing-zone.md) |
@@ -162,3 +162,4 @@ The choices in force, by the question they answer.
 | 0099 | [A reference that captures the practice, not a running service](0099-capture-the-practice.md) | Way of working | Accepted |
 | 0100 | [The app makes its own model profiles](0100-own-model-profiles.md) | Platform | Accepted |
 | 0101 | [Advisories with no fix yet: orjson and Pillow](0101-unfixed-advisories.md) | Security | Accepted |
+| 0102 | [The alerts reuse the audit chain check for five minutes](0102-alerts-reuse-the-chain-check.md) | Build | Accepted |

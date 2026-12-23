@@ -7,6 +7,7 @@ from api_helpers import DANA, DATA, MARCUS, SAM, FakeAgent, make_settings, sign_
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from undercover_api.assurance import forget_chain
 from undercover_api.db import make_engine, metadata
 from undercover_api.main import create_app
 from undercover_api.migrate import upgrade
@@ -23,6 +24,14 @@ def fresh(url: str) -> None:
         metadata.drop_all(db)
         db.execute(text("DROP TABLE IF EXISTS alembic_version"))
     engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def fresh_chain_checks() -> Iterator[None]:
+    """Each test starts with no kept audit chain check: CI reuses one PostgreSQL database."""
+    forget_chain()
+    yield
+    forget_chain()
 
 
 @pytest.fixture

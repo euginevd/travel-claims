@@ -7,6 +7,7 @@ run that has stalled.
 """
 
 import math
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal, cast
 
@@ -446,7 +447,7 @@ def alerts_of(db: Connection, anchor: Anchor | None = None) -> list[Alert]:
         for trend in agent_trends(db)
         if trend.unusual
     )
-    chain = chain_status(db, anchor)
+    chain = kept_chain_status(db, anchor)
     if anchor is not None and chain.sealed and not chain.anchored:
         # Configured but unreadable (a refused write, an outage): said, never passed over.
         found.append(
@@ -688,13 +689,37 @@ def agent_entries(db: Connection, limit: int | None) -> list[AuditEntry]:
 
 def chain_status(db: Connection, anchor: Anchor | None = None) -> ChainStatus:
     """Seal what's new, then check every seal against the records as they are now, and against
-    its write-once copy when there is one."""
+    its write-once copy when there is one. The log is read once for both (and again only to
+    confirm an entry missing), and the result is kept for the alerts (`kept_chain_status`)."""
 
     def read() -> list[AuditEntry]:
         return audit(db, limit=None)
 
-    seal(db, read())
-    return verify(db, read, anchor)
+    entries = read()
+    seal(db, entries)
+    found = verify(db, read, anchor, entries)
+    _KEPT_CHAIN[str(db.engine.url)] = (time.monotonic(), found)
+    return found
+
+
+# How long the alerts reuse the last chain check (decision 102): the bell polls every 30 seconds
+# in every open console, and each check reads the whole log. The Audit page always checks afresh.
+CHAIN_KEPT_FOR = 300.0
+_KEPT_CHAIN: dict[str, tuple[float, ChainStatus]] = {}
+
+
+def kept_chain_status(db: Connection, anchor: Anchor | None = None) -> ChainStatus:
+    """The last chain check in this process, if it's under `CHAIN_KEPT_FOR` old; otherwise a
+    fresh one. A broken chain stays broken: every fresh check finds it again."""
+    kept = _KEPT_CHAIN.get(str(db.engine.url))
+    if kept is not None and time.monotonic() - kept[0] < CHAIN_KEPT_FOR:
+        return kept[1]
+    return chain_status(db, anchor)
+
+
+def forget_chain() -> None:
+    """Drop the kept chain checks (tests, and a fresh start)."""
+    _KEPT_CHAIN.clear()
 
 
 def anchor_of(http: Request) -> Anchor | None:

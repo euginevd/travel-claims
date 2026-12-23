@@ -4,12 +4,13 @@ says, chained to the seal before it, in an append-only table.
 Editing or deleting a sealed record afterwards (a switch's reason, an override, who added a
 claim to the evaluation set) changes its digest or leaves its seal with nothing to match, and
 re-sealing can't hide it: every seal after it carries the old chain. The control plane checks
-the chain whenever the log is read and raises an alert if it's broken.
+the chain and raises an alert if it's broken.
 
-Entries are sealed when the log or the alerts are read, so a record changed before its first
-seal isn't caught. The seals are only as safe as the database role that could rewrite them, so
-on AWS each one is also copied, once, to storage that refuses an overwrite, and every check
-compares every seal with its copy (decision 89)."""
+Entries are sealed when the Audit page checks the chain or the alerts do (at most every five
+minutes, decision 102), so a record changed before its first seal isn't caught. The seals are
+only as safe as the database role that could rewrite them, so on AWS each one is also copied,
+once, to storage that refuses an overwrite, and every check compares every seal with its copy
+(decision 89)."""
 
 import hashlib
 import json
@@ -181,13 +182,17 @@ def cut_short(db: Connection, anchor: Anchor, count: int) -> bool:
 
 
 def verify(
-    db: Connection, read: Callable[[], list[AuditEntry]], anchor: Anchor | None = None
+    db: Connection,
+    read: Callable[[], list[AuditEntry]],
+    anchor: Anchor | None = None,
+    entries: list[AuditEntry] | None = None,
 ) -> ChainStatus:
     """Recompute the chain and each sealed entry's digest against the records as they are now,
-    and compare every seal with its write-once copy when there is one. Entries are read after the
-    copying, and again before one is called missing: another read may have just sealed it."""
+    and compare every seal with its write-once copy when there is one. `entries` are the records
+    the caller has just read (read here when not given), and they're read again before one is
+    called missing: another read may have just sealed it."""
     copies = copy_seals(db, anchor) if anchor is not None else {}
-    current = {entry.ref: digest_of(entry) for entry in read()}
+    current = {entry.ref: digest_of(entry) for entry in (read() if entries is None else entries)}
     changed: list[str] = []
     missing: list[str] = []
     broken_at: int | None = None
