@@ -1,14 +1,77 @@
-# The whole app on a laptop: docker compose up --build
+# The whole app on a laptop, in three containers: docker compose up --build
 # Ports are bound to 127.0.0.1 so nothing is reachable from the network.
-name: undercover
+name: travel-claims
 
 services:
-  postgres:
+  # What people open: the project page and the three web apps, each on its own port. Each app's
+  # own nginx.conf forwards only its own api routes.
+  web:
+    build:
+      context: .
+      dockerfile: deploy/container/web/Dockerfile
+      args:
+        VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      app: { condition: service_healthy, restart: true }
+    ports:
+      - "127.0.0.1:5172:8080" # home
+      - "127.0.0.1:5173:8081" # portal
+      - "127.0.0.1:5174:8082" # dashboard
+      - "127.0.0.1:5175:8083" # console
+
+  # The api, the policy lookups (MCP), the agent and the Copilot. deploy/container/app/start.py runs each
+  # as its own user with only its own settings from this list, and starts again any that stops.
+  app:
+    build:
+      context: .
+      dockerfile: deploy/container/app/Dockerfile
+    restart: unless-stopped
+    init: true
+    # Root's powers are dropped but the three start.py needs: to hand each service to its own user, and to
+    # stop it.
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, KILL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
+      UNDERCOVER_API_KEY: ${UNDERCOVER_API_KEY:?set it in .env}
+      LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
+      HANDLER_PASSWORD: ${HANDLER_PASSWORD:-}
+      AGENT_URL: http://127.0.0.1:8080
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env}
+      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:?set it in .env}
+      UNDERCOVER_API: http://127.0.0.1:8000
+      REDTEAM_DATA: /app/data/redteam
+      # The red team's Copilot attack reaches the Copilot here.
+      COPILOT_URL: http://127.0.0.1:8090
+      UNDERCOVER_CONTEXT: http://127.0.0.1:8006/mcp
+      CHECKPOINT_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    volumes:
+      # Customers' receipts, kept under random names; a private S3 bucket on AWS.
+      - receipts:/data/receipts
+    depends_on:
+      db: { condition: service_healthy }
+    networks:
+      default:
+        # The names the web apps' nginx.conf files forward to.
+        aliases: [api, copilot]
+    ports:
+      - "127.0.0.1:8000:8000" # api
+      - "127.0.0.1:8006:8006" # policy lookups
+      - "127.0.0.1:8080:8080" # agent
+    stop_grace_period: 15s
+
+  db:
     image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set it in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
       POSTGRES_DB: ${POSTGRES_DB:?set it in .env}
+    restart: unless-stopped
     volumes:
       - postgres-data:/var/lib/postgresql/data
     ports:
@@ -17,108 +80,6 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
-
-  api:
-    build: { context: ., dockerfile: apps/api/Dockerfile }
-    environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
-      UNDERCOVER_API_KEY: ${UNDERCOVER_API_KEY:?set it in .env}
-      LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
-      HANDLER_PASSWORD: ${HANDLER_PASSWORD:-}
-      AGENT_URL: http://agent:8080
-    volumes:
-      # Customers' receipts, kept under random names; a private S3 bucket on AWS.
-      - receipts:/data/receipts
-    depends_on:
-      postgres: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:8000:8000"
-
-  context:
-    build: { context: ., dockerfile: apps/context/Dockerfile }
-    ports:
-      - "127.0.0.1:8006:8006"
-
-  agent:
-    build: { context: ., dockerfile: apps/agent/Dockerfile }
-    # A crashed agent comes back, and its watchdog carries its stalled claims on.
-    restart: unless-stopped
-    environment:
-      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env}
-      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:?set it in .env}
-      UNDERCOVER_API_KEY: ${UNDERCOVER_API_KEY:?set it in .env}
-      UNDERCOVER_API: http://api:8000
-      REDTEAM_DATA: /app/data/redteam
-      # The red team's Copilot attack reaches the Copilot here.
-      COPILOT_URL: http://copilot:8090
-      UNDERCOVER_CONTEXT: http://context:8006/mcp
-      CHECKPOINT_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-    depends_on:
-      api: { condition: service_healthy }
-      context: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:8080:8080"
-
-  # The handlers' Copilot: it holds no api key and acts with each handler's own sign-in.
-  copilot:
-    build: { context: ., dockerfile: apps/copilot/Dockerfile }
-    environment:
-      ENVIRONMENT: ${ENVIRONMENT:?set it in .env}
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env}
-      ANTHROPIC_WORKSPACE_ID: ${ANTHROPIC_WORKSPACE_ID:?set it in .env}
-      UNDERCOVER_API: http://api:8000
-      UNDERCOVER_CONTEXT: http://context:8006/mcp
-      CHECKPOINT_DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-    depends_on:
-      api: { condition: service_healthy }
-      context: { condition: service_healthy }
-
-  # Customers and staff use separate web apps; each web server forwards only its own api prefix.
-  portal:
-    build:
-      context: .
-      dockerfile: apps/portal/Dockerfile
-      args:
-        VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
-    depends_on:
-      api: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:5173:8080"
-
-  dashboard:
-    build:
-      context: .
-      dockerfile: apps/dashboard/Dockerfile
-      args:
-        VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
-    depends_on:
-      api: { condition: service_healthy }
-      copilot: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:5174:8080"
-
-  console:
-    build:
-      context: .
-      dockerfile: apps/console/Dockerfile
-      args:
-        VITE_LOCAL_SIGN_IN: ${LOCAL_SIGN_IN:-false}
-    depends_on:
-      api: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:5175:8080"
-
-  # The demo home: what UnderCover is, how it fits together, and links to the three apps.
-  home:
-    build:
-      context: .
-      dockerfile: apps/home/Dockerfile
-    depends_on:
-      api: { condition: service_healthy }
-    ports:
-      - "127.0.0.1:5172:8080"
 
 volumes:
   postgres-data:

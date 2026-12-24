@@ -165,3 +165,4 @@ The choices in force, by the question they answer.
 | 0101 | [Advisories with no fix yet: orjson and Pillow](0101-unfixed-advisories.md) | Security | Accepted |
 | 0102 | [The alerts reuse the audit chain check for five minutes](0102-alerts-reuse-the-chain-check.md) | Build | Accepted |
 | 0103 | [An exception to "buy before build": the agents are built in-house](0103-buy-before-build-exception.md) | Agents | Draft |
+| 0104 | [Three containers on a laptop](0104-three-containers-on-a-laptop.md) | Build | Accepted |

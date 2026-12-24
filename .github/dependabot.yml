@@ -22,7 +22,7 @@ updates:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
-    directories: ["/apps/*"]
+    directories: ["/apps/*", "/deploy/container/*"]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups: { images: { patterns: ["*"] } }

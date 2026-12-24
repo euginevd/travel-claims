@@ -1,4 +1,5 @@
-# The whole app on Kubernetes (decision 97): the nine services of docker-compose.yml, hardened to the
+# The whole app on Kubernetes (decision 97): the nine services docker-compose.yml groups into three
+# containers, each in a pod of its own, hardened to the
 # namespace's admission rules (../policies). An overlay names the images, the settings and how the web apps
 # are reached; Argo CD pins each image to the digest the release check passed.
 apiVersion: kustomize.config.k8s.io/v1beta1

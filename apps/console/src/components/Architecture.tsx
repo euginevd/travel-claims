@@ -23,11 +23,17 @@ const SERVICES: Service[] = [
   {
     key: "portal",
     aws: "CloudFront + S3",
-    local: "Portal container",
+    local: "Portal, in the web container",
     does: "the customers' portal",
     used: () => true,
   },
-  { key: "api", aws: "Lambda", local: "api container", does: "the api", used: () => true },
+  {
+    key: "api",
+    aws: "Lambda",
+    local: "api, in the app container",
+    does: "the api",
+    used: () => true,
+  },
   {
     key: "guardrail",
     aws: "Bedrock Guardrails",
@@ -38,14 +44,14 @@ const SERVICES: Service[] = [
   {
     key: "runtime",
     aws: "AgentCore Runtime",
-    local: "agent container",
+    local: "agent, in the app container",
     does: "the claim agent",
     used: (_, path) => path.has("claim_agent"),
   },
   {
     key: "gateway",
     aws: "AgentCore Gateway",
-    local: "context container",
+    local: "context, in the app container",
     does: "the MCP tools: policy wording, claims manual",
     used: (_, path) => path.has("context"),
   },
