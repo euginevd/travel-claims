@@ -11,7 +11,7 @@
 
 ## Context
 
-travel-claims follows the group's eight principles, with one exception. The group's principle "buy before build" (PRI-003, in reef-architecture) says to build only what sets the company apart or keeps control of Restricted data. A project compares a bought product first and records why it was picked or not.
+travel-claims follows the group's ten principles, with one exception. The group's principle "buy before build" (PRI-003, in reef-architecture) says to build only what sets the company apart or keeps control of Restricted data. A project compares a bought product first and records why it was picked or not.
 
 The claim agents in this repo are built in-house. No record has said so until now.
 
