@@ -1,7 +1,7 @@
 name: kubernetes
 
 # Decision 97: the whole app on Kubernetes, deployed by Argo CD from Git, admitted only if signed, proved on a kind
-# cluster without AWS. Builds the eight images as docker-compose.yml does (Trivy scan, then each one's SBOM), pushes
+# cluster without AWS. Builds the eight images, one per app (Trivy scan, then each one's SBOM), pushes
 # them to GHCR under k8s/, and has sign.yml sign each and attest its build record and SBOM. Then on kind: Kyverno
 # and Argo CD, pinned; Argo CD syncs the admission policies from Git, then the app at the digests the release check
 # passed; the browser tests run against it; and the cluster's rules are proved both ways (scripts/prove-k8s.sh).

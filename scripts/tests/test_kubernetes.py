@@ -57,9 +57,10 @@ def compose() -> dict[str, Any]:
     return yaml.safe_load(read(ROOT / "docker-compose.yml"))
 
 
-def test_every_compose_service_runs_on_kubernetes() -> None:
+def test_every_service_runs_on_kubernetes() -> None:
+    # Compose groups the same nine into three containers (decision 104); here each has its own pod.
     names = {w["metadata"]["name"] for w in workloads()}
-    assert names == set(compose()["services"])
+    assert names == {*APPS, "postgres"}
 
 
 @pytest.mark.parametrize("workload", workloads(), ids=lambda w: w["metadata"]["name"])
@@ -81,7 +82,7 @@ def test_every_workload_meets_the_namespace_rules(workload: dict[str, Any]) -> N
 
 
 def test_images_are_placeholders_or_the_pinned_database() -> None:
-    database = compose()["services"]["postgres"]["image"]
+    database = compose()["services"]["db"]["image"]
     pinned = policies()["undercover-images"]["spec"]["variables"][1]["expression"]
     for workload in workloads():
         for container in workload["spec"]["template"]["spec"]["containers"]:

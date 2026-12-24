@@ -526,7 +526,9 @@ test("a claim's path lights the parts it went through", async () => {
   // The same claim as services: locally, each names its stand-in.
   await user.click(screen.getByRole("button", { name: "Services" }));
   const services = screen.getByRole("list", { name: "The services CLM-1 could reach" });
-  expect(within(services).getByText("agent container").closest("li")).toHaveClass("is-used");
+  expect(within(services).getByText("agent, in the app container").closest("li")).toHaveClass(
+    "is-used",
+  );
   expect(within(services).getByText("Bedrock Guardrails").closest("li")).toHaveClass("is-skipped");
   await user.click(screen.getByRole("button", { name: "Agents" }));
   await user.clear(box);
