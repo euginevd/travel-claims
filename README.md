@@ -2,7 +2,7 @@
 
 # travel-claims
 
-<sub>Part of [Reef Financial Group](https://github.com/euginevd/reef-architecture) · [UnderCover](https://github.com/euginevd/reef-architecture/blob/main/docs/context.md#1-group) · built for [landing-zones](https://github.com/euginevd/landing-zones)</sub>
+<sub>[Reef Financial Group](https://github.com/euginevd/reef-architecture) · [UnderCover](https://github.com/euginevd/reef-architecture/blob/main/docs/context.md#1-group) · built for [landing-zones](https://github.com/euginevd/landing-zones)</sub>
 
 **A production-grade blueprint for AI agents that assess and pay routine travel insurance claims, built with Amazon Bedrock AgentCore, LangGraph and Terraform.**
 
