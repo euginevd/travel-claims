@@ -6,7 +6,7 @@ The docs follow [Diátaxis](https://diataxis.fr/), as in [landing-zones](https:/
 | --- | --- | --- |
 | How-to | Getting a job done | [Runbooks](runbooks/README.md), [plan skeleton](skeleton-plan.md) |
 | Reference | Looking something up | [Spec](spec/README.md) ([agents](spec/agents.md), [data](spec/data.md), [platform](spec/platform.md), [security](spec/security.md), [assurance](spec/assurance.md)), [features](features.md), [threat model](threat-model.md), [red-team report](redteam-report.md), [DevSecOps checklist](checklist.md), [costs](costs.md), [code standards](code-standards.md), [design system](design-system.md) |
-| Explanation | Understanding why | [Intent](intent.md), [decision records](decisions/README.md), [lessons](lessons.md), [red-team proposal](proposal-redteam.md) |
+| Explanation | Understanding why | [Intent](intent.md), [decision records](decisions/README.md), [buy before build comparison](buy-before-build.md), [lessons](lessons.md), [red-team proposal](proposal-redteam.md) |
 
 ## Conventions
 

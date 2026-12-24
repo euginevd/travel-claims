@@ -181,6 +181,8 @@ A standalone account reads these when a setting needs one. On the landing zone t
 
 ## 10. At scale
 
+This is a stretch test on purpose. UnderCover gets about 40,000 claims a year, or about 110 a day, so 250,000 a day is far more than it would ever see (*proposed*).
+
 The sandbox works about 25 claims a day. This section works out what changes at 250,000 a day, ten thousand times more, and what the app would need. The figures are rough: each comes from what the sandbox measures today.
 
 ### 10.1 The numbers

@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "UnderCover's Copilot: a chat agent for claims handlers that acts as the handler"
 requires-python = ">=3.14,<3.15"
 dependencies = [
-    "anthropic[bedrock]==2.21.0",
+    "anthropic[bedrock]==2.22.0",
     "fastapi==0.163.1",
     "httpx2==2.18.1",
     "langgraph==1.2.19",
@@ -18,5 +18,5 @@ dependencies = [
 ]
 
 [build-system]
-requires = ["uv_build==0.13.8"]
+requires = ["uv_build==0.13.17"]
 build-backend = "uv_build"
