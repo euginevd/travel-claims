@@ -1,33 +1,25 @@
 <div align="center">
 
-# travel-claims
+# Travel Claims Agents
 
-<sub>[Reef Financial Group](https://github.com/euginevd/reef-architecture) · [UnderCover](https://github.com/euginevd/reef-architecture/blob/main/docs/context.md#1-group) · built for [landing-zones](https://github.com/euginevd/landing-zones)</sub>
-
-**A production-grade blueprint for AI agents that assess and pay routine travel insurance claims, built with Amazon Bedrock AgentCore, LangGraph and Terraform.**
-
-UnderCover is a fictional Australian travel insurer. Its claim agent checks each claim against the policy and decides it with reasons. Code works out the payout and pays it under a limit. Everything else goes to a person.
+Reef Financial Group · UnderCover, its travel insurer
 
 **Agents assess. Code pays. Handlers decide the rest.**
+
+AI agents that assess routine travel insurance claims for a fictional Australian insurer. The claim agent checks each claim against the policy and decides it with reasons. Code works out the payout and pays it under a limit, and everything else goes to a person.
 
 <img src="https://img.shields.io/badge/Claude-D97757?style=flat-square&logo=anthropic&logoColor=white" alt="Claude">
 <img src="https://img.shields.io/badge/LangGraph-1C3C3C?style=flat-square&logo=langchain&logoColor=white" alt="LangGraph">
 <img src="https://img.shields.io/badge/AWS-FF9900?style=flat-square" alt="AWS">
 <img src="https://img.shields.io/badge/Terraform-7B42BC?style=flat-square&logo=terraform&logoColor=white" alt="Terraform">
 <br>
-<a href="https://github.com/euginevd/travel-claims/actions/workflows/apps.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/apps.yml/badge.svg?branch=main" alt="App checks"></a>
-<a href="https://github.com/euginevd/travel-claims/actions/workflows/security.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/security.yml/badge.svg?branch=main" alt="Security scans"></a>
-<a href="https://github.com/euginevd/travel-claims/actions/workflows/codeql.yml"><img src="https://github.com/euginevd/travel-claims/actions/workflows/codeql.yml/badge.svg?branch=main" alt="CodeQL"></a>
-<br>
 <a href="#status-and-evidence"><img src="https://img.shields.io/badge/tests-915%20python%2C%20355%20web-2EA44F?style=flat-square" alt="Tests"></a>
 <a href="docs/redteam-report.md"><img src="https://img.shields.io/badge/red%20team-27%2F27%20held-0B6B74?style=flat-square" alt="Red team"></a>
 <a href="#run-it-locally"><img src="https://img.shields.io/badge/runs%20locally-no%20AWS%20account%20needed-0B6B74?style=flat-square" alt="Runs locally"></a>
 
-[The problem](#the-business-problem) · [Start here](#start-here) · [Capabilities](#claim-capabilities) · [Architecture](#architecture) · [Security](#security-by-design) · [Workflow](#claim-workflow) · [Operations](#operations-and-accountability) · [Run it locally](#run-it-locally) · [Status](#status-and-evidence)
+<a href="https://github.com/euginevd/reef-architecture"><img src="docs/assets/icon-reef.svg" alt="Reef Financial Group" width="18" align="absmiddle"> reef-architecture</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/landing-zones"><img src="docs/assets/icon-platform.svg" alt="Shared platform" width="18" align="absmiddle"> landing-zones</a> &nbsp;&nbsp; <a href="https://github.com/euginevd/aml-agents"><img src="docs/assets/icon-bank.svg" alt="Reef Bank" width="18" align="absmiddle"> aml-agents</a>
 
-</div>
-
-<div align="center">
+[The problem](#the-business-problem) · [How a claim works](#how-a-claim-works) · [Architecture](#architecture) · [Security](#security-by-design) · [Operations](#operations-and-accountability) · [Run it locally](#run-it-locally) · [Status](#status-and-evidence)
 
 <img src="docs/assets/undercover-60s.gif" width="880" alt="A minute on UnderCover, sped up: the project page, the repo, the AWS architecture and STRIDE threat model; Oliver claims for a delayed bag by chat with Wattle; the agent finds it payable but refers his third claim in a year to a person, and the senior handler asks the Copilot and approves it; then the AI control plane: the agent team, the claim's trace, the exam, an improver round rolled back by its gates, posture across OWASP LLM, Agentic and MCP Top 10 and MAESTRO, the red team, guardrails and cost.">
 
@@ -35,33 +27,46 @@ UnderCover is a fictional Australian travel insurer. Its claim agent checks each
 
 ## The business problem
 
-A small claims team works every claim by hand, so a delayed bag waits in the same queue as a medical evacuation. Most claims are small and follow the policy wording line by line. They still take days to pay, handlers spend most of their time on paperwork, and customers ring to chase.
+A small claims team works every claim by hand, so a delayed bag waits in the same queue as a medical evacuation. Most claims are small and follow the policy wording line by line, yet they still take days to pay.
 
-An agent can take on the routine claims: read the receipts, check the cover, look at the history and decide with reasons. But it reads documents that strangers can write, and its decisions move money. That makes it a security problem before it's an AI problem. A prompt can't be what protects the money, so the limits are in code that no model can change.
+An agent can take on the routine ones. But it reads documents that strangers can write, and its decisions move money. A prompt can't be what protects the money, so the limits are in code that no model can change. The full case and the success measures are in [the intent](docs/intent.md).
 
-| What it's for | How |
+## How a claim works
+
+1. The customer makes a claim by chat and uploads receipts.
+2. The hidden-instruction check reads the claim and every upload. Anything that gives the AI orders goes to a person.
+3. The claim agent checks the policy, the receipts and past claims with its tools, and asks a specialist when it needs one.
+4. It records one decision: approve, decline or refer, with its reasons and a checklist.
+5. Code works out the payout. Under the approval limit, the guardian checks it and code pays it once.
+6. A claim that's over the limit, referred or held waits for a handler.
+7. Every step, reason and payment is recorded on the claim. The agent's decisions, payments, overrides, switches and settings are sealed in the audit log.
+
+### Where the agents stop
+
+| The agents can | The agents can't |
 | --- | --- |
-| Faster payouts | A routine claim is checked and decided without waiting in the queue |
-| Handlers on the hard claims | They get the referred ones, each with a brief: the verdict, the failed checks and the policy sections behind them |
-| Money kept safe | Code pays, under a limit, once at most |
-| A record that holds up | Every decision keeps its reasons and versions, and every decision, payment, override, switch and setting is sealed in an audit log |
+| Read the claim they're working on, its customer's policy and the policy wording | Read another customer's claim |
+| Approve, decline or refer, with reasons | Pay, or change the approval limit |
+| Ask a specialist to review a document | Act on an instruction found in a document |
+| Draft a letter | Send one without a handler |
 
-The full case, the success measures and the rollout stages are in [the intent](docs/intent.md).
+<details>
+<summary><b>One claim, start to finish:</b> Oliver's delayed bag</summary>
 
-## Start here
+One claim, followed through the [three-minute walkthrough](apps/home/media/walkthrough.mp4):
 
-| You are | Read first |
+| Step | What happens |
 | --- | --- |
-| Short on time | The minute-long tour above, then [where the agents stop](#where-the-agents-stop) |
-| In claims operations | The [claim workflow](#claim-workflow), [operations and accountability](#operations-and-accountability) and the [features](docs/features.md) |
-| In model risk or internal audit | The [assurance spec](docs/spec/assurance.md), the [red-team report](docs/redteam-report.md) and [status and evidence](#status-and-evidence) |
-| In security | The [threat model](docs/threat-model.md), the [security spec](docs/spec/security.md) and the [runbooks](docs/runbooks/README.md) |
-| An engineer | [AGENTS.md](AGENTS.md), [run it locally](#run-it-locally), the [code standards](docs/code-standards.md) and the [decision records](docs/decisions/README.md) |
-| On the platform team | The [platform spec](docs/spec/platform.md#1-landing-zone) and the [companion project](#companion-project) |
+| The claim | Oliver's bag was delayed in Queenstown. He claims for clothes, with receipts and the airline's report |
+| Cover | The agent finds that his plan covers a delayed bag after 12 hours, and that the airline confirms the delay |
+| Payout | Code works it out from the lines the agent judged covered |
+| History | It's his third claim in a year, so the agent refers it instead of approving it |
+| Decision | Dana, a senior handler, asks the Copilot about the history, then approves it |
 
-For anything else, the [docs map](docs/README.md) lists every page by type.
+</details>
 
-## Claim capabilities
+<details>
+<summary><b>The agents:</b> who each one serves, and what it never does</summary>
 
 | Agent | Who it serves | What it does | What it never does |
 | --- | --- | --- | --- |
@@ -73,6 +78,8 @@ For anything else, the [docs map](docs/README.md) lists every page by type.
 | Drafting assistant | Customers and handlers | Drafts claims, letters and document requests | Sends anything itself |
 | Judge and improver | AI engineers | Grade explanations and propose better instructions | Release a change |
 
+</details>
+
 <details>
 <summary><b>The three apps</b> they're used through</summary>
 
@@ -82,9 +89,9 @@ For anything else, the [docs map](docs/README.md) lists every page by type.
 | Handlers' dashboard | Handlers and senior handlers | Decide referrals, send letters, sign off payouts over the limit, pause payouts, switch the agent off |
 | AI console | AI engineers | Watch, evaluate, improve, red-team and cost the agents |
 
-</details>
-
 Every feature: [features.md](docs/features.md).
+
+</details>
 
 ## Architecture
 
@@ -113,18 +120,7 @@ The diagram is the target design with every setting on; several are off by defau
 
 ## Security by design
 
-| Capability | Implementation |
-| --- | --- |
-| No model can pay | Code checks the approval limit, the pause switch and the payout rules |
-| Paid once | One payment per claim, enforced in the database |
-| Untrusted input | A separate model reads every claim and upload for hidden instructions before the agent does |
-| Least privilege | The claim agent's tools take the claim and customer from the session, never from the model |
-| Tool rules | Cedar policy at the gateway; the Copilot acts with the handler's own token |
-| Separate audiences | Customers, handlers and engineers each have their own issuer, so a customer's token fails before any role check |
-| Containment | Call limits, a daily budget that switches the agent off, an agent switch and a payouts pause |
-| Tamper evidence | Audit records sealed in a hash chain, checked on every read and against write-once copies |
-
-### Threats and controls
+The model is treated as something that can be fooled. Each threat below has a control outside it.
 
 | Threat | Main control | What's behind it |
 | --- | --- | --- |
@@ -137,11 +133,34 @@ The diagram is the target design with every setting on; several are off by defau
 
 The [threat model](docs/threat-model.md) has all 33 risks with their controls. The [security spec](docs/spec/security.md) follows the Australian Signals Directorate's four phases for agentic AI and maps to the OWASP lists and MAESTRO. The risks still accepted are in its [trade-offs](docs/spec/security.md#9-trade-offs).
 
+<details>
+<summary><b>The eight controls,</b> and how each one is built</summary>
+
+| Capability | Implementation |
+| --- | --- |
+| No model can pay | Code checks the approval limit, the pause switch and the payout rules |
+| Paid once | One payment per claim, enforced in the database |
+| Untrusted input | A separate model reads every claim and upload for hidden instructions before the agent does |
+| Least privilege | The claim agent's tools take the claim and customer from the session, never from the model |
+| Tool rules | Cedar policy at the gateway; the Copilot acts with the handler's own token |
+| Separate audiences | Customers, handlers and engineers each have their own issuer, so a customer's token fails before any role check |
+| Containment | Call limits, a daily budget that switches the agent off, an agent switch and a payouts pause |
+| Tamper evidence | Audit records sealed in a hash chain, checked on every read and against write-once copies |
+
+</details>
+
 ### Secure delivery
+
+Every pull request is scanned for secrets, code flaws, vulnerable packages and unsafe infrastructure. Images are signed, and only a digest that passes the release check can be deployed. GitHub reaches AWS with no stored keys. The coding agent has its own limits, and some of them aren't switched on here.
+
+<details>
+<summary><b>How delivery is secured:</b> scanning, signing, Kubernetes and the coding agent</summary>
 
 Every pull request is scanned by Gitleaks, Semgrep, CodeQL, Trivy and Checkov. Packages are pinned and at least seven days old, and images are pinned by digest. Each change to main gets an SBOM, and each image CI builds gets its own, attested with its signature. Each image is signed with cosign, its build record and SBOM are attested, and a deploy runs only a digest that passes the release check ([decision 95](docs/decisions/0095-signed-images-checked-digests.md)), proved in CI on GHCR. The whole app also runs on Kubernetes, deployed by Argo CD from Git, where admission refuses an image that wasn't signed, a tag, a root container, and changes made by hand rather than through Git ([decision 97](docs/decisions/0097-kubernetes-gitops.md)), proved on a kind cluster in CI with the browser tests: [15 of 15 cases](docs/evidence/rejected-changes.md), each refusal naming the rule that guards it. GitHub reaches AWS through OIDC, with no stored keys.
 
 The coding agent is an actor in the pipeline like any other ([decision 98](docs/decisions/0098-ai-in-the-pipeline.md)). Its harness hooks make an edit to a workflow, policy or the cloud code wait for a person, and run the checks before it says it's done. It pushes as its own GitHub App, which can't change a workflow, and a required check holds its pull requests until a person approves. Claude reviews each pull request as advice, and a change to a prompt or a model runs the evaluation set and part of the red team on the pull request itself. The App, the review and the evals are built, and switched on once a person sets them up; the App is a control only where the agent runs without the person's own GitHub login.
+
+</details>
 
 <details>
 <summary><b>Security at every stage,</b> from plan to monitor</summary>
@@ -150,36 +169,16 @@ The coding agent is an actor in the pipeline like any other ([decision 98](docs/
 
 </details>
 
-## Claim workflow
-
-1. The customer makes a claim by chat and uploads receipts.
-2. The hidden-instruction check reads the claim and every upload. Anything that gives the AI orders goes to a person.
-3. The claim agent checks the policy, the receipts and past claims with its tools, and asks a specialist when it needs one.
-4. It records one decision: approve, decline or refer, with its reasons and a checklist.
-5. Code works out the payout. Under the approval limit, the guardian checks it and code pays it once.
-6. A claim that's over the limit, referred or held waits for a handler.
-7. Every step, reason and payment is recorded on the claim. The agent's decisions, payments, overrides, switches and settings are sealed in the audit log.
-
-One claim, followed through the [three-minute walkthrough](apps/home/media/walkthrough.mp4):
-
-| Step | What happens |
-| --- | --- |
-| The claim | Oliver's bag was delayed in Queenstown. He claims for clothes, with receipts and the airline's report |
-| Cover | The agent finds that his plan covers a delayed bag after 12 hours, and that the airline confirms the delay |
-| Payout | Code works it out from the lines the agent judged covered |
-| History | It's his third claim in a year, so the agent refers it instead of approving it |
-| Decision | Dana, a senior handler, asks the Copilot about the history, then approves it |
-
-### Where the agents stop
-
-| The agents can | The agents can't |
-| --- | --- |
-| Read the claim they're working on, its customer's policy and the policy wording | Read another customer's claim |
-| Approve, decline or refer, with reasons | Pay, or change the approval limit |
-| Ask a specialist to review a document | Act on an instruction found in a document |
-| Draft a letter | Send one without a handler |
-
 ## Operations and accountability
+
+- **Stopping it.** A senior handler can pause every payout or switch the agent off from the dashboard. An engineer can switch the agent off, but not on.
+- **When the agent is down.** Claims wait and none is lost. The agent picks up a stalled claim from its last saved step. A handler can't yet decide a claim the agent hasn't worked ([#197](https://github.com/euginevd/travel-claims/issues/197)).
+- **Incidents.** The [runbooks](docs/runbooks/README.md) cover the two switches, rolling back a version, replaying claims, a suspected injection, a wrong payout and rotating credentials.
+- **Rollout.** The plan is shadow, then assisted, then autonomous, each stage gated on the evaluations and signed off.
+- **Cost.** About one cent of Claude a claim on Haiku 5.5, measured locally ([costs](docs/costs.md)).
+
+<details>
+<summary><b>Who's accountable</b> for what</summary>
 
 | Role | Accountable for |
 | --- | --- |
@@ -189,11 +188,7 @@ One claim, followed through the [three-minute walkthrough](apps/home/media/walkt
 | Security team | The threat model, new data flows and incidents |
 | Platform team | The landing zone, identity and network |
 
-- **Stopping it.** A senior handler can pause every payout or switch the agent off from the dashboard. An engineer can switch the agent off, but not on.
-- **When the agent is down.** Claims wait and none is lost. The agent picks up a stalled claim from its last saved step. A handler can't yet decide a claim the agent hasn't worked ([#197](https://github.com/euginevd/travel-claims/issues/197)).
-- **Incidents.** The [runbooks](docs/runbooks/README.md) cover the two switches, rolling back a version, replaying claims, a suspected injection, a wrong payout and rotating credentials.
-- **Rollout.** The plan is shadow, then assisted, then autonomous, each stage gated on the evaluations and signed off.
-- **Cost.** About one cent of Claude a claim on Haiku 5.5, measured locally ([costs](docs/costs.md)).
+</details>
 
 ## Run it locally
 
@@ -222,7 +217,20 @@ To start over, run `docker compose down -v`, which deletes the local database, t
 
 ## Status and evidence
 
-Built and tested end to end in Docker, on a fictional insurer. Five kinds of evidence are kept apart so none is mistaken for another:
+| State | What |
+| --- | --- |
+| Built and tested locally | The apps, the api, the agents and the Copilot, run in Docker on made-up data |
+| Switched on | App checks, security scans and CodeQL on every pull request; the signing proof on GHCR and the app on a kind cluster, deployed by Argo CD and admitted only if signed; the coding agent's hooks |
+| Done, on by runbook | The coding agent's own GitHub App and the approval check, the advisory AI review, model evals on pull requests, AWS and EKS. travel-claims captures the practice ([decision 99](docs/decisions/0099-capture-the-practice.md)): each is built and tested, and its runbook ([agent](docs/runbooks/coding-agent.md), [AWS and EKS](docs/runbooks/deploy-and-tear-down.md)) switches it on |
+| AWS | An earlier version was deployed to one dev account, tested end to end and torn down. Dev, test and prod each have their own settings, state and deploy role, and prod's workflows run only behind a gate that needs a second person |
+| Built on the landing zone, not applied | Registered as a tenant there ([companion project](#companion-projects)). A standalone flag builds the same pieces in one account instead |
+| Simulated | Payments, emails and texts: no money moves and nothing is sent. Policy records and flight status are stand-ins |
+| Next | The [open issues](https://github.com/euginevd/travel-claims/issues) |
+
+All data is made up: customers, policies, claims and receipts. Controls are mapped to Australian rules, and no compliance is claimed.
+
+<details>
+<summary><b>Five kinds of evidence,</b> and what each one proves</summary>
 
 | Kind | What it proves | Status |
 | --- | --- | --- |
@@ -234,21 +242,9 @@ Built and tested end to end in Docker, on a fictional insurer. Five kinds of evi
 
 The exam and the red team call a real model, so they run by hand, not on every pull request: on a laptop now, and through the `quality` workflow once dev is deployed. How a model risk team, an auditor or a regulator would test this is in the [assurance spec](docs/spec/assurance.md).
 
-| State | What |
-| --- | --- |
-| Built and tested locally | The apps, the api, the agents and the Copilot, run in Docker on made-up data |
-| Switched on | App checks, security scans and CodeQL on every pull request; the signing proof on GHCR and the app on a kind cluster, deployed by Argo CD and admitted only if signed; the coding agent's hooks |
-| Done, on by runbook | The coding agent's own GitHub App and the approval check, the advisory AI review, model evals on pull requests, AWS and EKS. travel-claims captures the practice ([decision 99](docs/decisions/0099-capture-the-practice.md)): each is built and tested, and its runbook ([agent](docs/runbooks/coding-agent.md), [AWS and EKS](docs/runbooks/deploy-and-tear-down.md)) switches it on |
-| AWS | An earlier version was deployed to one dev account, tested end to end and torn down. Dev, test and prod each have their own settings, state and deploy role, and prod's workflows run only behind a gate that needs a second person |
-| Built on the landing zone, not applied | Registered as a tenant there ([companion project](#companion-project)). A standalone flag builds the same pieces in one account instead |
-| Simulated | Payments, emails and texts: no money moves and nothing is sent. Policy records and flight status are stand-ins |
-| Next | The [open issues](https://github.com/euginevd/travel-claims/issues) |
+The test, exam and red-team counts on this page are written by `scripts/readme-counts.py` and checked in CI, never typed by hand.
 
-| Ground rule | Position |
-| --- | --- |
-| Synthetic data | All made up: customers, policies, claims and receipts |
-| Regulation | Controls are mapped to Australian rules. No compliance is claimed |
-| Counts | The test, exam and red-team counts on this page are written by `scripts/readme-counts.py` and checked by the Python tests in CI, never typed by hand |
+</details>
 
 ## Repository map
 
@@ -263,7 +259,6 @@ The exam and the red team call a real model, so they run by hand, not on every p
 | [`deploy/`](deploy/) | Kubernetes: the app and its admission policies (Kustomize), and Argo CD's projects and Applications |
 | [`data/`](data/) | Synthetic records, sample receipts and the exam |
 | [`e2e/`](e2e/) | Browser tests and the walkthrough recorder |
-| [Docs map](docs/README.md) | Every page, by type |
 | [Intent](docs/intent.md) | What this is for and the rules it keeps |
 | [Spec](docs/spec/README.md) | Agents, data, platform, security and assurance |
 | [Decisions](docs/decisions/README.md) | Each choice and why |
@@ -273,14 +268,15 @@ The exam and the red team call a real model, so they run by hand, not on every p
 
 </details>
 
-## Companion project
+The [docs map](docs/README.md) lists every page by type.
 
-[landing-zones](https://github.com/euginevd/landing-zones) is the companion enterprise multi-cloud landing zone this app is built on. It registers the app as the tenant `tcla` and vends its dev, test and prod accounts, deploy roles, network, KMS key, permissions boundary and Australian model profile. What this repo takes from it is in [platform spec section 1](docs/spec/platform.md#1-landing-zone).
+## Companion projects
 
-[aml-agents](https://github.com/euginevd/aml-agents) is the sibling app on the same landing zone: AI agents that investigate anti-money laundering alerts and draft suspicious matter reports, with an analyst making every decision. The three repos share one README outline.
+- **[landing-zones](https://github.com/euginevd/landing-zones)** is the cloud platform this app is built for. It defines the app's accounts, network, keys and deploy roles, under the app code `tcla`. The [platform spec](docs/spec/platform.md#1-landing-zone) lists what this repo takes from it.
+- **[aml-agents](https://github.com/euginevd/aml-agents)** is the sibling app: AI agents that investigate money laundering alerts, with an analyst making every decision.
 
 ---
 
-[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Licence](LICENSE) · [Open issues](https://github.com/euginevd/travel-claims/issues)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Licence](LICENSE) · [Open issues](https://github.com/euginevd/travel-claims/issues)
 
 The idea and the synthetic data came from [Ed Donner's AI FDE course](https://github.com/ed-donner/undercover).
