@@ -71,8 +71,8 @@ const PAGES = [
   {
     name: "console",
     url: CONSOLE,
-    signIn: /Continue as Sam/,
-    heading: /^Good \w+, Sam$/,
+    signIn: /Continue as Theo/,
+    heading: /^Good \w+, Theo$/,
   },
 ];
 

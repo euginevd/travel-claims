@@ -157,8 +157,8 @@ test("the test account signs in after the welcome, and the password can be shown
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
     await user.click(screen.getByRole("button", { name: "Hide password" }));
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-    expect(screen.getByRole("radio", { name: /Sam Carter/ })).toBeChecked();
-    await user.click(screen.getByRole("button", { name: "Continue as Sam" }));
+    expect(screen.getByRole("radio", { name: /Theo Carter/ })).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Continue as Theo" }));
     expect(await screen.findByText("Welcome back", { selector: ".go-state" })).toBeInTheDocument();
     await vi.waitFor(() => {
       expect(signedIn).toHaveBeenCalledWith("t");

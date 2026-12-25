@@ -33,7 +33,7 @@ DEMO_STAFF_TEST_ACCOUNTS = {"handler": STAFF_TEST_ACCOUNTS["handler"]}
 CUSTOMER_TEST_ACCOUNTS = {"customer": "oliver.grant@example.com"}
 # The red team files its attack claims as its own customer, never a test customer people use.
 REDTEAM_TEST_ACCOUNTS = {"attacker": "derek.vance@example.com"}
-ENGINEERING_TEST_ACCOUNTS = {"engineer": "sam.carter@undercover.example"}
+ENGINEERING_TEST_ACCOUNTS = {"engineer": "theo.carter@undercover.example"}
 
 
 def no_extra() -> dict[str, tuple[dict[str, str], str]]:

@@ -378,7 +378,7 @@ def test_wattle_for_engineers_sends_a_read_only_snapshot_and_named_traces(
     )
     assert asked.status_code == 200, asked.text
     sent = agent.explained[0]
-    assert sent["first_name"] == "Sam"
+    assert sent["first_name"] == "Theo"
     assert set(sent["traces"]) == {"CLM-1001"}
     assert {"runs", "rounds", "redteam", "threats"} <= set(sent)
     assert "recent_referrals" in sent["live"]

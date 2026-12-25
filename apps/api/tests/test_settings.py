@@ -217,7 +217,7 @@ def test_the_criteria_have_no_data_until_a_held_out_run_finishes(
     assert start_run(client, sam, "held_out").status_code == 409  # the exam isn't run by hand
     with engine_of(client).begin() as db:
         body = StartRunRequest(label_set="held_out", size="tiny", concurrency=5)
-        run_id, _ = create_run(db, body, need_current(db), "Sam Carter")
+        run_id, _ = create_run(db, body, need_current(db), "Theo Carter")
     work_all(client, run_id, sam, "decline")
     scores = finish(client, run_id)["scores"]
     after = criteria(client, dana)

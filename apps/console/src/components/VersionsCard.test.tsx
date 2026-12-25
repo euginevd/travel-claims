@@ -11,7 +11,7 @@ const run = (run_id: number, config_version: number, accuracy: number): Run => (
   config_version,
   round_id: null,
   status: "finished",
-  started_by: "Sam",
+  started_by: "Theo",
   started_at: "2026-11-01T00:00:00Z",
   finished_at: "2026-11-01T00:10:00Z",
   scores: {

@@ -49,7 +49,7 @@ SIGN_IN = {
     "customer": "/api/customer/dev/sign-in",
     "engineer": "/api/engineering/dev/sign-in",
 }
-SAM = "sam.carter@undercover.example"
+SAM = "theo.carter@undercover.example"
 
 
 def sign_in(client: TestClient, email: str, role: str = "handler") -> dict[str, str]:

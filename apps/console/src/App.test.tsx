@@ -18,12 +18,12 @@ test("an AI engineer signs in with the test account and lands on the security po
   });
   render(<App fetchFn={fetchFn} />);
   expect(screen.getByRole("heading", { name: "Every AI agent, in view." })).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Continue as Sam" }));
+  await user.click(screen.getByRole("button", { name: "Continue as Theo" }));
   // The overview is home: one page, so no tabs under it.
-  expect(await screen.findByRole("heading", { name: /^Good \w+, Sam$/ })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /^Good \w+, Theo$/ })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "true");
   expect(screen.getByRole("link", { name: "Evaluate" })).toHaveAttribute("href", "#/scoreboard");
-  expect(screen.getByText("Sam Carter")).toBeInTheDocument();
+  expect(screen.getByText("Theo Carter")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Secure" })).toHaveAttribute("href", "#/posture");
   expect(screen.getByRole("link", { name: "Observe" })).toHaveAttribute("href", "#/agents");
   expect(screen.queryByRole("link", { name: "Secure: Red team" })).toBeNull();
@@ -49,7 +49,7 @@ test("a sign-in check that can't reach the server can be tried again", async () 
   expect(await screen.findByRole("alert")).toHaveTextContent("Down");
   fail = false;
   await user.click(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByRole("heading", { name: /^Good \w+, Sam$/ })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /^Good \w+, Theo$/ })).toBeInTheDocument();
 });
 
 test("the email sign-in says when the password is wrong, and signing out returns", async () => {
@@ -60,7 +60,7 @@ test("the email sign-in says when the password is wrong, and signing out returns
   render(<App fetchFn={fetchFn} />);
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Enter your email and password.");
-  await user.type(screen.getByLabelText("Work email"), "sam.carter@undercover.example");
+  await user.type(screen.getByLabelText("Work email"), "theo.carter@undercover.example");
   await user.type(screen.getByLabelText("Password"), "nope");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("AI engineer");

@@ -119,7 +119,7 @@ locals {
     "derek.vance@example.com"            = "customers" # the red team's attacker (REDTEAM_TEST_ACCOUNTS)
     "dana.whitfield@undercover.example"  = "staff"
     "marcus.oyelaran@undercover.example" = "staff"
-    "sam.carter@undercover.example"      = "engineering"
+    "theo.carter@undercover.example"     = "engineering"
   } : email => pool if var.test_sign_in }
 }
 

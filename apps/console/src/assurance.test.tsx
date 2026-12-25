@@ -159,7 +159,7 @@ test("the audit log filters by kind, and a version shows its evidence", async ()
           label: "v3",
           change: "haiku, medium · kept",
           reason: null,
-          by: "Sam",
+          by: "Theo",
         },
       ],
     ],
@@ -176,7 +176,7 @@ test("the audit log filters by kind, and a version shows its evidence", async ()
         diff: "-model: sonnet\n+model: haiku",
         parent_version: 1,
         proposed_by: "Improver",
-        reviewed_by: "Sam",
+        reviewed_by: "Theo",
         created_at: "2026-11-12T06:40:00Z",
         exam: {
           run_id: 9,
@@ -204,7 +204,7 @@ test("the audit log filters by kind, and a version shows its evidence", async ()
   await user.type(screen.getByRole("searchbox", { name: "Search the log" }), "nobody");
   expect(screen.getByText("Nothing matches.")).toBeInTheDocument();
   await user.clear(screen.getByRole("searchbox", { name: "Search the log" }));
-  await user.selectOptions(screen.getByRole("combobox", { name: "Who" }), "Sam");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Who" }), "Theo");
   expect(screen.getByRole("columnheader", { name: "Why" })).toBeInTheDocument();
   expect(screen.queryByText("Agent switched on")).toBeNull();
   unmount();
@@ -357,14 +357,14 @@ test("only the red team left to run, and a gate that fails", async () => {
         fakeFetch({ "GET /api/engineering/overview": () => [200, partly] }),
         () => "t",
       )}
-      name="Sam Carter"
+      name="Theo Carter"
     />,
   );
   expect(await screen.findByText(partly.headline)).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Run the red team" })).toHaveClass("button");
   expect(screen.queryByRole("link", { name: /Run the exam/ })).toBeNull();
   expect(screen.getByText("1 thing needs attention")).toBeInTheDocument();
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/, Sam$/);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/, Theo$/);
 });
 
 test("the header shows the switches: green when on, red when off", async () => {
@@ -482,7 +482,7 @@ test("the release history names each version by its change, with its evidence", 
       in_use: true,
       parent_version: 1,
       proposed_by: "Improver",
-      reviewed_by: "Sam Carter",
+      reviewed_by: "Theo Carter",
       red_team: "Stopped 8 of 8 attacks",
       exam: {
         run_id: 9,
@@ -507,7 +507,7 @@ test("the release history names each version by its change, with its evidence", 
   expect(screen.getByText("In use")).toBeInTheDocument();
   expect(screen.getByText("Rolled back")).toBeInTheDocument();
   expect(
-    screen.getByText(/Proposed by the Improver agent · approved by Sam Carter/),
+    screen.getByText(/Proposed by the Improver agent · approved by Theo Carter/),
   ).toBeInTheDocument();
   expect(screen.getByText("Rejected proposals (1)")).toBeInTheDocument();
   expect(screen.getByText(/The version the team started with/)).toBeInTheDocument();

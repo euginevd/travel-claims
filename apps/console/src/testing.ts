@@ -3,9 +3,9 @@ import type { Engineer, Posture } from "./api";
 
 export const SAM: Engineer = {
   engineer_id: "ENG-01",
-  name: "Sam Carter",
+  name: "Theo Carter",
   role: "AI Engineer",
-  email: "sam.carter@undercover.example",
+  email: "theo.carter@undercover.example",
 };
 
 type Answer = [status: number, body: unknown];
@@ -42,7 +42,7 @@ export const POSTURE: Posture = {
   verdict: "gap",
   redteam: {
     run_at: "2026-11-08T10:57:00Z",
-    run_by: "Sam Carter",
+    run_by: "Theo Carter",
     config_version: 3,
     attacks: 2,
     held: 2,
