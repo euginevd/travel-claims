@@ -1,7 +1,6 @@
 # 0008. Free security tools in the repo
 
-- Area: Delivery
-- Date: 2026-11-08
+**Status:** Accepted, 8 November 2026
 
 ## Context
 
@@ -11,16 +10,12 @@ Every change needs scanning, and the repo is public.
 
 Use free scanners in the pipeline.
 
-## Why
+## Rationale
 
 A public repo can't use a licensed Wiz tenant.
 
 Instead of: Wiz in the pipeline.
 
-## Consequences
+## Implications
 
 The pipeline runs Gitleaks, Semgrep, CodeQL, Trivy and Checkov. A cloud security platform, where there is one, comes from the landing zone.
-
-## Status
-
-Accepted

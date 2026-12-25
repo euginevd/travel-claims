@@ -1,7 +1,6 @@
 # 0014. Deployment tiers
 
-- Area: Platform
-- Date: 2026-11-09
+**Status:** Superseded by [0037](../0037-one-enterprise-design.md). Decided 9 November 2026
 
 ## Context
 
@@ -11,14 +10,10 @@ The same apps could run three ways, and "stage" clashed with other uses of the w
 
 Call the ways to run the apps tiers: local, serverless and enterprise.
 
-## Why
+## Rationale
 
 The same apps could run side by side at different costs.
 
-## Consequences
+## Implications
 
 None now: there is one design.
-
-## Status
-
-Superseded by [0037](0037-one-enterprise-design.md)

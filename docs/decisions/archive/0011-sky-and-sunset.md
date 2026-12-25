@@ -1,7 +1,6 @@
 # 0011. The Sky and sunset design system
 
-- Area: Experience
-- Date: 2026-11-08
+**Status:** Superseded by [0021](../0021-canopy-design-system.md). Decided 8 November 2026
 
 ## Context
 
@@ -11,14 +10,10 @@ The first apps needed a look.
 
 A bright travel look in navy, sky blue and coral.
 
-## Why
+## Rationale
 
 A travel insurer's customers expect a bright, reassuring brand.
 
-## Consequences
+## Implications
 
 The brand font survives in the logo (decision 84).
-
-## Status
-
-Superseded by [0021](0021-canopy-design-system.md)

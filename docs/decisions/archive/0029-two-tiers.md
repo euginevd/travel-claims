@@ -1,7 +1,6 @@
 # 0029. Two tiers
 
-- Area: Platform
-- Date: 2026-11-11
+**Status:** Superseded by [0037](../0037-one-enterprise-design.md). Decided 11 November 2026
 
 ## Context
 
@@ -11,14 +10,10 @@ The EKS tier added cost and little control.
 
 Drop the EKS tier and harden the serverless one.
 
-## Why
+## Rationale
 
 Hardening the serverless design gave the same control for less.
 
-## Consequences
+## Implications
 
 None now: there is one design.
-
-## Status
-
-Superseded by [0037](0037-one-enterprise-design.md)

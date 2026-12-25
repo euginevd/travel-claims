@@ -1,7 +1,6 @@
 # 0045. Six enterprise patterns, each a setting
 
-- Area: Flags
-- Date: 2026-11-12
+**Status:** Accepted, 12 November 2026
 
 ## Context
 
@@ -11,16 +10,12 @@ An insurer's security review starts with the same few questions.
 
 `ENCRYPTION_KEYS=platform`, `DOMAIN_NAME`, `Backup=daily` on tables and buckets, `MALWARE_SCANNING`, `LOG_MASKING` and `DATABASE_APP_ROLE`; all off here.
 
-## Why
+## Rationale
 
 The first things an insurer's security review asks for.
 
 Instead of: leaving them as gaps.
 
-## Consequences
+## Implications
 
 Each answer is in code and off by default here.
-
-## Status
-
-Accepted

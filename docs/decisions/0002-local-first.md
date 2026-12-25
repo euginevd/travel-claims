@@ -1,7 +1,6 @@
 # 0002. Local first, then AWS
 
-- Area: Delivery
-- Date: 2026-11-08
+**Status:** Accepted, 8 November 2026
 
 ## Context
 
@@ -11,16 +10,12 @@ Every deployed hour on AWS costs money, and most faults show up on a laptop.
 
 Build and prove the app locally with Docker, then deploy it to AWS.
 
-## Why
+## Rationale
 
 Prove the app on a laptop before it costs AWS money (spec 4–5).
 
 Instead of: building straight onto AWS.
 
-## Consequences
+## Implications
 
 Docker Compose runs every app. Nothing is deployed until it works there.
-
-## Status
-
-Accepted

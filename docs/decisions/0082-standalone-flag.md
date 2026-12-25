@@ -1,7 +1,6 @@
 # 0082. Standalone flag
 
-- Area: Flags
-- Date: 2026-12-20
+**Status:** Accepted, 20 December 2026. Built as code; nothing is deployed
 
 ## Context
 
@@ -11,14 +10,10 @@ The app should deploy where there's no landing zone, such as a personal account.
 
 One flag builds the landing zone's pieces when none is present. Off uses the vended ones.
 
-## Why
+## Rationale
 
 The demo runs without the landing zone, and the design stays the one an insurer uses.
 
-## Consequences
+## Implications
 
 Both paths have to validate on every change.
-
-## Status
-
-Accepted. Built as code; nothing is deployed

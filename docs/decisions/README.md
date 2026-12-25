@@ -1,8 +1,8 @@
 # Decisions
 
-One record per decision. Each has five headings: Context, Decision, Why, Consequences and Status.
+One record per decision. Each uses the headings in [template.md](template.md). Older records leave out a heading they never had an answer for. A new one's name is its topic in a word or two. The format is the same in every repo, and [reef-architecture](https://github.com/euginevd/reef-architecture/blob/main/decisions/README.md#records-in-other-repos) explains it.
 
-To change a decision, add a new record and set the old one's status to "Superseded by". Numbers never change, so "decision 60" anywhere in the repo means record 0060.
+To change a decision, add a new record, set the old one's status to "Superseded by" and move it to `archive/`. Numbers never change, so "decision 60" anywhere in the repo means record 0060.
 
 ## By topic
 
@@ -64,48 +64,48 @@ The choices in force, by the question they answer.
 | --- | --- | --- | --- |
 | 0001 | [Rebuild UnderCover fresh](0001-rebuild-fresh.md) | Build | Accepted |
 | 0002 | [Local first, then AWS](0002-local-first.md) | Delivery | Accepted |
-| 0003 | [Anthropic API locally, Claude on AWS by switch](0003-model-provider-by-switch.md) | Build | Superseded by [0078](0078-australian-inference-profile.md) |
+| 0003 | [Anthropic API locally, Claude on AWS by switch](archive/0003-model-provider-by-switch.md) | Build | Superseded by [0078](0078-australian-inference-profile.md) |
 | 0004 | [The agent decides; code pays](0004-agent-decides-code-pays.md) | Agents | Accepted |
-| 0005 | [PostgreSQL in every environment](0005-postgresql-everywhere.md) | Build | Superseded by [0030](0030-aws-native-serverless.md) |
-| 0006 | [Containers on EKS](0006-containers-on-eks.md) | Platform | Superseded by [0037](0037-one-enterprise-design.md) |
-| 0007 | [Approval limit of $1,000](0007-approval-limit.md) | Agents | Superseded by [0075](0075-approval-limit-a1000-two-people.md) |
+| 0005 | [PostgreSQL in every environment](archive/0005-postgresql-everywhere.md) | Build | Superseded by [0030](0030-aws-native-serverless.md) |
+| 0006 | [Containers on EKS](archive/0006-containers-on-eks.md) | Platform | Superseded by [0037](0037-one-enterprise-design.md) |
+| 0007 | [Approval limit of $1,000](archive/0007-approval-limit.md) | Agents | Superseded by [0075](0075-approval-limit-a1000-two-people.md) |
 | 0008 | [Free security tools in the repo](0008-free-security-tools.md) | Delivery | Accepted |
 | 0009 | [Python 3.14, not 3.15](0009-python-3-14.md) | Build | Accepted |
 | 0010 | [Separate apps and identities for customers and staff](0010-separate-customers-and-staff.md) | Build | Accepted |
-| 0011 | [The Sky and sunset design system](0011-sky-and-sunset.md) | Experience | Superseded by [0021](0021-canopy-design-system.md) |
+| 0011 | [The Sky and sunset design system](archive/0011-sky-and-sunset.md) | Experience | Superseded by [0021](0021-canopy-design-system.md) |
 | 0012 | [A separate console and identity for AI engineers](0012-separate-ai-engineers.md) | Build | Accepted |
-| 0013 | [Serverless with Supabase, EKS later](0013-serverless-with-supabase.md) | Platform | Superseded by [0030](0030-aws-native-serverless.md) and [0037](0037-one-enterprise-design.md) |
-| 0014 | [Deployment tiers](0014-deployment-tiers.md) | Platform | Superseded by [0037](0037-one-enterprise-design.md) |
-| 0015 | [`MODEL_PROVIDER` switches Claude on AWS; the Anthropic API in `dev` first](0015-anthropic-api-in-dev.md) | Build | Superseded by [0078](0078-australian-inference-profile.md) |
+| 0013 | [Serverless with Supabase, EKS later](archive/0013-serverless-with-supabase.md) | Platform | Superseded by [0030](0030-aws-native-serverless.md) and [0037](0037-one-enterprise-design.md) |
+| 0014 | [Deployment tiers](archive/0014-deployment-tiers.md) | Platform | Superseded by [0037](0037-one-enterprise-design.md) |
+| 0015 | [`MODEL_PROVIDER` switches Claude on AWS; the Anthropic API in `dev` first](archive/0015-anthropic-api-in-dev.md) | Build | Superseded by [0078](0078-australian-inference-profile.md) |
 | 0016 | [Heartbeats, not a job queue, for stalled claims](0016-heartbeats-for-stalled-claims.md) | Build | Accepted |
 | 0017 | [AgentCore's scope](0017-agentcore-scope.md) | Agents | Accepted |
 | 0018 | [No Gateway policy on payments](0018-no-gateway-policy-on-payments.md) | Agents | Accepted |
 | 0019 | [The judge runs in the agent service and is shown, never a gate](0019-judge-is-shown-not-a-gate.md) | Agents | Accepted |
 | 0020 | [Senior handlers dispatch the live queue](0020-senior-handlers-dispatch.md) | Build | Accepted |
 | 0021 | [The Canopy design system](0021-canopy-design-system.md) | Experience | Accepted |
-| 0022 | [A senior handler changes the limits alone, on the record](0022-one-person-limit-change.md) | Agents | Superseded by [0075](0075-approval-limit-a1000-two-people.md) |
+| 0022 | [A senior handler changes the limits alone, on the record](archive/0022-one-person-limit-change.md) | Agents | Superseded by [0075](0075-approval-limit-a1000-two-people.md) |
 | 0023 | [Success criteria in code](0023-success-criteria-in-code.md) | Delivery | Accepted |
 | 0024 | [The Copilot acts only on a confirm card, and remembers preferences only](0024-copilot-confirm-cards.md) | Agents | Accepted |
 | 0025 | [Live disagreements feed the evaluation set, never the held-out set](0025-disagreements-feed-the-exam.md) | Delivery | Accepted |
 | 0026 | [Precedents and live figures in code, tracing in the console](0026-figures-in-code.md) | Build | Accepted |
-| 0027 | [Tier names](0027-tier-names.md) | Platform | Superseded by [0037](0037-one-enterprise-design.md) |
+| 0027 | [Tier names](archive/0027-tier-names.md) | Platform | Superseded by [0037](0037-one-enterprise-design.md) |
 | 0028 | [Work to the prototype profile](0028-prototype-profile.md) | Way of working | Accepted |
-| 0029 | [Two tiers](0029-two-tiers.md) | Platform | Superseded by [0037](0037-one-enterprise-design.md) |
+| 0029 | [Two tiers](archive/0029-two-tiers.md) | Platform | Superseded by [0037](0037-one-enterprise-design.md) |
 | 0030 | [AWS-native serverless, close to $0 idle](0030-aws-native-serverless.md) | Platform | Accepted |
-| 0031 | [One environment, `dev`](0031-dev-only.md) | Platform | Superseded by [0079](0079-environments-from-the-landing-zone.md) |
-| 0032 | [A wide bootstrap while building, for a prototype only](0032-wide-bootstrap.md) | Platform | Superseded by [0090](0090-narrow-deploy-role.md) |
+| 0031 | [One environment, `dev`](archive/0031-dev-only.md) | Platform | Superseded by [0079](0079-environments-from-the-landing-zone.md) |
+| 0032 | [A wide bootstrap while building, for a prototype only](archive/0032-wide-bootstrap.md) | Platform | Superseded by [0090](0090-narrow-deploy-role.md) |
 | 0033 | [Agent identity through AgentCore Identity](0033-agentcore-identity.md) | Build | Accepted |
 | 0034 | [Tool rules, no context URL, and a model-call audit trail](0034-gateway-tool-rules.md) | Build | Accepted |
-| 0035 | [Account-wide settings in their own unit](0035-platform-unit.md) | Platform | Superseded by [0041](0041-consume-the-platform.md) |
+| 0035 | [Account-wide settings in their own unit](archive/0035-platform-unit.md) | Platform | Superseded by [0041](0041-consume-the-platform.md) |
 | 0036 | [A private network by setting](0036-private-network.md) | Platform | Accepted |
 | 0037 | [One enterprise design; Docker only for local tests](0037-one-enterprise-design.md) | Platform | Accepted |
 | 0038 | [The enterprise gaps closed, each where it belongs](0038-enterprise-gaps.md) | Platform | Accepted |
 | 0039 | [Every control in code, each deployed by a setting](0039-controls-by-setting.md) | Flags | Accepted |
-| 0040 | [Platform code as reference](0040-platform-as-reference.md) | Platform | Superseded by [0041](0041-consume-the-platform.md) |
+| 0040 | [Platform code as reference](archive/0040-platform-as-reference.md) | Platform | Superseded by [0041](0041-consume-the-platform.md) |
 | 0041 | [The workload consumes the platform; it doesn't build it](0041-consume-the-platform.md) | Platform | Accepted |
 | 0042 | [Review fixes before the first deploy](0042-review-fixes.md) | Delivery | Accepted |
 | 0043 | [API Gateway as a REST API with its own WAF](0043-rest-api-with-waf.md) | Platform | Accepted |
-| 0044 | [Staff sign in with Okta](0044-okta-for-staff.md) | Platform | Superseded by [0081](0081-entra-id-for-staff.md) |
+| 0044 | [Staff sign in with Okta](archive/0044-okta-for-staff.md) | Platform | Superseded by [0081](0081-entra-id-for-staff.md) |
 | 0045 | [Six enterprise patterns, each a setting](0045-enterprise-settings.md) | Flags | Accepted |
 | 0046 | [A read-only troubleshoot role in the bootstrap](0046-troubleshoot-role.md) | Platform | Accepted |
 | 0047 | [A Security section in the console](0047-security-section.md) | Experience | Accepted |

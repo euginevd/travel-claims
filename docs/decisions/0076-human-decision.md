@@ -1,7 +1,6 @@
 # 0076. A person decides what matters
 
-- Area: Agents
-- Date: 2026-12-20
+**Status:** Accepted, 20 December 2026
 
 ## Context
 
@@ -11,14 +10,10 @@ The agent can decide most routine claims and shouldn't have the last word on the
 
 Referrals, declines a customer disputes and anything over the approval limit go to a handler.
 
-## Why
+## Rationale
 
 Accountability under the General Insurance Code of Practice stays with a person.
 
-## Consequences
+## Implications
 
 Handlers are needed for as long as the app runs. Every decision screen shows the evidence, not only the verdict.
-
-## Status
-
-Accepted

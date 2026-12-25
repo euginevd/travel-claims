@@ -1,7 +1,6 @@
 # 0101. Advisories with no fix yet: orjson and Pillow
 
-- Area: Security
-- Date: 2026-12-23
+**Status:** Accepted, 23 December 2026
 
 ## Context
 
@@ -28,16 +27,12 @@ We keep both packages until fixes ship, because the code can't reach the vulnera
 
   No path passes a released memoryview. The orjson alerts stay open, so they stay visible until a fix exists.
 
-## Why
+## Rationale
 
 Leaving these dependencies would mean replacing LangGraph's Postgres store and checkpointer, a far larger change than the risk on these paths justifies. Dropping Pillow would lose the duplicate-receipt check.
 
-## Consequences
+## Implications
 
 - The weekly uv update brings the fixed orjson and Pillow once released and seven days old (rule 24). A Dependabot security update may come sooner.
 - If tracing to LangSmith is ever switched on, or the agent starts writing customer-chosen keys to memory, revisit this decision first.
 - Check again when a fix ships, or by 31 March 2027, whichever comes first.
-
-## Status
-
-Accepted.

@@ -1,7 +1,6 @@
 # 0078. Claude through Bedrock's Australian inference profile
 
-- Area: Build
-- Date: 2026-12-20
+**Status:** Accepted, 20 December 2026. Built as code; nothing is deployed
 
 ## Context
 
@@ -11,14 +10,10 @@ Decisions 3 and 15 let AWS call the Anthropic API, which is outside Australia.
 
 On AWS, Claude runs on Bedrock through the Australian inference profile. The Anthropic API is for local work with synthetic data.
 
-## Why
+## Rationale
 
 Real claim data stays in Australia.
 
-## Consequences
+## Implications
 
 No AWS setting may allow the Anthropic API. It supersedes decisions 3 and 15.
-
-## Status
-
-Accepted. Built as code; nothing is deployed

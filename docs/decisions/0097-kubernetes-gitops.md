@@ -1,7 +1,6 @@
 # 0097. Kubernetes as a second runtime, deployed by Argo CD and admitted only if signed
 
-- Area: Delivery
-- Date: 2026-12-22
+**Status:** Accepted, 22 December 2026. Proved in CI on kind; EKS is implemented, not deployed.
 
 ## Context
 
@@ -25,11 +24,11 @@ Decisions 13 and 29 dropped an EKS tier because a cluster costs money even idle.
 - **Proof.** `.github/workflows/kubernetes.yml` builds the eight images, pushes them to GHCR, has `sign.yml` sign each, then on a kind cluster installs Kyverno and Argo CD (each manifest checked against a pinned SHA-256), syncs the policies and the app from the commit under test, runs the browser tests against it, and proves the rules both ways (`scripts/prove-k8s.sh`). A signed, hardened pod is admitted. These are refused, each by the rule it breaks: an unsigned image, one signed by another workflow, one named by tag, one from another registry, a pod running as root, and one with a writable root. A cluster admin's scale, image swap, setting change and hand-made Job are refused, as are an Application pointed at an unmerged branch, one given a patch of its own, and the policies' Application moved to prune them. A break-glass change is undone by Argo CD. The results are kept as `k8s-evidence.json` for 90 days.
 - **EKS.** `infra/aws/kubernetes` is the cluster on AWS: Auto Mode, a private API endpoint, sign-in by IAM access entries only, control-plane audit logs, secrets under the vended key, a break-glass role mapped to the break-glass group, and a role for Kyverno to read ECR's signatures. It makes nothing unless `enabled` is set, as a cluster costs money idle. `scripts/cluster-platform.sh` puts the same pinned Kyverno and Argo CD on it, and Argo CD syncs `deploy/argocd/eks`: the policies, for ECR's images signed on main only, then the backend (`deploy/k8s/eks/app`). That's the api, context layer, agent, Copilot and database; the web apps stay on S3 behind CloudFront, as AWS serves them now. The api, the agent and the Copilot each have a role of their own through Pod Identity, trusted only by their service account in the `undercover` namespace of this cluster. Each reads its AWS settings (Cognito's issuers, Bedrock's models) from its own parameter in Parameter Store, which the unit writes. The agent and the Copilot call Claude on Bedrock in Australia; the api reaches nothing else. The context layer and the database have no AWS role. The database and receipts sit on encrypted EBS volumes. The release step (`APPS="api context agent copilot" scripts/k8s-release.sh` on the ECR path) checks the four images before Argo CD hears of a digest. Nothing outside the cluster reaches the backend yet (no load balancer or ingress), so the apps on CloudFront keep the Lambda api; the overlay reads dev's settings, the one environment the prototype runs. Network policy is switched on by hand once (`deploy/k8s/eks/cluster`), so no Argo CD project reaches `kube-system`. Implemented, not deployed.
 
-## Why
+## Rationale
 
 GitOps makes Git the only way in: what runs is what was reviewed and merged, a change by hand doesn't last, and the history is the audit trail. Admission control is the last check, where the image actually runs, so an image that skipped the pipeline is refused whoever deploys it. Kubernetes' built-in Pod Security and ValidatingAdmissionPolicies need no extra component, so they carry what they can; Kyverno is there for what they can't do, verifying signatures and attestations. Separating the policies from the app in Argo CD means the team that ships the app can't switch off the rules it's held to. kind gives a real Kubernetes API server in CI for free, so every rule is proved on each change rather than described.
 
-## Consequences
+## Implications
 
 - **The digest is set at release, not committed.** Git holds the manifests and the policies; the digest for each app is the Application's parameter, set only after the release check, as Argo CD Image Updater's `argocd` write-back mode does. Writing each release back to Git as a commit would make Git the record of what runs too, at the cost of a bot with write access to the repo.
 - **Admission can't know the commit.** The Kyverno policy checks the signer and the attestations, not which commit should be running or that a GitHub-hosted runner built it; the release check does both before Argo CD hears of a digest. Revoked digests are refused at admission too, from a copy of the list a test keeps in step.
@@ -41,7 +40,3 @@ GitOps makes Git the only way in: what runs is what was reviewed and merged, a c
 - **Not on AWS.** The EKS unit and overlay haven't run, as nothing is deployed. The deploy and plan roles gain EKS rights, listed rather than `eks:*`, and the deploy role may map only the project's own roles, and only to the break-glass group; the bootstrap stack needs redeploying (AGENTS.md rule 61). The deploy role may attach AWS's managed policies only to the cluster and node roles, only those seven by name, and only with the EKS boundary on; no other role gets a managed policy.
 - **EKS has a boundary of its own.** Auto Mode's managed policies launch instances, volumes, network interfaces and load balancers, which the project boundary rightly refuses. The cluster and node roles carry a second boundary from the bootstrap (`<project>-eks-boundary`) that allows only what those policies use, in this Region, with IAM only on EKS's own instance profiles and the project's node roles, and no data, secrets or model calls. The pods' roles keep the project boundary. On the landing zone, it must vend the same boundary (the `EKS_PERMISSIONS_BOUNDARY_ARN` variable) before the cluster can be turned on; the bootstrap stack needs redeploying (AGENTS.md rule 61).
 - **The web images are scanned now.** On AWS the web apps are files on S3, so their nginx images were only ever built for Docker; the first scan here found 33 fixable HIGH and CRITICAL findings in the base image, and their runtime stages now take Alpine's fixes (AGENTS.md 43).
-
-## Status
-
-Accepted. Proved in CI on kind; EKS is implemented, not deployed.

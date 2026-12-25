@@ -1,7 +1,6 @@
 # 0098. The coding agent in the pipeline: its own identity, guarded edits, and model changes tested
 
-- Area: Delivery
-- Date: 2026-12-22
+**Status:** Accepted, 22 December 2026. The hooks run; the App, the review and the evals are built and left off here on purpose ([decision 99](0099-capture-the-practice.md)): travel-claims captures the practice, and a team adopting it runs the runbook.
 
 ## Context
 
@@ -17,11 +16,11 @@ A coding agent writes most of this repo's changes. Until now it worked as the pe
 - **Model changes are tested on the pull request.** A pull request that changes the agent's or the Copilot's code (where the prompts and model settings live), the wording they read, or the evaluation and red-team data runs `model-evals.yml`: the tiny evaluation set against the floors in `data/evals/gate.json` and six red-team attacks (`REDTEAM_ONLY`), on the Docker Compose stack with real model calls. It runs the pull request's code with a real key, so it runs in the `model-evals` environment, where a person approves each run and the key lives. Off until the `MODEL_EVALS` variable is `on`.
 - **More required checks.** The main ruleset (`scripts/protect-main.sh`) now requires `agent-approval` and CodeQL's three analyses, beside the browser tests (`e2e`) and the workflow lint (`workflows`, actionlint, zizmor and shellcheck) it already listed. CodeQL now runs on docs-only pull requests too, so a required check is never missing; its checks are required only on a public repo, where it runs.
 
-## Why
+## Rationale
 
 An agent's identity is the first control: with its own, its rights can be smaller than the person's, its work shows in the history, and a rule can treat its pull requests differently. Holding it to a person's approval keeps a human deciding what ships while the agent keeps its speed between gates (AGENTS.md rule 12). Taking away the workflows permission makes the approval rule one the agent can't edit away. Hooks are where the harness itself can stop a mistake before it reaches GitHub, and running the checks before stopping saves a CI round. A model or prompt change is a behaviour change with no compiler to catch it, so it needs evaluations and attacks run on the change itself, not after a deploy.
 
-## Consequences
+## Implications
 
 - **Set up by a person, and off until then.** The App, its key, the `AGENT_APP_SLUG` variable, the review key and the evals environment are created by hand (the runbook). `scripts/protect-main.sh` must be run again for the ruleset and the `model-evals` environment; the agent never runs it (AGENTS.md rule 25). Until then the approval check passes everything, the review and evals don't run, and the hooks still work.
 - **The boundary holds only without the person's login.** If the agent runs where the person is signed in to `gh` or git, it can act as the person: approve its own pull request, approve a `model-evals` run, push a workflow, read the App's key with a shell command. The hooks and deny rules refuse the obvious forms of those, but they read command text, and a determined agent can phrase around them. So the agent runs where only the App's settings exist: a devcontainer or a separate OS user with no `gh auth login` and no git credentials of the person's (the runbook). Run on the person's own login, as until now, the App, the approval check and the evals' approval are a record of intent, not a control.
@@ -30,7 +29,3 @@ An agent's identity is the first control: with its own, its rights can be smalle
 - **The token can still be reached.** The script refuses the commands that show it plainly, but a git alias or a shell `gh` alias could print it. The App's permissions are the real limit on what the token can do.
 - **Model calls cost money.** The review is about A$0.05 a pull request and the evals about A$0.20 a run, each on a key from a workspace with its own spend limit. The evals are advisory until they have a record; the ruleset can require them then, at the cost of every agent change waiting for an approved run.
 - **The review is advice.** It can be wrong, and a pull request can try to steer it. `scripts/pr-findings.sh` shows it beside the other findings, to weigh, not to follow.
-
-## Status
-
-Accepted. The hooks run; the App, the review and the evals are built and left off here on purpose ([decision 99](0099-capture-the-practice.md)): travel-claims captures the practice, and a team adopting it runs the runbook.

@@ -1,7 +1,6 @@
 # 0005. PostgreSQL in every environment
 
-- Area: Build
-- Date: 2026-11-08
+**Status:** Superseded by [0030](../0030-aws-native-serverless.md). Decided 8 November 2026
 
 ## Context
 
@@ -11,14 +10,10 @@ The records, the agent's saved progress and its memory all needed a database.
 
 PostgreSQL in Docker locally, and a managed PostgreSQL database on AWS.
 
-## Why
+## Rationale
 
 Docker locally matched the database on AWS.
 
-## Consequences
+## Implications
 
 PostgreSQL stayed for local work; AWS moved to Aurora DSQL.
-
-## Status
-
-Superseded by [0030](0030-aws-native-serverless.md)

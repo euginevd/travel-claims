@@ -1,7 +1,6 @@
 # 0049. The console leads with evals
 
-- Area: Experience
-- Date: 2026-11-12
+**Status:** Accepted, 12 November 2026
 
 ## Context
 
@@ -11,14 +10,10 @@ AI engineers open the console to see how good the agent is.
 
 It opens on the Scoreboard; the top bar switches between Evals and Security. The improver never sees a held-out score, and engineers run only the practice set by hand.
 
-## Why
+## Rationale
 
 Evals are the core skill for its audience, and a held-out score fed back wears the exam out. Refines 47.
 
-## Consequences
+## Implications
 
 The Overview (decision 58) later became the first page, with evals behind it.
-
-## Status
-
-Accepted

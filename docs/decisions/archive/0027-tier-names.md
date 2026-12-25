@@ -1,7 +1,6 @@
 # 0027. Tier names
 
-- Area: Platform
-- Date: 2026-11-11
+**Status:** Superseded by [0037](../0037-one-enterprise-design.md). Decided 11 November 2026
 
 ## Context
 
@@ -11,14 +10,10 @@ The tiers in decision 14 needed names that said what they ran on.
 
 Name each tier after what it runs on.
 
-## Why
+## Rationale
 
 "Tier" alone reads as a quality ranking.
 
-## Consequences
+## Implications
 
 None now: there is one design.
-
-## Status
-
-Superseded by [0037](0037-one-enterprise-design.md)

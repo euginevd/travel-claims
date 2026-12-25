@@ -1,7 +1,6 @@
 # 0085. Icons
 
-- Area: Experience
-- Date: 2026-12-20
+**Status:** Accepted, 20 December 2026
 
 ## Context
 
@@ -11,14 +10,10 @@ Generated-looking art makes an app feel fake.
 
 Lucide icons only. No emoji, sparkles or stock images.
 
-## Why
+## Rationale
 
 Real over generic.
 
-## Consequences
+## Implications
 
 A new icon comes from Lucide or isn't used ([design system](../design-system.md) 18).
-
-## Status
-
-Accepted

@@ -1,7 +1,6 @@
 # 0080. Private network by default
 
-- Area: Delivery
-- Date: 2026-12-20
+**Status:** Accepted, 20 December 2026. Built as code; nothing is deployed
 
 ## Context
 
@@ -11,14 +10,10 @@ Decision 36 built the private network and left it off to save money.
 
 The functions and the agent run in the landing zone's private subnets, with VPC endpoints and no internet route.
 
-## Why
+## Rationale
 
 It's what an insurer runs.
 
-## Consequences
+## Implications
 
 The network is the main fixed cost, and the landing zone carries it. Standalone (decision 82) may still turn it off.
-
-## Status
-
-Accepted. Built as code; nothing is deployed
