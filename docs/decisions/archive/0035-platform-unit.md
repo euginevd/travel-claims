@@ -1,6 +1,6 @@
 # 0035. Account-wide settings in their own unit
 
-**Status:** Superseded by [0041](../0041-consume-the-platform.md). Decided 12 November 2026
+**Status:** Superseded by [0041](0041-consume-the-platform.md). Decided 12 November 2026
 
 ## Context
 

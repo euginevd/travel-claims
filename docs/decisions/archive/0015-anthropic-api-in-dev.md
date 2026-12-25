@@ -1,6 +1,6 @@
 # 0015. `MODEL_PROVIDER` switches Claude on AWS; the Anthropic API in `dev` first
 
-**Status:** Superseded by [0078](../0078-australian-inference-profile.md). Decided 10 November 2026
+**Status:** Superseded by [0078](0078-australian-inference-profile.md). Decided 10 November 2026
 
 ## Context
 

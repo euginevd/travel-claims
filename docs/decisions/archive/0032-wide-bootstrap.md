@@ -1,6 +1,6 @@
 # 0032. A wide bootstrap while building, for a prototype only
 
-**Status:** Superseded by [0090](../0090-narrow-deploy-role.md). Decided 11 November 2026
+**Status:** Superseded by [0090](0090-narrow-deploy-role.md). Decided 11 November 2026
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0044. Staff sign in with Okta
 
-**Status:** Superseded by [0081](../0081-entra-id-for-staff.md). Decided 12 November 2026
+**Status:** Superseded by [0081](0081-entra-id-for-staff.md). Decided 12 November 2026
 
 ## Context
 

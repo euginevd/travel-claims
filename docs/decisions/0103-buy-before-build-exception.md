@@ -27,7 +27,7 @@ The policy system stays as it is. Nothing else in travel-claims is covered by th
 ## Rationale
 
 - **Restricted data stays under our control.** Claims hold Restricted data. Built in-house, the agents run in our own accounts, and no vendor holds the data.
-- **Payments stay out of the model's reach.** The agent decides, and code pays, once at most ([decision 4](0004-agent-decides-code-pays.md)). A guardian checks each action in code ([decision 61](0061-guardian-in-code.md)). Clive automates payment workflows and Shift's agents prepare payments, and neither page says what limits apply.
+- **Payments stay out of the model's reach.** The agent decides, and code pays, once at most ([decision 105](0105-payments.md)). A guardian checks each action in code ([decision 107](0107-claim-agent.md)). Clive automates payment workflows and Shift's agents prepare payments, and neither page says what limits apply.
 
 ## Implications
 

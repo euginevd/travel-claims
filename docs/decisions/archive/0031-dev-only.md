@@ -1,6 +1,6 @@
 # 0031. One environment, `dev`
 
-**Status:** Superseded by [0079](../0079-environments-from-the-landing-zone.md). Decided 11 November 2026
+**Status:** Superseded by [0079](0079-environments-from-the-landing-zone.md). Decided 11 November 2026
 
 ## Context
 

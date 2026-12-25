@@ -1,6 +1,6 @@
 # 0014. Deployment tiers
 
-**Status:** Superseded by [0037](../0037-one-enterprise-design.md). Decided 9 November 2026
+**Status:** Superseded by [0037](0037-one-enterprise-design.md). Decided 9 November 2026
 
 ## Context
 

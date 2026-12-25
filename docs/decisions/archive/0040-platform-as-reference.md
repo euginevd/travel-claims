@@ -1,6 +1,6 @@
 # 0040. Platform code as reference
 
-**Status:** Superseded by [0041](../0041-consume-the-platform.md). Decided 12 November 2026
+**Status:** Superseded by [0041](0041-consume-the-platform.md). Decided 12 November 2026
 
 ## Context
 

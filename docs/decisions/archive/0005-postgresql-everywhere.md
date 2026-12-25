@@ -1,6 +1,6 @@
 # 0005. PostgreSQL in every environment
 
-**Status:** Superseded by [0030](../0030-aws-native-serverless.md). Decided 8 November 2026
+**Status:** Superseded by [0030](0030-aws-native-serverless.md). Decided 8 November 2026
 
 ## Context
 

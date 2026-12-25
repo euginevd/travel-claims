@@ -30,6 +30,10 @@ Set `MODEL_NAME` in `.env` before seeding if you're on a free model.
 2. `claims_manual.md`: the internal manual, with rules the wording lacks (third claim in 12 months, wild animals, meals without receipts).
 3. The product's copies live in `context/`, owned by data governance, each with its source, owner and review date.
 
+## The demo claim
+
+Oliver's Queenstown trip (5 to 15 November 2026, POL-2030) is for claiming live. Claims close 90 days after a trip, so his older trips are declined as late. This one runs out in mid-February 2027. It's his third claim this year, so the agent says it looks payable and refers it to a person.
+
 ## The evaluation set
 
 1. `evals/decisions.json`: handlers' decisions on the 25 queued claims (decision, payout, reason). Never show it to an agent deciding claims.

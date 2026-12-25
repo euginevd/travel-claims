@@ -11,7 +11,7 @@ Neither product fits, going by its page. Five Sigma Clive comes close, because i
 ## What a product has to do
 
 1. Keep Restricted claims data under our control, in our own accounts.
-2. Keep payments out of the model's reach. The agent decides, and code checks the limits and pays, once at most ([decision 4](decisions/0004-agent-decides-code-pays.md)).
+2. Keep payments out of the model's reach. The agent decides, and code checks the limits and pays, once at most ([decision 105](decisions/0105-payments.md)).
 
 ## Comparison
 

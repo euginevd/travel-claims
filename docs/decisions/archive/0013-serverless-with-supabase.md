@@ -1,6 +1,6 @@
 # 0013. Serverless with Supabase, EKS later
 
-**Status:** Superseded by [0030](../0030-aws-native-serverless.md) and [0037](../0037-one-enterprise-design.md). Decided 9 November 2026
+**Status:** Superseded by [0030](0030-aws-native-serverless.md) and [0037](0037-one-enterprise-design.md). Decided 9 November 2026
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0029. Two tiers
 
-**Status:** Superseded by [0037](../0037-one-enterprise-design.md). Decided 11 November 2026
+**Status:** Superseded by [0037](0037-one-enterprise-design.md). Decided 11 November 2026
 
 ## Context
 

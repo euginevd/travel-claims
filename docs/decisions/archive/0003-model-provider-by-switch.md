@@ -1,6 +1,6 @@
 # 0003. Anthropic API locally, Claude on AWS by switch
 
-**Status:** Superseded by [0078](../0078-australian-inference-profile.md). Decided 8 November 2026
+**Status:** Superseded by [0078](0078-australian-inference-profile.md). Decided 8 November 2026
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0007. Approval limit of $1,000
 
-**Status:** Superseded by [0075](../0075-approval-limit-a1000-two-people.md). Decided 8 November 2026
+**Status:** Superseded by [0075](0075-approval-limit-a1000-two-people.md). Decided 8 November 2026
 
 ## Context
 

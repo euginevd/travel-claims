@@ -1,6 +1,6 @@
 # 0011. The Sky and sunset design system
 
-**Status:** Superseded by [0021](../0021-canopy-design-system.md). Decided 8 November 2026
+**Status:** Superseded by [0021](0021-canopy-design-system.md). Decided 8 November 2026
 
 ## Context
 

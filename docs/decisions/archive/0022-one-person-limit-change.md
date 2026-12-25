@@ -1,6 +1,6 @@
 # 0022. A senior handler changes the limits alone, on the record
 
-**Status:** Superseded by [0075](../0075-approval-limit-a1000-two-people.md). Decided 11 November 2026
+**Status:** Superseded by [0075](0075-approval-limit-a1000-two-people.md). Decided 11 November 2026
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 0006. Containers on EKS
 
-**Status:** Superseded by [0037](../0037-one-enterprise-design.md). Decided 8 November 2026
+**Status:** Superseded by [0037](0037-one-enterprise-design.md). Decided 8 November 2026
 
 ## Context
 
