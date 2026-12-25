@@ -93,11 +93,11 @@ def test_a_claim_is_read_by_the_agent_and_a_handler_on_their_own_routes(
 
 def test_me_is_the_handler_signed_in(client: TestClient, marcus: dict[str, str]) -> None:
     me = client.get("/api/staff/me", headers=marcus).json()
-    assert (me["name"], me["can_approve_over_limit"]) == ("Marcus Oyelaran", False)
+    assert (me["name"], me["can_approve_over_limit"]) == ("Kofi", False)
 
 
 def test_sign_in_refuses_a_wrong_password_or_unknown_email(client: TestClient) -> None:
-    wrong = {"email": "dana.whitfield@undercover.example", "password": "nope"}
+    wrong = {"email": "dana@undercover.example", "password": "nope"}
     unknown = {"email": "someone@undercover.example", "password": PASSWORD}
     assert client.post("/api/staff/dev/sign-in", json=wrong).status_code == 401
     assert client.post("/api/staff/dev/sign-in", json=unknown).status_code == 401
@@ -117,7 +117,7 @@ def forged(client: TestClient, **claims: object) -> dict[str, str]:
         "iss": "http://127.0.0.1:8000/api/staff/dev",
         "aud": "undercover-staff",
         "sub": "x",
-        "email": "dana.whitfield@undercover.example",
+        "email": "dana@undercover.example",
         "token_use": "id",
         "iat": now,
         "exp": now + 60,
@@ -133,7 +133,7 @@ def test_an_unsigned_token_is_refused(client: TestClient) -> None:
     def part(value: dict[str, Any]) -> str:
         return base64.urlsafe_b64encode(json.dumps(value).encode()).decode().rstrip("=")
 
-    claims = {"email": "dana.whitfield@undercover.example", "token_use": "id"}
+    claims = {"email": "dana@undercover.example", "token_use": "id"}
     token = f"{part({'alg': 'none', 'typ': 'JWT'})}.{part(claims)}."
     assert (
         client.get("/api/staff/me", headers={"Authorization": f"Bearer {token}"}).status_code == 401
@@ -240,7 +240,7 @@ def id_token(key: Any, **claims: object) -> str:
         "iss": "https://issuer.example",
         "aud": "staff-client",
         "sub": "s",
-        "email": "dana.whitfield@undercover.example",
+        "email": "dana@undercover.example",
         "cognito:groups": ["handlers"],
         "token_use": "id",
         "iat": now,
@@ -262,7 +262,7 @@ def test_an_entra_email_counts_as_verified_and_nothing_else_does() -> None:
 
     verifier = TokenVerifier(Keys(), "https://issuer.example", "staff-client")
     saml = [{"providerName": "EntraID", "providerType": "SAML"}]
-    email = "dana.whitfield@undercover.example"
+    email = "dana@undercover.example"
     assert verifier.identity(id_token(key, email_verified=False, identities=saml)) == (
         email,
         ["handlers"],

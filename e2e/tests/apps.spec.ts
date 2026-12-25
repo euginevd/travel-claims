@@ -18,8 +18,8 @@ const APPS = [
   {
     name: "console",
     url: CONSOLE,
-    heading: /^Good \w+, Sam$/,
-    signIn: /Continue as Sam/,
+    heading: /^Good \w+, Theo$/,
+    signIn: /Continue as Theo/,
   },
 ];
 

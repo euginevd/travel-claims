@@ -4,16 +4,16 @@ import type { Claim, ClaimSummary, Decision, Handler, Step } from "./api";
 
 export const DANA: Handler = {
   handler_id: "HND-01",
-  name: "Dana Whitfield",
-  email: "dana.whitfield@undercover.example",
+  name: "Dana",
+  email: "dana@undercover.example",
   role: "Senior Claims Handler",
   can_approve_over_limit: true,
 };
 
 export const MARCUS: Handler = {
   handler_id: "HND-02",
-  name: "Marcus Oyelaran",
-  email: "marcus.oyelaran@undercover.example",
+  name: "Kofi",
+  email: "kofi@undercover.example",
   role: "Claims Handler",
   can_approve_over_limit: false,
 };

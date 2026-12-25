@@ -11,7 +11,7 @@ from undercover_api.migrate import alembic_config, upgrade
 OVERRIDE = {
     "reason_code": "evidence",
     "note": "Receipt ok",
-    "by": "Dana Whitfield",
+    "by": "Dana",
     "by_id": "HND-1",
     "at": "2026-11-14T09:00:00+00:00",
     "previous_decision": "decline",
@@ -30,7 +30,7 @@ def test_an_override_from_before_keeps_its_place_in_the_log(database_url: str) -
                 payout=150,
                 section="6",
                 reason="Covered",
-                decided_by="Dana Whitfield",
+                decided_by="Dana",
                 decided_at=OVERRIDE["at"],
                 manual_version="1",
                 approval_limit=1000,
@@ -46,7 +46,7 @@ def test_an_override_from_before_keeps_its_place_in_the_log(database_url: str) -
                 label="CLM-1001",
                 change="approve A$150.00",
                 reason="evidence: Receipt ok",
-                by="Dana Whitfield",
+                by="Dana",
             )
         )
         db.execute(

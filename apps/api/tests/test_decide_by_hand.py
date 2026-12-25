@@ -41,22 +41,22 @@ def test_a_handler_approves_a_waiting_claim_within_the_limit(
     assert body["status"] == "decided"
     decision = body["decision"]
     assert (decision["decision"], decision["payout"]) == ("approve", 150.0)
-    assert decision["decided_by"] == decision["signed_off_by"] == "Marcus Oyelaran"
+    assert decision["decided_by"] == decision["signed_off_by"] == "Kofi"
     assert decision["override"]["reason_code"] == "evidence"
     assert decision["override"]["previous_decision"] is None
     assert decision["calculation"] is None
     # Paid at once as the handler's sign-off, as a referral's approval is.
     assert body["payment"]["amount"] == 150.0
-    assert body["payment"]["signed_off_by"] == "Marcus Oyelaran"
+    assert body["payment"]["signed_off_by"] == "Kofi"
     # The same audit entries as a referral: the handler's decision and the payment, sealed.
     log = client.get("/api/engineering/audit", headers=sam).json()
     mine = [e for e in log if e["label"] == "CLM-1001"]
     entry = next(e for e in mine if e["kind"] == "decision")
     assert entry["change"] == "approve A$150.00"
-    assert entry["by"] == "Marcus Oyelaran"
+    assert entry["by"] == "Kofi"
     assert entry["before"] is None
     assert entry["reason"].startswith("evidence: Receipt ok")
-    assert any(e["kind"] == "payment" and e["by"] == "Marcus Oyelaran" for e in mine)
+    assert any(e["kind"] == "payment" and e["by"] == "Kofi" for e in mine)
     assert client.get("/api/engineering/audit/chain", headers=sam).json()["intact"] is True
     steps = client.get("/api/staff/claims/CLM-1001/steps", headers=marcus).json()
     assert "decided the claim by hand, without the agent" in steps[-1]["content"]
@@ -155,7 +155,7 @@ def test_a_stalled_claim_with_no_decision_is_decided_by_hand_and_the_agent_stays
     assert client.post(f"{path}/recover", headers=AGENT).status_code == 409
     assert decide(client, "CLM-1001", "approve", 150).status_code == 409
     assert client.post("/api/staff/claims/CLM-1001/retry", headers=marcus).status_code == 409
-    assert claim(client, "CLM-1001", marcus)["decision"]["decided_by"] == "Marcus Oyelaran"
+    assert claim(client, "CLM-1001", marcus)["decision"]["decided_by"] == "Kofi"
 
 
 def test_a_decision_by_hand_isnt_counted_as_the_agents_or_against_it(

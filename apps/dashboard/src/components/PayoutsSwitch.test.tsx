@@ -44,7 +44,7 @@ function Harness({ api, handler }: { api: Api; handler: Handler }) {
 const ON = { paused: false, changed_by: "Migration", changed_at: null, reason: "On" };
 const OFF = {
   paused: true,
-  changed_by: "Dana Whitfield",
+  changed_by: "Dana",
   changed_at: "2026-11-08T10:00:00Z",
   reason: "Investigating a fraud ring",
 };
@@ -89,7 +89,7 @@ test("an open payouts card keeps what the handler asked for when the status chan
   const fetchFn = fakeFetch({});
   const api = createApi(fetchFn, () => "t");
   const live: PayoutSwitch = { paused: false, changed_by: null, changed_at: null, reason: null };
-  const paused: PayoutSwitch = { ...live, paused: true, changed_by: "Priya Raman" };
+  const paused: PayoutSwitch = { ...live, paused: true, changed_by: "Elise" };
   function Polled({ state }: { state: PayoutSwitch }) {
     const [editing, setEditing] = useState(true);
     return (

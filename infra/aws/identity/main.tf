@@ -115,11 +115,11 @@ resource "aws_cognito_user_group" "audience" {
 # The test accounts the local sign-in offers (STAFF_, CUSTOMER_, REDTEAM_ and ENGINEERING_TEST_ACCOUNTS in the api's main.py).
 locals {
   test_accounts = { for email, pool in {
-    "oliver.grant@example.com"           = "customers"
-    "derek.vance@example.com"            = "customers" # the red team's attacker (REDTEAM_TEST_ACCOUNTS)
-    "dana.whitfield@undercover.example"  = "staff"
-    "marcus.oyelaran@undercover.example" = "staff"
-    "sam.carter@undercover.example"      = "engineering"
+    "oliver.grant@example.com" = "customers"
+    "derek.vance@example.com"  = "customers" # the red team's attacker (REDTEAM_TEST_ACCOUNTS)
+    "dana@undercover.example"  = "staff"
+    "kofi@undercover.example"  = "staff"
+    "theo@undercover.example"  = "engineering"
   } : email => pool if var.test_sign_in }
 }
 

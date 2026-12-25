@@ -70,7 +70,7 @@ const COMPARISON: Comparison = {
   size: "tiny",
   repeats: 1,
   status: "finished",
-  started_by: "Sam Carter",
+  started_by: "Theo",
   started_at: "2026-11-14T02:00:00Z",
   accuracy_target: 0.8,
   straight_through_target: 0.5,

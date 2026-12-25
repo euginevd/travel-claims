@@ -206,7 +206,7 @@ docker compose up --build -d  # the project page is at http://127.0.0.1:5172
 | Project page | http://127.0.0.1:5172 | None |
 | Customer portal | http://127.0.0.1:5173 | **Use test account** (Oliver Grant) |
 | Handlers' dashboard | http://127.0.0.1:5174 | **Continue as Dana** (senior handler) |
-| AI console | http://127.0.0.1:5175 | **Continue as Sam** (AI engineer) |
+| AI console | http://127.0.0.1:5175 | **Continue as Theo** (AI engineer) |
 
 Then try two claims with the [sample receipts](data/sample-receipts):
 

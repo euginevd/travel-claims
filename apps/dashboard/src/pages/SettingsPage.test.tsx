@@ -27,7 +27,7 @@ const CHANGE = {
   key: "round_spend_limit",
   old: 2,
   new: 3,
-  changed_by: "Dana Whitfield",
+  changed_by: "Dana",
   changed_at: "2026-11-11T01:00:00+00:00",
   reason: "Quarterly review",
 };
@@ -62,7 +62,7 @@ test("a senior handler saves only what changed, with the reason, and sees it lis
     reason: "Quarterly review",
   });
   expect(screen.getByText(/changed from A\$2.00 to A\$3.00/)).toBeInTheDocument();
-  expect(screen.getByText(/Dana Whitfield · .*Quarterly review/)).toBeInTheDocument();
+  expect(screen.getByText(/Dana · .*Quarterly review/)).toBeInTheDocument();
   expect(save).toBeDisabled();
 });
 
@@ -77,7 +77,7 @@ test("a handler who isn't senior reads the settings and is told why they can't c
 
 const PENDING = {
   value: 1500,
-  proposed_by: "Marcus Oyelaran",
+  proposed_by: "Kofi",
   proposed_by_id: "HND-02",
   proposed_at: "2026-11-11T01:00:00+00:00",
   reason: "Quarterly review",
@@ -144,7 +144,7 @@ test("a senior handler approves or declines what a handler proposed, and can't s
 });
 
 test("a senior handler's own proposal waits for someone else", async () => {
-  const own = { ...PENDING, proposed_by: "Dana Whitfield", proposed_by_id: "HND-01" };
+  const own = { ...PENDING, proposed_by: "Dana", proposed_by_id: "HND-01" };
   const fetchFn = fakeFetch({
     "GET /api/staff/settings": () => [200, { ...SETTINGS, pending_limit: own }],
   });

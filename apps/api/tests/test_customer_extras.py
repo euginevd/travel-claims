@@ -99,7 +99,7 @@ def test_a_handler_can_ask_the_customer(
         "/api/staff/claims/CLM-1001/requests", json={"text": "Your boarding pass"}, headers=dana
     )
     assert asked.status_code == 201, asked.text
-    assert asked.json()["requests"][0]["asked_by"] == "Dana Whitfield"
+    assert asked.json()["requests"][0]["asked_by"] == "Dana"
     # A customer can't ask themselves through the handlers' route.
     assert (
         client.post(
@@ -258,7 +258,7 @@ def test_a_handler_drafts_edits_and_sends_a_decision_letter(
     letter = {"subject": "Good news", "body": "Dear Maya, it's paid.", "drafted_by_ai": True}
     sent = client.put(path, json=letter, headers=dana)
     assert sent.status_code == 200, sent.text
-    assert sent.json()["letter"]["sent_by"] == "Dana Whitfield"
+    assert sent.json()["letter"]["sent_by"] == "Dana"
     mine = client.get("/api/customer/claims/CLM-1001", headers=maya).json()
     assert mine["letter"]["body"] == "Dear Maya, it's paid."
     assert any(n["subject"] == "Good news" for n in notices(client, maya))
@@ -378,7 +378,7 @@ def test_wattle_for_engineers_sends_a_read_only_snapshot_and_named_traces(
     )
     assert asked.status_code == 200, asked.text
     sent = agent.explained[0]
-    assert sent["first_name"] == "Sam"
+    assert sent["first_name"] == "Theo"
     assert set(sent["traces"]) == {"CLM-1001"}
     assert {"runs", "rounds", "redteam", "threats"} <= set(sent)
     assert "recent_referrals" in sent["live"]

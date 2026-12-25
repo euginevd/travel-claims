@@ -1,7 +1,7 @@
 {
   "handler_id": "HND-01",
-  "name": "Dana Whitfield",
+  "name": "Dana",
   "role": "Senior Claims Handler",
-  "email": "dana.whitfield@undercover.example",
+  "email": "dana@undercover.example",
   "can_approve_over_limit": true
 }

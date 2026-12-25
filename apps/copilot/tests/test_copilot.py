@@ -65,7 +65,7 @@ class FakeClaude:
 
 
 class FakeApi(StaffApi):
-    """The staff api for one token; Marcus can't sign off over the limit."""
+    """The staff api for one token; Kofi can't sign off over the limit."""
 
     paid: list[str] = []
     dispatched: list[int] = []
@@ -381,7 +381,7 @@ def test_notes_are_kept_per_handler_and_forgotten_on_request() -> None:
         [
             call("remember", {"note": "Lead with  the amount"}, 1),
             say("Saved.", 2),
-            say("Hello Marcus.", 3),
+            say("Hello Kofi.", 3),
             say("Hello Dana.", 4),
             call("forget_all", {}, 5),
             say("Forgotten.", 6),
@@ -392,7 +392,7 @@ def test_notes_are_kept_per_handler_and_forgotten_on_request() -> None:
         ask(client, start(client, MARCUS), "Hi", MARCUS)
         ask(client, start(client, DANA), "Hi", DANA)
         ask(client, start(client, DANA), "Forget everything about me", DANA)
-    assert claude.systems[2] == INSTRUCTIONS  # Marcus never sees Dana's note
+    assert claude.systems[2] == INSTRUCTIONS  # Kofi never sees Dana's note
     assert claude.systems[3].endswith(
         '<saved_preferences>\n["Lead with the amount"]\n</saved_preferences>'
     )

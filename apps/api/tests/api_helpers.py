@@ -16,8 +16,8 @@ from undercover_api.settings import Settings
 DATA = Path(__file__).resolve().parents[3] / "data"
 AGENT_KEY = "k" * 64
 PASSWORD = "local-test-password"
-DANA = "dana.whitfield@undercover.example"
-MARCUS = "marcus.oyelaran@undercover.example"
+DANA = "dana@undercover.example"
+MARCUS = "kofi@undercover.example"
 MAYA = "maya.patel@example.com"  # CUS-3001, policy POL-2001, trip 10-18 June 2026
 OLIVER = "oliver.grant@example.com"
 
@@ -49,7 +49,7 @@ SIGN_IN = {
     "customer": "/api/customer/dev/sign-in",
     "engineer": "/api/engineering/dev/sign-in",
 }
-SAM = "sam.carter@undercover.example"
+SAM = "theo@undercover.example"
 
 
 def sign_in(client: TestClient, email: str, role: str = "handler") -> dict[str, str]:

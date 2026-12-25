@@ -78,7 +78,7 @@ def test_only_a_senior_handler_changes_a_setting_and_each_change_is_kept(
             "key": "round_spend_limit",
             "old": 2.0,
             "new": 3.0,
-            "changed_by": "Dana Whitfield",
+            "changed_by": "Dana",
             "changed_at": saved.json()["changes"][0]["changed_at"],
             "reason": "Quarterly review",
         }
@@ -123,7 +123,7 @@ def test_a_handler_proposes_a_limit_and_a_senior_approves_it_with_both_names_kep
     assert proposed.status_code == 200, proposed.text
     # Pending, and nothing has changed: the old limit is still the one in force.
     assert proposed.json()["pending_limit"]["value"] == 1500.0
-    assert proposed.json()["pending_limit"]["proposed_by"] == "Marcus Oyelaran"
+    assert proposed.json()["pending_limit"]["proposed_by"] == "Kofi"
     assert proposed.json()["values"]["approval_limit"] == 1000.0
     assert proposed.json()["changes"] == []
     assert approve(client, "CLM-1003", "emergency_medical", 1400, "expense") > 1000
@@ -142,14 +142,14 @@ def test_a_handler_proposes_a_limit_and_a_senior_approves_it_with_both_names_kep
     assert approved.json()["values"]["approval_limit"] == 1500.0
     assert approved.json()["pending_limit"] is None
     [kept] = approved.json()["changes"]
-    assert (kept["old"], kept["new"], kept["changed_by"]) == (1000.0, 1500.0, "Dana Whitfield")
-    assert kept["reason"] == "Proposed by Marcus Oyelaran: Quarterly review"
+    assert (kept["old"], kept["new"], kept["changed_by"]) == (1000.0, 1500.0, "Dana")
+    assert kept["reason"] == "Proposed by Kofi: Quarterly review"
     assert client.post(f"{LIMIT}/approve", json=same, headers=dana).status_code == 409
 
     log = client.get("/api/engineering/audit", headers=sam).json()
     entries = [(e["label"], e["change"], e["by"]) for e in log]
-    assert ("Approval limit proposed", "A$1,500.00", "Marcus Oyelaran") in entries
-    assert ("Approval limit", "A$1,500.00", "Dana Whitfield") in entries
+    assert ("Approval limit proposed", "A$1,500.00", "Kofi") in entries
+    assert ("Approval limit", "A$1,500.00", "Dana") in entries
 
 
 def test_nobody_changes_the_limit_alone(
@@ -177,7 +177,7 @@ def test_a_declined_limit_changes_nothing_and_is_kept_in_the_log(
     assert declined.json()["values"]["approval_limit"] == 1000.0
     log = client.get("/api/engineering/audit", headers=sam).json()
     [entry] = [e for e in log if e["label"] == "Approval limit declined"]
-    assert (entry["by"], entry["reason"]) == ("Dana Whitfield", "Proposed by Marcus Oyelaran")
+    assert (entry["by"], entry["reason"]) == ("Dana", "Proposed by Kofi")
 
 
 def test_a_new_limit_leaves_held_and_paid_claims_as_they_are(
@@ -217,7 +217,7 @@ def test_the_criteria_have_no_data_until_a_held_out_run_finishes(
     assert start_run(client, sam, "held_out").status_code == 409  # the exam isn't run by hand
     with engine_of(client).begin() as db:
         body = StartRunRequest(label_set="held_out", size="tiny", concurrency=5)
-        run_id, _ = create_run(db, body, need_current(db), "Sam Carter")
+        run_id, _ = create_run(db, body, need_current(db), "Theo")
     work_all(client, run_id, sam, "decline")
     scores = finish(client, run_id)["scores"]
     after = criteria(client, dana)

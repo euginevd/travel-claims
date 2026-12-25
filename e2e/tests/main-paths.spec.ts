@@ -44,10 +44,9 @@ const REASON = {
   maker: "claim_agent",
 };
 
-async function openClaim(page: Page, first: "Dana" | "Marcus", claim: string) {
+async function openClaim(page: Page, first: "Dana" | "Kofi", claim: string) {
   await page.goto(DASHBOARD);
-  const name = first === "Dana" ? "Dana Whitfield" : "Marcus Oyelaran";
-  await page.getByText(name, { exact: true }).first().click();
+  await page.getByText(first, { exact: true }).first().click();
   await page.getByRole("button", { name: `Continue as ${first}` }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: new RegExp(first) }),
@@ -70,7 +69,7 @@ test("a handler decides a claim the agent referred @agent-api", async ({
     ...REASON,
   });
 
-  await openClaim(page, "Marcus", claim);
+  await openClaim(page, "Kofi", claim);
   await page.getByRole("button", { name: /^Approve/ }).click();
   await page.getByLabel("Amount to pay (Australian dollars)").fill("150");
   await page.getByLabel("Note for the record").fill("Receipt checked");
@@ -79,7 +78,7 @@ test("a handler decides a claim the agent referred @agent-api", async ({
   await expect(
     page.getByRole("status").filter({ hasText: "Decided and paid A$150.00." }),
   ).toBeVisible();
-  await expect(page.getByText("Decided by Marcus Oyelaran")).toBeVisible();
+  await expect(page.getByText("Decided by Kofi")).toBeVisible();
 });
 
 test("a senior handler signs off a payout held over the limit @agent-api", async ({
@@ -113,7 +112,7 @@ test("a senior handler signs off a payout held over the limit @agent-api", async
   await openClaim(page, "Dana", claim);
   await page.getByRole("button", { name: /^Sign off and pay/ }).click();
   const confirm = page.getByRole("dialog", { name: /^Sign off and pay/ });
-  await expect(confirm.getByText("Dana Whitfield")).toBeVisible();
+  await expect(confirm.getByText("Dana")).toBeVisible();
   await confirm.getByRole("button", { name: /^Pay A\$/ }).click();
   await expect(
     page.getByRole("button", { name: /^Sign off and pay/ }),

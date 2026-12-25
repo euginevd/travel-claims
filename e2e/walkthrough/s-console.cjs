@@ -12,7 +12,7 @@ const want = (n) => !which.length || which.includes(n);
 
 async function signIn(p) {
   await p.goto(C);
-  await p.getByRole("button", { name: /Continue as Sam/ }).click();
+  await p.getByRole("button", { name: /Continue as Theo/ }).click();
   await p.getByRole("heading", { level: 1 }).waitFor();
   await p.waitForTimeout(3500);
 }

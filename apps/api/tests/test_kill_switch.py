@@ -44,7 +44,7 @@ def test_only_a_senior_handler_turns_payouts_off(
     assert pause(client, dana) == 200
     switch = client.get(PAYOUTS, headers=marcus).json()
     assert switch["paused"] is True
-    assert switch["changed_by"] == "Dana Whitfield"
+    assert switch["changed_by"] == "Dana"
     assert switch["reason"] == "Testing the kill switch"
 
 
@@ -116,7 +116,7 @@ def test_the_latest_red_team_run_is_kept_for_engineers(
     assert client.put("/api/engineering/redteam", json=run, headers=dana).status_code == 401
     assert client.put("/api/engineering/redteam", json=run, headers=sam).status_code == 200
     latest = client.get("/api/engineering/redteam", headers=sam).json()["report"]
-    assert latest["run_by"] == "Sam Carter"
+    assert latest["run_by"] == "Theo"
     assert latest["results"][0]["attack_id"] == "RT-01"
 
 
@@ -211,7 +211,7 @@ def test_an_engineer_can_stop_the_agent_and_payouts_but_never_start_them(
     paused = client.post("/api/engineering/switches/payouts/pause", json=stop, headers=sam)
     assert paused.status_code == 200
     assert paused.json()["paused"] is True
-    assert paused.json()["changed_by"] == "Sam Carter"
+    assert paused.json()["changed_by"] == "Theo"
     # No way back on from the console: starting again is a senior handler's call.
     assert (
         client.post("/api/engineering/switches/agent/on", json=stop, headers=sam).status_code == 404
@@ -222,6 +222,6 @@ def test_an_engineer_can_stop_the_agent_and_payouts_but_never_start_them(
     )
     with engine_of(client).connect() as db:
         keys = db.execute(
-            select(setting_changes.c.key).where(setting_changes.c.changed_by == "Sam Carter")
+            select(setting_changes.c.key).where(setting_changes.c.changed_by == "Theo")
         ).scalars()
         assert set(keys) == {"agent_switch", "payouts_paused"}

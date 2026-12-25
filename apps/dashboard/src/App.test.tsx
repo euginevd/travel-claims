@@ -26,7 +26,7 @@ test("a handler signs in and sees the queue", async () => {
   const fetchFn = fakeFetch(signedInRoutes);
   render(<App fetchFn={fetchFn} />);
 
-  await user.type(screen.getByLabelText("Work email"), "dana.whitfield@undercover.example");
+  await user.type(screen.getByLabelText("Work email"), "dana@undercover.example");
   await user.type(screen.getByLabelText("Password"), "secret");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
 
@@ -42,7 +42,7 @@ test("a handler signs in and sees the queue", async () => {
   );
   expect(within(table).getByText("Waiting for sign-off")).toBeInTheDocument();
   expect(within(table).getAllByText("A$420.00")).toHaveLength(2);
-  expect(screen.getByText("Dana Whitfield")).toBeInTheDocument();
+  expect(screen.getByText("Dana")).toBeInTheDocument();
   expect(fetchFn.calls.find((c) => c.path === "/api/staff/me")?.auth).toBe("Bearer token-1");
 });
 
@@ -55,7 +55,7 @@ test("the sign-in page is a plain staff sign-in with no list of people", () => {
   expect(screen.queryByText(/customer/i)).not.toBeInTheDocument();
   // The only people offered are the two test accounts, and only in a test build.
   expect(screen.getAllByRole("radio")).toHaveLength(2);
-  expect(screen.getByRole("radio", { name: /Dana Whitfield/ })).toBeChecked();
+  expect(screen.getByRole("radio", { name: /Dana/ })).toBeChecked();
 });
 
 test("the test account signs in through the dev route, with no password in the browser", async () => {
@@ -78,8 +78,8 @@ test("the other test account signs in as the handler without sign-off rights", a
     "POST /api/staff/dev/test-sign-in": () => [200, { id_token: "token-3", expires_in: 3600 }],
   });
   render(<App fetchFn={fetchFn} />);
-  await user.click(screen.getByRole("radio", { name: /Marcus Oyelaran/ }));
-  await user.click(screen.getByRole("button", { name: "Continue as Marcus" }));
+  await user.click(screen.getByRole("radio", { name: /Kofi/ }));
+  await user.click(screen.getByRole("button", { name: "Continue as Kofi" }));
   // The fake api answers as Dana whoever signs in; the dev route's body says who it was.
   await screen.findByRole("heading", { name: /^Good \w+, \w+$/ });
   const call = fetchFn.calls.find((c) => c.path === "/api/staff/dev/test-sign-in");
@@ -160,7 +160,7 @@ test("signs in on the staff route only", async () => {
   const user = userEvent.setup();
   const fetchFn = fakeFetch(signedInRoutes);
   render(<App fetchFn={fetchFn} />);
-  await user.type(screen.getByLabelText("Work email"), "dana.whitfield@undercover.example");
+  await user.type(screen.getByLabelText("Work email"), "dana@undercover.example");
   await user.type(screen.getByLabelText("Password"), "secret");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   await screen.findByRole("heading", { name: /^Good \w+, Dana$/ });
@@ -180,7 +180,7 @@ test("says when the password is wrong", async () => {
     "POST /api/staff/dev/sign-in": () => [401, { detail: "Wrong email or password" }],
   });
   render(<App fetchFn={fetchFn} />);
-  await user.type(screen.getByLabelText("Work email"), "dana.whitfield@undercover.example");
+  await user.type(screen.getByLabelText("Work email"), "dana@undercover.example");
   await user.type(screen.getByLabelText("Password"), "nope");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("don't match a staff account");
@@ -190,7 +190,7 @@ test("says when the server can't be reached", async () => {
   const user = userEvent.setup();
   const fetchFn = () => Promise.reject(new TypeError("Failed to fetch"));
   render(<App fetchFn={fetchFn} />);
-  await user.type(screen.getByLabelText("Work email"), "dana.whitfield@undercover.example");
+  await user.type(screen.getByLabelText("Work email"), "dana@undercover.example");
   await user.type(screen.getByLabelText("Password"), "pw");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("couldn't reach the server");
@@ -248,7 +248,7 @@ test("the header shows the person signed in and wraps instead of clipping", asyn
   saveToken("token-1");
   render(<App fetchFn={fakeFetch(signedInRoutes)} />);
   const banner = await screen.findByRole("banner");
-  expect(within(banner).getByText("Dana Whitfield")).toBeInTheDocument();
+  expect(within(banner).getByText("Dana")).toBeInTheDocument();
   expect(within(banner).getByRole("link", { name: /Today/ })).toHaveAttribute("href", "#/");
   expect(within(banner).getByRole("button", { name: "Sign out" })).toBeInTheDocument();
 });

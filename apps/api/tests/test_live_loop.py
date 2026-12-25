@@ -280,7 +280,7 @@ def test_an_engineer_adds_a_disagreement_to_the_evaluation_set_once(
         "status": "added",
         "decision": "approve",
         "payout": 150.0,
-        "added_by": "Sam Carter",
+        "added_by": "Theo",
         "added_at": added.json()["added_at"],
     }
     assert client.post(ADD.format(third), headers=sam).json()["status"] == "already_added"

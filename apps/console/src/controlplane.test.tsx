@@ -27,7 +27,7 @@ const BUDGET: Budget = {
   spent_today: 5.2,
   share: 1.04,
   by_model: [{ model: "claude-haiku-5-5", calls: 40, cost: 5.2 }],
-  changed_by: "Sam Carter",
+  changed_by: "Theo",
   changed_at: "2026-11-13T06:00:00Z",
 };
 
@@ -42,7 +42,7 @@ const CARD: VersionCard = {
   diff: "",
   parent_version: 1,
   proposed_by: "Improver",
-  reviewed_by: "Sam Carter",
+  reviewed_by: "Theo",
   created_at: "2026-11-12T06:40:00Z",
   exam: null,
   red_team: null,
@@ -153,7 +153,7 @@ test("budgets show today's spend by model, refuse a silly budget and save one", 
   render(<CostPage api={createApi(fetchFn, () => "t")} />);
   expect(await screen.findAllByText("Budget reached")).not.toHaveLength(0);
   expect(screen.getByRole("rowheader", { name: /haiku/i })).toBeInTheDocument();
-  expect(screen.getByText(/Last set by Sam Carter/)).toBeInTheDocument();
+  expect(screen.getByText(/Last set by Theo/)).toBeInTheDocument();
   const limit = screen.getByLabelText("Dollars a day");
   await user.clear(limit);
   await user.type(limit, "25");
@@ -372,7 +372,7 @@ test("the exam grows from claims a person decided, toward its target", async () 
                   summary: "Bag lost",
                   decision: "approve",
                   payout: 120,
-                  decided_by: "Dana Whitfield",
+                  decided_by: "Dana",
                   decided_at: "2026-11-13T06:00:00Z",
                 },
               ],
@@ -388,7 +388,7 @@ test("the exam grows from claims a person decided, toward its target", async () 
           status: "added",
           decision: "approve",
           payout: 120,
-          added_by: "Sam",
+          added_by: "Theo",
           added_at: null,
         },
       ];

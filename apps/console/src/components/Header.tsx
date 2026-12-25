@@ -26,7 +26,7 @@ interface HeaderProps {
   assistantToggle?: Ref<HTMLButtonElement>;
 }
 
-/** Up to two initials for the avatar, e.g. "Dana Whitfield" -> "DW". */
+/** Up to two initials for the avatar, e.g. "Dana" -> "D", "Maya Patel" -> "MP". */
 export function initials(name: string): string {
   return name
     .split(/\s+/)

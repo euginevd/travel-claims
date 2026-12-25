@@ -134,7 +134,7 @@
       "claim_id": "CLM-1001",
       "kind": "override",
       "at": "2026-11-13T05:30:00+00:00",
-      "by": "Dana Whitfield",
+      "by": "Dana",
       "claim_type": "trip_delay",
       "amount_claimed": 420.0,
       "agent_decision": "decline",

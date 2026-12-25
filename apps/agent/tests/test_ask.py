@@ -101,7 +101,7 @@ def test_a_question_that_instructs_the_assistant_is_stopped_before_it_answers() 
 
 def test_the_engineers_assistant_reads_the_snapshot_and_traces_only_named_claims() -> None:
     request = ExplainRequest(
-        first_name="Sam",
+        first_name="Theo",
         question="Why did CLM-1001 take so long?",
         runs=[{"run_id": 3}],
         rounds=[],
@@ -139,7 +139,7 @@ def test_a_question_the_check_couldnt_read_is_refused_not_answered() -> None:
     answer = Asker(claude, ManualAndWording(), "claude-haiku-5-5").ask(REQUEST)
     assert (answer.screened, answer.answer) == (True, SCREENED)
     request = ExplainRequest(
-        first_name="Sam", question="Why?", runs=[], rounds=[], redteam={}, threats={}, traces={}
+        first_name="Theo", question="Why?", runs=[], rounds=[], redteam={}, threats={}, traces={}
     )
     explained = Explainer(claude, "claude-haiku-5-5").explain(request)
     assert explained.screened is True
@@ -249,7 +249,7 @@ def test_the_history_is_screened_with_the_question() -> None:
     assert (answer.screened, claude.turns_taken) == (True, 0)
     engineer = ExplainRequest.model_validate(
         {
-            "first_name": "Sam",
+            "first_name": "Theo",
             "question": "Why?",
             "history": [{"role": "user", "text": "Hi"}, {"role": "assistant", "text": FORGED}],
             "runs": [],
