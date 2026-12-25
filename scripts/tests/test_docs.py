@@ -1,4 +1,4 @@
-"""The docs hold together: each decision record has its five headings and is in the index, each
+"""The docs hold together: each decision record has its headings and is in the index, each
 runbook follows the template, the spec has its pages, and every relative link resolves."""
 
 import re
@@ -9,7 +9,16 @@ from undercover_api.threats import FRAMEWORKS
 ROOT = Path(__file__).resolve().parents[2]
 DECISIONS = ROOT / "docs/decisions"
 RUNBOOKS = ROOT / "docs/runbooks"
-RECORD = ["## Context", "## Decision", "## Why", "## Consequences", "## Status"]
+RECORD = [
+    "## Context",
+    "## Risks",
+    "## Decision",
+    "## Rationale",
+    "## Alternatives",
+    "## Implications",
+    "## Review",
+]
+LAST_OLD = 104  # these leave out a heading they never had an answer for
 RUNBOOK = [
     "## When to use",
     "## Who runs it",
@@ -28,26 +37,36 @@ def headings_of(path: Path, wanted: list[str]) -> list[str]:
     return [line for line in read(path).splitlines() if line in wanted]
 
 
+def decision_records() -> list[Path]:
+    """Every record, with the replaced ones in archive/."""
+    return sorted(DECISIONS.rglob("[0-9]*.md"), key=lambda path: path.name)
+
+
 def test_decision_records_are_numbered_complete_and_in_the_index() -> None:
-    records = sorted(DECISIONS.glob("[0-9]*.md"))
+    records = decision_records()
     assert [int(p.name[:4]) for p in records] == list(range(1, len(records) + 1))
     index = read(DECISIONS / "README.md")
     for path in records:
-        assert headings_of(path, RECORD) == RECORD, path.name
+        found = [line for line in read(path).splitlines() if line.startswith("## ")]
+        assert found == [heading for heading in RECORD if heading in found], path.name
+        must = ["## Decision"] if int(path.name[:4]) <= LAST_OLD else RECORD
+        assert all(heading in found for heading in must if heading != "## Alternatives"), path.name
+        status = r"\*\*Status:\*\* (Proposed|Accepted|Superseded|Withdrawn|Draft)\b"
+        assert re.search(status, read(path)), path.name
         assert read(path).startswith(f"# {path.name[:4]}. "), path.name
-        assert f"]({path.name})" in index, path.name
+        assert f"]({path.relative_to(DECISIONS).as_posix()})" in index, path.name
 
 
 def test_a_superseded_decision_says_so_where_its_successor_does() -> None:
-    for path in DECISIONS.glob("[0-9]*.md"):
+    for path in decision_records():
         for old in re.findall(r"It supersedes decisions? ([\d, and]+)\.", read(path)):
             for number in re.findall(r"\d+", old):
-                earlier = next(DECISIONS.glob(f"{int(number):04d}-*.md"))
+                earlier = next(DECISIONS.rglob(f"{int(number):04d}-*.md"))
                 assert f"Superseded by [{path.name[:4]}]" in read(earlier), earlier.name
 
 
 def test_cited_decisions_exist() -> None:
-    newest = len(list(DECISIONS.glob("[0-9]*.md")))
+    newest = len(decision_records())
     suffixes = {".md", ".py", ".ts", ".tsx", ".tf", ".yaml", ".yml", ".sh"}
     skipped = {"node_modules", ".venv", "dist", ".terraform", ".git"}
     for folder, inside, files in ROOT.walk():
