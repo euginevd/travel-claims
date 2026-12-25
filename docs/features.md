@@ -6,8 +6,8 @@ The agreed features, by app, numbered so reviews can cite them (features 12). Ne
 |---|---|---|
 | [Project page](#project-page-home) | Anyone looking at the project | http://127.0.0.1:5172 |
 | [Customer portal](#customer-portal-portal) | Customers (Oliver Grant) | http://127.0.0.1:5173 |
-| [Handlers' dashboard](#handlers-dashboard-dashboard) | Handlers and senior handlers (Marcus, Dana Whitfield) | http://127.0.0.1:5174 |
-| [AI control plane](#ai-control-plane-console) | AI engineers (Theo Carter) | http://127.0.0.1:5175 |
+| [Handlers' dashboard](#handlers-dashboard-dashboard) | Handlers and senior handlers (Kofi, Dana) | http://127.0.0.1:5174 |
+| [AI control plane](#ai-control-plane-console) | AI engineers (Theo) | http://127.0.0.1:5175 |
 
 Each app has its own sign-in, a **Use test account** button, the Canopy design (#71, #72) and a **← Project** link. Each sign-in says what its app is for in a line: the portal, what a customer can do (no made-up figures); the dashboard, that agents settle the routine and the handler makes the call; the control plane, every AI agent in view.
 

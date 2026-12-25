@@ -23,8 +23,8 @@ export const LOCAL_SIGN_IN =
 const EXIT_MS = 450;
 
 const ACCOUNTS: { account: TestAccount; name: string; detail: string }[] = [
-  { account: "senior", name: "Dana Whitfield", detail: "Senior handler · can sign off" },
-  { account: "handler", name: "Marcus Oyelaran", detail: "Handler · no sign-off rights" },
+  { account: "senior", name: "Dana", detail: "Senior handler · can sign off" },
+  { account: "handler", name: "Kofi", detail: "Handler · no sign-off rights" },
 ];
 
 const SENIOR_LOCAL_ONLY =

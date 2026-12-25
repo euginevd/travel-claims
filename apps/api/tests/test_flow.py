@@ -68,8 +68,8 @@ def test_an_approval_over_the_limit_waits_for_sign_off(
     assert signed.status_code == 200, signed.text
     body = signed.json()
     assert body["status"] == "decided"
-    assert body["payment"]["signed_off_by"] == "Dana Whitfield"
-    assert body["decision"]["signed_off_by"] == "Dana Whitfield"
+    assert body["payment"]["signed_off_by"] == "Dana"
+    assert body["decision"]["signed_off_by"] == "Dana"
     assert client.post("/api/staff/claims/CLM-1003/sign-off", headers=dana).status_code == 409
 
 
@@ -95,7 +95,7 @@ def test_a_send_back_keeps_the_decision_with_the_note(
     assert (body["status"], body["decision"], body["payment"]) == ("in_progress", None, None)
     assert agent.calls == [("resume", "CLM-1003", "sent_back")]
     [returned] = body["sent_back_decisions"]
-    assert (returned["note"], returned["sent_back_by"]) == (note, "Dana Whitfield")
+    assert (returned["note"], returned["sent_back_by"]) == (note, "Dana")
     assert returned["decision"]["decision"] == "approve"
     # The old calculation went with the decision: a new approval needs its own.
     assert decide(client, "CLM-1003", "approve", 3750).status_code == 422

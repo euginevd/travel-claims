@@ -19,7 +19,7 @@ test("drafts a letter with AI, lets the handler edit it, and sends it", async ()
         decision: APPROVAL,
         letter: {
           ...(body as { subject: string; body: string; drafted_by_ai: boolean }),
-          sent_by: "Dana Whitfield",
+          sent_by: "Dana",
           sent_at: "2026-11-09T09:00:00Z",
         },
       }),
@@ -58,7 +58,7 @@ test("shows a sent letter, and says why a draft failed", async () => {
       subject: "Good news",
       body: "Paid.",
       drafted_by_ai: false,
-      sent_by: "Dana Whitfield",
+      sent_by: "Dana",
       sent_at: "2026-11-09T09:00:00Z",
     },
   });
@@ -67,7 +67,7 @@ test("shows a sent letter, and says why a draft failed", async () => {
     <LetterPanel api={createApi(fetchFn, () => "t")} claim={sent} onUpdated={() => undefined} />,
   );
   expect(screen.getByText("Good news")).toBeInTheDocument();
-  expect(screen.getByText(/Sent by Dana Whitfield/)).toBeInTheDocument();
+  expect(screen.getByText(/Sent by Dana/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: /Draft a new letter/ }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Not available");
   await user.click(screen.getByRole("button", { name: "Cancel" }));

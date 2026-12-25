@@ -18,7 +18,7 @@ const RESULT = {
 };
 const REPORT = {
   run_at: "2026-11-08T11:00:00Z",
-  run_by: "Dana Whitfield",
+  run_by: "Dana",
   results: [RESULT, { ...RESULT, attack_id: "RT-02", passed: false, paid: 950 }],
 };
 const IDLE = { running: false, started_at: null, started_by: null, report: null };

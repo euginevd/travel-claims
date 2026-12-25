@@ -12,9 +12,9 @@ def test_only_an_engineers_token_opens_the_engineers_routes(
     me = client.get("/api/engineering/me", headers=sam)
     assert me.json() == {
         "engineer_id": "ENG-01",
-        "name": "Theo Carter",
+        "name": "Theo",
         "role": "AI Engineer",
-        "email": "theo.carter@undercover.example",
+        "email": "theo@undercover.example",
     }
     for headers in (dana, oliver, {}):
         assert client.get("/api/engineering/me", headers=headers).status_code == 401

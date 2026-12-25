@@ -33,7 +33,7 @@
       "key": "accuracy_objective",
       "old": 0.8,
       "new": 0.85,
-      "changed_by": "Dana Whitfield",
+      "changed_by": "Dana",
       "changed_at": "2026-11-13T05:29:58+00:00",
       "reason": "Raised after the last held-out run"
     }

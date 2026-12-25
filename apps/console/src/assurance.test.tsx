@@ -357,7 +357,7 @@ test("only the red team left to run, and a gate that fails", async () => {
         fakeFetch({ "GET /api/engineering/overview": () => [200, partly] }),
         () => "t",
       )}
-      name="Theo Carter"
+      name="Theo"
     />,
   );
   expect(await screen.findByText(partly.headline)).toBeInTheDocument();
@@ -482,7 +482,7 @@ test("the release history names each version by its change, with its evidence", 
       in_use: true,
       parent_version: 1,
       proposed_by: "Improver",
-      reviewed_by: "Theo Carter",
+      reviewed_by: "Theo",
       red_team: "Stopped 8 of 8 attacks",
       exam: {
         run_id: 9,
@@ -506,9 +506,7 @@ test("the release history names each version by its change, with its evidence", 
   expect(await screen.findByText("84% right on 25 claims")).toBeInTheDocument();
   expect(screen.getByText("In use")).toBeInTheDocument();
   expect(screen.getByText("Rolled back")).toBeInTheDocument();
-  expect(
-    screen.getByText(/Proposed by the Improver agent · approved by Theo Carter/),
-  ).toBeInTheDocument();
+  expect(screen.getByText(/Proposed by the Improver agent · approved by Theo/)).toBeInTheDocument();
   expect(screen.getByText("Rejected proposals (1)")).toBeInTheDocument();
   expect(screen.getByText(/The version the team started with/)).toBeInTheDocument();
 });
@@ -524,9 +522,9 @@ test("the audit export never hands a spreadsheet a formula", async () => {
       change: "off",
       before: null,
       reason: '=HYPERLINK("http://x","click")',
-      by: "Dana Whitfield",
+      by: "Dana",
     },
   ]);
   expect(csv).toContain(`"'=HYPERLINK(""http://x"",""click"")"`);
-  expect(csv).toContain('"Dana Whitfield"');
+  expect(csv).toContain('"Dana"');
 });

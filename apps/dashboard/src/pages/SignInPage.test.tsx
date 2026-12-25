@@ -136,7 +136,7 @@ test("the AWS demo offers the handler only; a local build offers both", () => {
   vi.stubEnv("VITE_TEST_SIGN_IN", "true");
   render(<SignInPage api={cognito().api} onSignedIn={vi.fn()} checking={false} />);
   expect(screen.getAllByRole("radio")).toHaveLength(1);
-  expect(screen.getByRole("radio", { name: /Marcus Oyelaran/ })).toBeChecked();
+  expect(screen.getByRole("radio", { name: /Kofi/ })).toBeChecked();
 });
 
 test("a demo that refuses the senior handler says why", async () => {

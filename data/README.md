@@ -17,7 +17,7 @@ The data behind UnderCover Travel Insurance, a fictional insurer. Everything is 
 | `plans.json` | Three plans (Economy, Premium, First) and three add-ons; seeding reads `context/plans.yaml` instead |
 | `policies.json` | One policy per trip: plan, add-ons, purchase date, trip and travellers |
 | `customers.json` | Contact details and earlier claims. Personal data |
-| `handlers.json` | Handlers and their sign-in emails. Only Dana Whitfield can sign off over the limit, run rounds and change settings |
+| `handlers.json` | Handlers and their sign-in emails. Only Dana can sign off over the limit, run rounds and change settings |
 | `improvement.json` | The improver's starting objectives, tolerances and spending limit (not loaded) |
 | `models.json` | Models the claim agent may use, with efforts and prices in US dollars, as published (not loaded) |
 | `claims.json` | The queue: 25 claims, each with its story, items and documents as text |

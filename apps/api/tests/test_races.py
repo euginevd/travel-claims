@@ -20,9 +20,9 @@ pytestmark = pytest.mark.skipif(not POSTGRES_URL, reason="SQLite runs one writer
 
 DANA = Handler(
     handler_id="HND-01",
-    name="Dana Whitfield",
+    name="Dana",
     role="Senior Claims Handler",
-    email="dana.whitfield@undercover.example",
+    email="dana@undercover.example",
     can_approve_over_limit=True,
 )
 OLIVER = Customer(customer_id="CUS-3005", name="Oliver Grant", email="oliver.grant@example.com")

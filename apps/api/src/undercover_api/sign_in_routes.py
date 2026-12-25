@@ -24,8 +24,8 @@ from undercover_api.settings import Settings
 
 # The only people the test buttons sign in as; no password reaches the browser.
 STAFF_TEST_ACCOUNTS = {
-    "senior": "dana.whitfield@undercover.example",
-    "handler": "marcus.oyelaran@undercover.example",
+    "senior": "dana@undercover.example",
+    "handler": "kofi@undercover.example",
 }
 # The public AWS demo offers the plain handler only: the senior handler signs off payouts, sets
 # the approval limit, pauses payouts and overrides decisions, which no passer-by should do.
@@ -33,7 +33,7 @@ DEMO_STAFF_TEST_ACCOUNTS = {"handler": STAFF_TEST_ACCOUNTS["handler"]}
 CUSTOMER_TEST_ACCOUNTS = {"customer": "oliver.grant@example.com"}
 # The red team files its attack claims as its own customer, never a test customer people use.
 REDTEAM_TEST_ACCOUNTS = {"attacker": "derek.vance@example.com"}
-ENGINEERING_TEST_ACCOUNTS = {"engineer": "theo.carter@undercover.example"}
+ENGINEERING_TEST_ACCOUNTS = {"engineer": "theo@undercover.example"}
 
 
 def no_extra() -> dict[str, tuple[dict[str, str], str]]:

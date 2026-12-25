@@ -20,7 +20,7 @@ export const LOCAL_SIGN_IN =
   import.meta.env.VITE_TEST_SIGN_IN === "true";
 
 // The one test account the api signs in for the console.
-const TEST_ACCOUNT = { name: "Theo Carter", role: "AI engineer" };
+const TEST_ACCOUNT = { name: "Theo", role: "AI engineer" };
 
 // How long the "signed in" tick and the page's exit play before the scoreboard rises in.
 const EXIT_MS = 450;

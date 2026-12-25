@@ -34,7 +34,7 @@ const RUN: Run = {
   config_version: 1,
   round_id: null,
   status: "finished",
-  started_by: "Dana Whitfield",
+  started_by: "Dana",
   started_at: "2026-11-08T10:00:00+00:00",
   finished_at: "2026-11-08T10:02:00+00:00",
   scores: SCORES,
@@ -56,7 +56,7 @@ const ROUND: Round = {
   spend_limit: 2,
   spent: 0.5,
   diff: "--- version 1\n+++ version 2\n@@ -1,2 +1,2 @@\n-model: sonnet\n+model: haiku\n effort: medium",
-  started_by: "Dana Whitfield",
+  started_by: "Dana",
   started_at: "2026-11-08T10:00:00+00:00",
 };
 
@@ -157,7 +157,7 @@ test("the test account signs in after the welcome, and the password can be shown
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
     await user.click(screen.getByRole("button", { name: "Hide password" }));
     expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-    expect(screen.getByRole("radio", { name: /Theo Carter/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /Theo/ })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Continue as Theo" }));
     expect(await screen.findByText("Welcome back", { selector: ".go-state" })).toBeInTheDocument();
     await vi.waitFor(() => {

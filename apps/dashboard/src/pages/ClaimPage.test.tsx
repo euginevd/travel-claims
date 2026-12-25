@@ -99,7 +99,7 @@ test("a decided claim shows the calculation line by line and the payment", async
         payment: {
           amount: 1250,
           paid_at: "2026-11-08T06:00:00Z",
-          signed_off_by: "Dana Whitfield",
+          signed_off_by: "Dana",
           paid_to: null,
         },
       }),
@@ -110,7 +110,7 @@ test("a decided claim shows the calculation line by line and the payment", async
   const calculation = within(card).getByRole("table");
   expect(within(calculation).getByText("Less the deductible")).toBeInTheDocument();
   expect(within(calculation).getByText("-A$100.00")).toBeInTheDocument();
-  expect(within(card).getByText(/signed off by Dana Whitfield/)).toBeInTheDocument();
+  expect(within(card).getByText(/signed off by Dana/)).toBeInTheDocument();
   expect(within(card).getByRole("list", { name: "What was checked" })).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /Sign off/ })).not.toBeInTheDocument();
 });
@@ -135,13 +135,13 @@ const BY_HAND = {
   decision: "decline" as const,
   section: "A handler's own assessment; the agent didn't work it",
   reason: "Not covered",
-  decided_by: "Marcus Oyelaran",
+  decided_by: "Kofi",
   by_screening: false,
   checklist: [],
   override: {
     reason_code: "policy_wording" as const,
     note: "Not covered",
-    by: "Marcus Oyelaran",
+    by: "Kofi",
     by_id: "HND-02",
     at: "2026-11-08T05:00:00Z",
     previous_decision: null,
@@ -202,11 +202,11 @@ test("a stalled claim with no decision can be retried or decided by hand", async
 test("a claim decided by hand says the agent didn't work it", async () => {
   const user = userEvent.setup();
   show(fixed(claim({ status: "decided", decision: BY_HAND }), []));
-  expect(await screen.findByText("Decided by Marcus Oyelaran")).toBeInTheDocument();
+  expect(await screen.findByText("Decided by Kofi")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Work this claim" })).not.toBeInTheDocument();
   await user.click(screen.getByRole("tab", { name: "Decision in full" }));
   const card = screen.getByRole("region", { name: "Recommendation" });
-  expect(within(card).getByText("Decided by hand by Marcus Oyelaran")).toBeInTheDocument();
+  expect(within(card).getByText("Decided by hand by Kofi")).toBeInTheDocument();
   expect(within(card).getByText(/The agent didn't work it\./)).toBeInTheDocument();
 });
 
@@ -220,7 +220,7 @@ test("a sent-back claim shows the note and can be worked again", async () => {
           {
             decision: APPROVAL,
             note: "Check the hotel receipt's dates.",
-            sent_back_by: "Dana Whitfield",
+            sent_back_by: "Dana",
             sent_back_at: "2026-11-08T05:30:00Z",
           },
         ],
@@ -241,7 +241,7 @@ test("a senior handler signs off a held payout", async () => {
     payment: {
       amount: 1250,
       paid_at: "2026-11-08T06:00:00Z",
-      signed_off_by: "Dana Whitfield",
+      signed_off_by: "Dana",
       paid_to: null,
     },
   });
@@ -258,7 +258,7 @@ test("a senior handler signs off a held payout", async () => {
   await user.click(screen.getByRole("button", { name: "Sign off and pay A$1,250.00" }));
   // Nothing is paid until the confirm dialog's own button is pressed.
   const confirm = screen.getByRole("dialog", { name: "Sign off and pay A$1,250.00?" });
-  expect(within(confirm).getByText("Dana Whitfield, Senior Claims Handler")).toBeInTheDocument();
+  expect(within(confirm).getByText("Dana, Senior Claims Handler")).toBeInTheDocument();
   expect(fetchFn.calls.filter((c) => c.method === "POST")).toHaveLength(0);
   await user.click(within(confirm).getByRole("button", { name: "Pay A$1,250.00" }));
   expect(

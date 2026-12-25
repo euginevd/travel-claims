@@ -29,7 +29,7 @@ const RUN: Run = {
   config_version: 1,
   round_id: null,
   status: "finished",
-  started_by: "Dana Whitfield",
+  started_by: "Dana",
   started_at: "2026-11-08T10:00:00+00:00",
   finished_at: "2026-11-08T10:02:00+00:00",
   scores: SCORES,
@@ -156,7 +156,7 @@ const ROUND: Round = {
   spend_limit: 2,
   spent: 0.33,
   diff: "+Refer when the documents are thin.",
-  started_by: "Dana Whitfield",
+  started_by: "Dana",
   started_at: "2026-11-08T10:00:00+00:00",
 };
 

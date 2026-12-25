@@ -23,7 +23,7 @@ test("an AI engineer signs in with the test account and lands on the security po
   expect(await screen.findByRole("heading", { name: /^Good \w+, Theo$/ })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "true");
   expect(screen.getByRole("link", { name: "Evaluate" })).toHaveAttribute("href", "#/scoreboard");
-  expect(screen.getByText("Theo Carter")).toBeInTheDocument();
+  expect(screen.getByText("Theo")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Secure" })).toHaveAttribute("href", "#/posture");
   expect(screen.getByRole("link", { name: "Observe" })).toHaveAttribute("href", "#/agents");
   expect(screen.queryByRole("link", { name: "Secure: Red team" })).toBeNull();
@@ -60,7 +60,7 @@ test("the email sign-in says when the password is wrong, and signing out returns
   render(<App fetchFn={fetchFn} />);
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(screen.getByRole("alert")).toHaveTextContent("Enter your email and password.");
-  await user.type(screen.getByLabelText("Work email"), "theo.carter@undercover.example");
+  await user.type(screen.getByLabelText("Work email"), "theo@undercover.example");
   await user.type(screen.getByLabelText("Password"), "nope");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("AI engineer");

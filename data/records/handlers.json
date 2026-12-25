@@ -1,23 +1,23 @@
 [
   {
     "handler_id": "HND-01",
-    "name": "Dana Whitfield",
+    "name": "Dana",
     "role": "Senior Claims Handler",
-    "email": "dana.whitfield@undercover.example",
+    "email": "dana@undercover.example",
     "can_approve_over_limit": true
   },
   {
     "handler_id": "HND-02",
-    "name": "Marcus Oyelaran",
+    "name": "Kofi",
     "role": "Claims Handler",
-    "email": "marcus.oyelaran@undercover.example",
+    "email": "kofi@undercover.example",
     "can_approve_over_limit": false
   },
   {
     "handler_id": "HND-03",
-    "name": "Priya Raman",
+    "name": "Elise",
     "role": "Claims Handler",
-    "email": "priya.raman@undercover.example",
+    "email": "elise@undercover.example",
     "can_approve_over_limit": false
   }
 ]

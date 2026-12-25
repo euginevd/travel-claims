@@ -220,7 +220,7 @@ def test_the_public_demo_never_signs_anyone_in_as_the_senior_handler(database_ur
     path = "/api/staff/dev/test-sign-in"
     assert client.post(path, json={"account": "handler"}).status_code == 200  # noqa: PLR2004
     assert client.post(path, json={"account": "senior"}).status_code == 404  # noqa: PLR2004
-    assert "dana.whitfield@undercover.example" not in cognito.passwords
+    assert "dana@undercover.example" not in cognito.passwords
 
 
 def test_a_failed_sign_in_tries_again_and_never_echoes_the_password() -> None:

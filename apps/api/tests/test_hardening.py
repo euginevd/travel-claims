@@ -125,7 +125,7 @@ def test_an_hs256_token_keyed_with_the_public_key_is_refused(client: TestClient)
 
 def test_a_handler_is_found_whatever_the_emails_case(client: TestClient) -> None:
     headers = own_token(client, email=DANA.upper())
-    assert client.get("/api/staff/me", headers=headers).json()["name"] == "Dana Whitfield"
+    assert client.get("/api/staff/me", headers=headers).json()["name"] == "Dana"
 
 
 # --- Money ---

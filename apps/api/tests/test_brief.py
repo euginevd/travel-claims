@@ -101,7 +101,7 @@ def test_a_senior_handler_overrides_and_an_approval_pays(
     assert refused.status_code == 403
     done = client.post("/api/staff/claims/CLM-1001/override", json=body, headers=dana).json()
     assert done["decision"]["override"]["previous_decision"] == "decline"
-    assert done["decision"]["decided_by"] == "Dana Whitfield"
+    assert done["decision"]["decided_by"] == "Dana"
     assert done["payment"]["amount"] == 150.0
     again = client.post("/api/staff/claims/CLM-1001/override", json=body, headers=dana)
     assert again.status_code == 409

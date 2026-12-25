@@ -93,9 +93,7 @@ def test_a_handler_retries_a_stalled_claim_once(
     assert response.json()["stalled"] is False
     assert response.json()["recoveries"] == 1
     assert agent.calls == [("carry_on", CLAIM, thread_id)]
-    assert staff_steps(client, dana)[-1]["content"].startswith(
-        "Dana Whitfield carried the claim on"
-    )
+    assert staff_steps(client, dana)[-1]["content"].startswith("Dana carried the claim on")
     assert retry(client, dana).status_code == 409  # carried on, so no longer stalled
     assert len(agent.calls) == 1
 

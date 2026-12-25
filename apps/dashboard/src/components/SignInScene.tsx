@@ -103,8 +103,8 @@ export function SignInScene() {
             <span>Receipts</span>
           </div>
           <p className={`scene-signed${at === LAST ? " on" : ""}`}>
-            <span className="scene-avatar">DW</span>
-            Signed off by Dana Whitfield, senior handler
+            <span className="scene-avatar">D</span>
+            Signed off by Dana, senior handler
           </p>
         </div>
       </div>

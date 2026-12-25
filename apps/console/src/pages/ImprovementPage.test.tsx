@@ -39,7 +39,7 @@ const ROUND: Round = {
   spend_limit: 2,
   spent: 1.2,
   diff: "--- version 1\n+++ version 2\n-model: claude-sonnet-5-5\n+model: claude-haiku-5-5",
-  started_by: "Theo Carter",
+  started_by: "Theo",
   started_at: "2026-11-12T08:00:00Z",
 };
 
@@ -93,7 +93,7 @@ const RUN: Run = {
   config_version: 2,
   round_id: 2,
   status: "finished",
-  started_by: "Theo Carter",
+  started_by: "Theo",
   started_at: "2026-11-12T08:00:00Z",
   finished_at: "2026-11-12T08:05:00Z",
   scores: { ...SCORES, accuracy: 0.84, cost_per_claim: 0.009 },

@@ -295,7 +295,7 @@ def test_an_engineer_restores_a_kept_version_with_a_reason_on_the_record(
         1,
         2,
         "Haiku misses medical claims",
-        "Theo Carter",
+        "Theo",
     )
 
 
@@ -336,7 +336,7 @@ def gated_round(client: TestClient, version: int) -> int:
                 candidate_version=version,
                 verdict={"kept": True, "why": "Better on the held-out set"},
                 spend_limit=2,
-                started_by="Theo Carter",
+                started_by="Theo",
                 started_at=now(),
             )
         ).inserted_primary_key
