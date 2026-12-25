@@ -210,7 +210,7 @@ jobs:
             case "$pool" in ""|None) echo "::error::No user pool for $AUDIENCE: apply the identity unit first."; exit 1 ;; esac
             client="$(aws cognito-idp list-user-pool-clients --user-pool-id "$pool" --query 'UserPoolClients[0].ClientId' --output text)"
             case "$client" in ""|None) echo "::error::No app client in the $AUDIENCE pool."; exit 1 ;; esac
-            # The header's back link goes to the project page's own site, not port 5172.
+            # The header's back link goes to the project page's own site, not port 5472.
             home="$(address home)"
             case "$home" in ""|None) echo "::error::No project page site: apply the web unit first."; exit 1 ;; esac
             project="https://$home/"

@@ -16,7 +16,7 @@ ENV VITE_TEST_SIGN_IN=$VITE_TEST_SIGN_IN
 ARG VITE_COGNITO_CLIENT_ID=
 ARG VITE_COGNITO_REGION=
 ENV VITE_COGNITO_CLIENT_ID=$VITE_COGNITO_CLIENT_ID VITE_COGNITO_REGION=$VITE_COGNITO_REGION
-# On AWS: the project page's address for the header's back link; empty means the local one on port 5172.
+# On AWS: the project page's address for the header's back link; empty means the local one on port 5472.
 ARG VITE_PROJECT_URL=
 ENV VITE_PROJECT_URL=$VITE_PROJECT_URL
 RUN npm run build

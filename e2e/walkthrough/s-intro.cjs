@@ -8,7 +8,7 @@ const want = (n) => !which.length || which.includes(n);
   if (want("01-landing"))
     await scene("01-landing", async (r) => {
       const p = r.page;
-      await p.goto("http://127.0.0.1:5172/");
+      await p.goto("http://127.0.0.1:5472/");
       await p.waitForTimeout(2500);
       await r.move(960, 600, 1);
       await r.start();

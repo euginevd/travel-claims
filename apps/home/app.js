@@ -9,7 +9,7 @@ const WALKTHROUGH = "media/walkthrough.mp4";
 const WALKTHROUGH_VOICE = "media/walkthrough-voice.mp4";
 
 // Each app's address: on AWS from links.json, which the deploy writes; locally this host and its port.
-const PORT_APP = { 5173: "portal", 5174: "dashboard", 5175: "console" };
+const PORT_APP = { 5473: "portal", 5474: "dashboard", 5475: "console" };
 let links = null;
 
 function appUrl(port) {

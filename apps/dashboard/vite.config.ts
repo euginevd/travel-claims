@@ -8,7 +8,7 @@ export default defineConfig({
   // Served as source, so an edit to it reloads like the app's own code.
   optimizeDeps: { exclude: ["@undercover/web-core"] },
   server: {
-    port: 5174,
+    port: 5474,
     proxy: { "/api/staff": "http://127.0.0.1:8000" },
   },
   test: {
