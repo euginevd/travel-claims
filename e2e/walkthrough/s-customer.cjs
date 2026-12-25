@@ -22,7 +22,7 @@ async function settle(page) {
   await scene("03-customer", async (r) => {
     const p = r.page;
     const tail = async () => (await p.locator("main").innerText()).replace(/\n+/g, " / ");
-    await p.goto("http://127.0.0.1:5173/");
+    await p.goto("http://127.0.0.1:5473/");
     await p.getByRole("button", { name: "Use test account" }).waitFor();
     await r.move(960, 700, 1);
     await r.start();

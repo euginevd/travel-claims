@@ -17,10 +17,10 @@ services:
     depends_on:
       app: { condition: service_healthy, restart: true }
     ports:
-      - "127.0.0.1:5172:8080" # home
-      - "127.0.0.1:5173:8081" # portal
-      - "127.0.0.1:5174:8082" # dashboard
-      - "127.0.0.1:5175:8083" # console
+      - "127.0.0.1:5472:8080" # home
+      - "127.0.0.1:5473:8081" # portal
+      - "127.0.0.1:5474:8082" # dashboard
+      - "127.0.0.1:5475:8083" # console
 
   # The api, the policy lookups (MCP), the agent and the Copilot. deploy/container/app/start.py runs each
   # as its own user with only its own settings from this list, and starts again any that stops.

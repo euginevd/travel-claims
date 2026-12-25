@@ -198,15 +198,15 @@ Everything runs in Docker on a laptop, on made-up data, in three containers: `we
 git clone https://github.com/euginevd/travel-claims.git && cd travel-claims
 bash scripts/setup.sh
 cp .env.example .env          # then fill in the blanks under Claude, PostgreSQL and App
-docker compose up --build -d  # the project page is at http://127.0.0.1:5172
+docker compose up --build -d  # the project page is at http://127.0.0.1:5472
 ```
 
 | App | Address | Sign in |
 | --- | --- | --- |
-| Project page | http://127.0.0.1:5172 | None |
-| Customer portal | http://127.0.0.1:5173 | **Use test account** (Oliver Grant) |
-| Handlers' dashboard | http://127.0.0.1:5174 | **Continue as Dana** (senior handler) |
-| AI console | http://127.0.0.1:5175 | **Continue as Theo** (AI engineer) |
+| Project page | http://127.0.0.1:5472 | None |
+| Customer portal | http://127.0.0.1:5473 | **Use test account** (Oliver Grant) |
+| Handlers' dashboard | http://127.0.0.1:5474 | **Continue as Dana** (senior handler) |
+| AI console | http://127.0.0.1:5475 | **Continue as Theo** (AI engineer) |
 
 Then try two claims with the [sample receipts](data/sample-receipts):
 

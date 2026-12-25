@@ -80,7 +80,7 @@ export function WattleButton({
 const PROJECT_URL: string =
   // `||`, not `??`: the images build passes an empty string when it's unset.
   import.meta.env.VITE_PROJECT_URL ||
-  `${window.location.protocol}//${window.location.hostname}:5172/`;
+  `${window.location.protocol}//${window.location.hostname}:5472/`;
 
 /** Back to the UnderCover project page. */
 export function ProjectLink() {

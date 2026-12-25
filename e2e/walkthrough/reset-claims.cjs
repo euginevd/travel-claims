@@ -5,11 +5,11 @@ const say = (ok, what) => console.log(`${ok ? "PASS" : "FAIL"}  ${what}`);
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1710, height: 1270 } });
-  await page.goto("http://127.0.0.1:5174/");
+  await page.goto("http://127.0.0.1:5474/");
   await page.getByRole("button", { name: /Continue as Dana/ }).click();
   await page.getByRole("heading", { level: 1 }).waitFor();
   await page.waitForTimeout(2000);
-  await page.goto("http://127.0.0.1:5174/#/settings");
+  await page.goto("http://127.0.0.1:5474/#/settings");
   await page.waitForTimeout(2500);
   await page.getByRole("checkbox").nth(4).waitFor({ timeout: 20000 });
   // In order: claims, evaluations, red-team results, agent off, payouts off. Keep only claims.
@@ -23,7 +23,7 @@ const say = (ok, what) => console.log(`${ok ? "PASS" : "FAIL"}  ${what}`);
   await page.getByRole("button", { name: "Yes, reset" }).click();
   await page.getByText(/Reset\. The demo starts fresh/).waitFor({ timeout: 60000 });
   say(true, "claims reset");
-  await page.goto("http://127.0.0.1:5174/");
+  await page.goto("http://127.0.0.1:5474/");
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: /Agent off/ }).first().click();
   await page.waitForTimeout(500);

@@ -8,7 +8,7 @@ if (!/^CLM-\d+$/.test(CLAIM)) throw new Error(`claim.txt doesn't hold a claim nu
 (async () => {
   await scene("04-handler", async (r) => {
     const p = r.page;
-    await p.goto("http://127.0.0.1:5174/");
+    await p.goto("http://127.0.0.1:5474/");
     await p.getByRole("button", { name: /Continue as Dana/ }).click();
     await p.getByRole("heading", { level: 1 }).waitFor();
     await p.waitForTimeout(3000);
@@ -16,7 +16,7 @@ if (!/^CLM-\d+$/.test(CLAIM)) throw new Error(`claim.txt doesn't hold a claim nu
     await r.start();
     await r.tag("The claims handler", "product");
     await r.cap("Dana, a senior claims handler, starts from <b>Today</b>: what needs her, worked out from the queue.", 2600);
-    await p.goto(`http://127.0.0.1:5174/#/claims/${CLAIM}`);
+    await p.goto(`http://127.0.0.1:5474/#/claims/${CLAIM}`);
     await p.getByRole("heading", { level: 1, name: new RegExp(CLAIM) }).waitFor();
     await r.wait(900);
     await r.cap("The agent assessed Oliver's claim: payable at <b>A$174.87</b>, and every check cites the policy wording, the claims manual or a document.", 0);
