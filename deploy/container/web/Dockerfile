@@ -2,7 +2,7 @@
 #   docker build -f deploy/container/web/Dockerfile .
 # Each app keeps its own nginx.conf, so each still forwards only its own api routes. AWS and Kubernetes builds
 # each app apart.
-FROM node:26.15.0-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node
+FROM node:26.15.1-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS node
 # The same depth as the repo, so the lock files' ../../packages/web-core link resolves.
 COPY packages/web-core /web/packages/web-core
 # Only a local image offers the test accounts on its sign-in pages.
